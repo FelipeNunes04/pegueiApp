@@ -27,6 +27,11 @@ yarn_cmd() {
 }
 
 # ---------------------------------------------------------------------------
+section "0. Lockfile"
+# O EAS instala com --immutable: um yarn.lock fora de sincronia com o package.json derruba o build.
+if yarn_cmd install --immutable --mode=skip-build >/dev/null 2>&1; then ok "yarn.lock em sincronia com o package.json"; else fail "yarn.lock desatualizado (rode yarn install e faça commit do yarn.lock)"; fi
+
+# ---------------------------------------------------------------------------
 section "1. TypeScript, lint e testes"
 if [ "${SKIP_TESTS:-}" = "1" ]; then
   warn "SKIP_TESTS=1: tsc, lint e testes não rodaram"
