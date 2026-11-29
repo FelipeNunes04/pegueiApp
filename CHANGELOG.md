@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.3.1] - 2026-11-29
+
+### O que testar (TestFlight / teste fechado)
+
+- Os textos do sistema no iPhone (compartilhar, permissões, menus) aparecem em português.
+
+### Mudado
+
+- Idioma base do app no iOS passa a ser português do Brasil (antes era inglês, embora o app seja todo em português).
+- Página da App Store ganha a versão em português do Brasil.
+
 ## [1.3.0] - 2026-11-28
 
 ### O que testar (TestFlight / teste fechado)
