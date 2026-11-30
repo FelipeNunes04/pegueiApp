@@ -1,3 +1,2 @@
-• O Pesca Certa agora também abre a câmera do Peguei no iPhone.
-• Relatórios de falha e de desempenho para corrigirmos problemas mais rápido. Dá para desligar em Configurações → Privacidade.
-• O botão voltar da tela de exportar agora diz "Vídeo".
+• As telas do sistema no iPhone (compartilhar, permissões e menus) agora aparecem em português.
+• A página da App Store agora também está em português do Brasil.

@@ -1,3 +1,2 @@
-• Pesca Certa can now open Peguei's camera on iPhone too.
-• Crash and performance reports so we can fix problems faster. You can turn them off in Settings → Privacy.
-• The back button on the export screen now says "Vídeo".
+• iPhone system screens (share sheet, permissions and menus) now appear in Portuguese, the language of the app.
+• The App Store page now also comes in Brazilian Portuguese.
