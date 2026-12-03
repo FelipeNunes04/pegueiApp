@@ -114,4 +114,23 @@ class PcmResamplerTest {
         assertEquals(0.3f, wakeWordThreshold("high"))
         assertEquals(0.5f, wakeWordThreshold(null))
     }
+
+    @Test
+    fun `patience gate needs consecutive frames and rearms after firing`() {
+        val gate = PatienceGate(2)
+        assertEquals(-1, gate.update(floatArrayOf(0.9f), 0.5f))
+        assertEquals(-1, gate.update(floatArrayOf(0.2f), 0.5f))
+        assertEquals(-1, gate.update(floatArrayOf(0.6f), 0.5f))
+        assertEquals(0, gate.update(floatArrayOf(0.7f), 0.5f))
+        assertEquals(-1, gate.update(floatArrayOf(0.8f), 0.5f))
+        assertEquals(0, gate.update(floatArrayOf(0.8f), 0.5f))
+    }
+
+    @Test
+    fun `patience gate picks the stronger keyword`() {
+        val gate = PatienceGate(1)
+        assertEquals(1, gate.update(floatArrayOf(0.6f, 0.9f), 0.5f))
+        gate.reset()
+        assertEquals(-1, gate.update(floatArrayOf(0.1f, 0.2f), 0.5f))
+    }
 }

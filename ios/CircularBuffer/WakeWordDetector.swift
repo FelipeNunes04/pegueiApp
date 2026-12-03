@@ -26,6 +26,8 @@ final class WakeWordDetector {
     static let melModel = "melspectrogram.tflite"
     static let embeddingModel = "embedding_model.tflite"
     static let detectionCooldown: TimeInterval = 1.5
+    /// Consecutive 80 ms frames above the threshold before a keyword fires.
+    static let patience = 2
     private static let maxPendingChunks = 64
 
     struct Availability {
@@ -48,6 +50,7 @@ final class WakeWordDetector {
     private var resampler: PcmResampler?
     private let assembler = FrameAssembler(frameLength: WakeWordPipeline.chunk)
     private var cooldown = DetectionCooldown(cooldown: WakeWordDetector.detectionCooldown)
+    private var gate = PatienceGate(patience: WakeWordDetector.patience)
     private var failed = false
 
     private let pendingLock = NSLock()
@@ -154,15 +157,16 @@ final class WakeWordDetector {
             resampler = PcmResampler(inputRate: sampleRate, outputRate: WakeWordPipeline.sampleRate)
             assembler.reset()
             pipeline.reset()
+            gate.reset()
         }
         guard let resampler else { return }
         assembler.push(resampler.process(samples)) { frame in
             guard !failed else { return }
             do {
                 guard let scores = try pipeline.process(frame),
-                      let best = scores.indices.max(by: { scores[$0] < scores[$1] }) else { return }
-                if scores[best] >= threshold, cooldown.accept(now: ProcessInfo.processInfo.systemUptime) {
-                    onDetected?(Self.keywordLabel(keywordFiles[best]))
+                      let fired = gate.update(scores, threshold: threshold) else { return }
+                if cooldown.accept(now: ProcessInfo.processInfo.systemUptime) {
+                    onDetected?(Self.keywordLabel(keywordFiles[fired]))
                 }
             } catch {
                 failed = true

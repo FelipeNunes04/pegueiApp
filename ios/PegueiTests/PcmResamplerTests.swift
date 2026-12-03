@@ -91,6 +91,23 @@ final class PcmResamplerTests: XCTestCase {
         XCTAssertNil(PcmConversion.monoInt16(from: Data(count: 8), format: asbd))
     }
 
+    func testPatienceGateNeedsConsecutiveFramesAndRearms() {
+        var gate = PatienceGate(patience: 2)
+        XCTAssertNil(gate.update([0.9], threshold: 0.5))
+        XCTAssertNil(gate.update([0.2], threshold: 0.5))
+        XCTAssertNil(gate.update([0.6], threshold: 0.5))
+        XCTAssertEqual(gate.update([0.7], threshold: 0.5), 0)
+        XCTAssertNil(gate.update([0.8], threshold: 0.5))
+        XCTAssertEqual(gate.update([0.8], threshold: 0.5), 0)
+    }
+
+    func testPatienceGatePicksTheStrongerKeyword() {
+        var gate = PatienceGate(patience: 1)
+        XCTAssertEqual(gate.update([0.6, 0.9], threshold: 0.5), 1)
+        gate.reset()
+        XCTAssertNil(gate.update([0.1, 0.2], threshold: 0.5))
+    }
+
     func testSensitivityLevels() {
         XCTAssertEqual(wakeWordThreshold("low"), 0.7)
         XCTAssertEqual(wakeWordThreshold("high"), 0.3)

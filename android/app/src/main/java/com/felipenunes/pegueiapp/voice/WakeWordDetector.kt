@@ -45,6 +45,7 @@ class WakeWordDetector private constructor(
 
     private val queue = ArrayBlockingQueue<Chunk>(QUEUE_CAPACITY)
     private val cooldown = DetectionCooldown(DETECTION_COOLDOWN_MS)
+    private val gate = PatienceGate(PATIENCE)
 
     @Volatile
     private var running = true
@@ -87,12 +88,13 @@ class WakeWordDetector private constructor(
                     resampler = PcmResampler(chunk.sampleRate, WakeWordPipeline.SAMPLE_RATE)
                     assembler.reset()
                     pipeline.reset()
+                    gate.reset()
                 }
                 assembler.push(resampler.process(chunk.samples)) { frame ->
                     val scores = pipeline.process(frame) ?: return@push
-                    val best = scores.indices.maxByOrNull { scores[it] } ?: return@push
-                    if (scores[best] >= threshold && cooldown.accept(SystemClock.elapsedRealtime())) {
-                        listener.onDetected(keywordLabel(keywordAssets[best]))
+                    val fired = gate.update(scores, threshold)
+                    if (fired >= 0 && cooldown.accept(SystemClock.elapsedRealtime())) {
+                        listener.onDetected(keywordLabel(keywordAssets[fired]))
                     }
                 }
             }
@@ -117,6 +119,8 @@ class WakeWordDetector private constructor(
         /** ~6 s of 44.1 kHz audio in AudioRecord-sized chunks. */
         private const val QUEUE_CAPACITY = 64
         const val DETECTION_COOLDOWN_MS = 1_500L
+        /** Consecutive 80 ms frames above the threshold before a keyword fires. */
+        const val PATIENCE = 2
 
         data class Availability(val available: Boolean, val reason: String, val keywords: List<String>)
 

@@ -154,6 +154,33 @@ struct DetectionCooldown {
     }
 }
 
+/// A keyword fires only after `patience` consecutive 80 ms scores at or above
+/// the threshold. Same as PatienceGate in PcmResampler.kt.
+struct PatienceGate {
+    let patience: Int
+    private var runs: [Int] = []
+
+    init(patience: Int) {
+        self.patience = patience
+    }
+
+    mutating func reset() {
+        runs = runs.map { _ in 0 }
+    }
+
+    /// Returns the keyword index that just fired, or nil.
+    mutating func update(_ scores: [Float], threshold: Float) -> Int? {
+        if runs.count != scores.count { runs = Array(repeating: 0, count: scores.count) }
+        var fired: Int?
+        for i in scores.indices {
+            runs[i] = scores[i] >= threshold ? runs[i] + 1 : 0
+            if runs[i] >= patience, fired.map({ scores[i] > scores[$0] }) ?? true { fired = i }
+        }
+        if let fired { runs[fired] = 0 }
+        return fired
+    }
+}
+
 enum PcmConversion {
     /// Linear PCM from AVCaptureAudioDataOutput -> mono Int16. Handles 16-bit
     /// signed integer and 32-bit float, interleaved or not, any channel count

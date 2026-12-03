@@ -201,6 +201,32 @@ class DetectionCooldown(private val cooldownMs: Long) {
     }
 }
 
+/**
+ * A keyword fires only after [patience] consecutive 80 ms scores at or above
+ * the threshold (openWakeWord's "patience"). On the validation audio this cut
+ * false triggers 3-4x for a modest loss in detection (tools/wakeword).
+ * SDK-free.
+ */
+class PatienceGate(private val patience: Int) {
+    private var runs = IntArray(0)
+
+    fun reset() {
+        runs.fill(0)
+    }
+
+    /** @return the keyword index that just fired, or -1. */
+    fun update(scores: FloatArray, threshold: Float): Int {
+        if (runs.size != scores.size) runs = IntArray(scores.size)
+        var fired = -1
+        for (i in scores.indices) {
+            runs[i] = if (scores[i] >= threshold) runs[i] + 1 else 0
+            if (runs[i] >= patience && (fired < 0 || scores[i] > scores[fired])) fired = i
+        }
+        if (fired >= 0) runs[fired] = 0
+        return fired
+    }
+}
+
 /** Little-endian 16-bit PCM bytes -> samples (AudioRecord ENCODING_PCM_16BIT). */
 fun pcm16LeToShorts(bytes: ByteArray, length: Int): ShortArray {
     val out = ShortArray(length / 2)

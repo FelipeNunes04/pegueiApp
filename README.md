@@ -40,7 +40,7 @@ Camera features do **not** work in the iOS Simulator (no camera hardware) and ar
 On-device wake word with [openWakeWord](https://github.com/dscripka/openWakeWord) models on TensorFlow Lite (LiteRT on Android), fed from the camera's own audio (no second mic). Free and offline: no key, no account, no network. It only shows up in Settings when the build has both:
 
 - **Feature models** `melspectrogram.tflite` and `embedding_model.tflite` (already committed, from the openWakeWord v0.5.1 release).
-- **A keyword classifier**, e.g. `peguei.tflite`, trained with openWakeWord's training pipeline (16-frame input, the default). The same file goes in both `android/app/src/main/assets/wakeword/` and `ios/Peguei/WakeWord/`. Every other `.tflite` there becomes a keyword; the label shown in the app is the file name up to the first `_`, capitalised (`peguei.tflite` -> "Peguei").
+- **A keyword classifier**: `peguei.tflite` (committed), trained on synthetic voices with `tools/wakeword/` (see its README to retrain or add real recordings). The same file goes in both `android/app/src/main/assets/wakeword/` and `ios/Peguei/WakeWord/`. Every other `.tflite` there becomes a keyword; the label shown in the app is the file name up to the first `_`, capitalised (`peguei.tflite` -> "Peguei").
 
 Remote Config `voice_command_enabled` turns it off without a release. See `DECISIONS.md` "Voice command".
 
