@@ -291,6 +291,17 @@ export function SettingsScreen({ navigation }: Props) {
         onValueChange={setHardwareTriggersEnabled}
         testID="hardware-triggers-switch"
       />
+      {/* Android only routes these keys to the app while its screen is on.
+          Auto pocket mode keeps it on (dimmed); without it the screen times
+          out normally (battery, see DECISIONS.md) and locks. iOS keeps the
+          screen awake while buffering. */}
+      {Platform.OS === 'android' && hardwareTriggersEnabled && !pocketModeAutoEnabled && (
+        <Text style={styles.sectionHint} testID="hardware-triggers-screen-hint">
+          Os botões só funcionam com a tela acesa. Com o modo bolso automático
+          desligado, a tela apaga no tempo normal do celular e é preciso
+          desbloquear para voltar a usá-los.
+        </Text>
+      )}
 
       <Text style={styles.section}>Desligar buffer após inatividade</Text>
       <Text style={styles.sectionHint}>

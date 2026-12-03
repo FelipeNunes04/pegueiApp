@@ -34,6 +34,11 @@ interface CircularBufferNativeInterface {
    * action.
    */
   setHardwareTriggerEnabled(enabled: boolean): Promise<void>;
+  /**
+   * Android: the system screen timeout in ms (null if unreadable). iOS: not
+   * implemented -- the iOS module keeps the screen awake while buffering.
+   */
+  getScreenOffTimeout(): Promise<number | null>;
   /** Android: PowerManager.isIgnoringBatteryOptimizations. iOS: always true. */
   isIgnoringBatteryOptimizations(): Promise<boolean>;
   /** Android: opens the system battery-optimization list (never the direct REQUEST_ dialog -- Play policy). iOS: no-op. */
@@ -77,7 +82,7 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   setZoom: factor => assertLinked().setZoom(factor),
   getZoomInfo: () => assertLinked().getZoomInfo(),
   getCaptureCapabilities: () => assertLinked().getCaptureCapabilities(),
-  // The four below are progressive enhancements, not part of the core
+  // The ones below are progressive enhancements, not part of the core
   // capture path -- so unlike the methods above they resolve to a harmless
   // fallback instead of throwing when the module (or just this method, e.g.
   // a native binary older than the JS bundle) is missing. A missing
@@ -86,6 +91,7 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   setPocketMode: enabled => callOptional('setPocketMode', m => m.setPocketMode(enabled), undefined),
   setHardwareTriggerEnabled: enabled =>
     callOptional('setHardwareTriggerEnabled', m => m.setHardwareTriggerEnabled(enabled), undefined),
+  getScreenOffTimeout: () => callOptional('getScreenOffTimeout', m => m.getScreenOffTimeout(), null),
   // true = "nothing to fix", so an unknown status never shows the battery card.
   isIgnoringBatteryOptimizations: () =>
     callOptional('isIgnoringBatteryOptimizations', m => m.isIgnoringBatteryOptimizations(), true),
