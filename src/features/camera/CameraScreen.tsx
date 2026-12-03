@@ -8,6 +8,7 @@ import { useZoom } from './hooks/useZoom';
 import { usePinchToZoom } from './hooks/usePinchToZoom';
 import { usePocketMode } from './hooks/usePocketMode';
 import { useHardwareTrigger } from './hooks/useHardwareTrigger';
+import { useVoiceCommand, useVoiceCommandAvailability } from './hooks/useVoiceCommand';
 import { useIdleTimer } from './hooks/useIdleTimer';
 import { useSettingsStore } from '../settings/store/settingsStore';
 import { useRecordingStore } from '../../shared/store/recordingStore';
@@ -24,6 +25,7 @@ import { listSavedClips } from '../../shared/utils/files';
 import type { RootStackParamList } from '../../shared/types';
 import { styles } from './CameraScreen.styles';
 import { DEMO_MODE } from '../../demo/demoMode';
+import { track } from '../../analytics';
 import { useDemoCircularBuffer, useDemoZoom } from '../../demo/useDemoCircularBuffer';
 import { DemoCameraPreview } from '../../demo/DemoCameraPreview';
 
@@ -43,6 +45,9 @@ export function CameraScreen({ navigation }: Props) {
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const hardwareTriggersEnabled = useSettingsStore(s => s.hardwareTriggersEnabled);
   const autoStopMinutes = useSettingsStore(s => s.autoStopMinutes);
+  const voiceCommandEnabled = useSettingsStore(s => s.voiceCommandEnabled);
+  const voiceSensitivity = useSettingsStore(s => s.voiceSensitivity);
+  const setNotice = useRecordingStore(s => s.setNotice);
   const bufferHealth = useRecordingStore(s => s.bufferHealth);
   const errorMessage = useRecordingStore(s => s.errorMessage);
   const clearError = useRecordingStore(s => s.clearError);
@@ -180,6 +185,28 @@ export function CameraScreen({ navigation }: Props) {
   useHardwareTrigger(
     hardwareTriggersEnabled && isFocused && !showAutoStopped,
     handleHardwareTrigger,
+  );
+
+  // "Peguei!" voice command: same toggle as the hardware triggers. isFocused
+  // stays true with the app backgrounded, so on Android it keeps working
+  // with the screen locked (the mic lives in the foreground service); iOS
+  // stops capture in the background, so there it simply hears nothing.
+  const voiceAvailability = useVoiceCommandAvailability();
+  const handleVoiceTrigger = useCallback(() => {
+    if (phase !== 'buffering' && phase !== 'recording') {
+      return;
+    }
+    track('voice_command_detected', { acao: phase === 'recording' ? 'parar' : 'iniciar' });
+    handleHardwareTrigger();
+  }, [phase, handleHardwareTrigger]);
+  const handleVoiceError = useCallback(() => {
+    setNotice('O comando de voz não está disponível agora. Use o botão ou o volume para gravar.');
+  }, [setNotice]);
+  useVoiceCommand(
+    voiceCommandEnabled && voiceAvailability?.available === true && isFocused && !showAutoStopped,
+    voiceSensitivity,
+    handleVoiceTrigger,
+    handleVoiceError,
   );
 
   // onTouchStart bubbles from every descendant (buttons, pinch overlay,

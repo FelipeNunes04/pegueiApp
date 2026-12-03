@@ -135,6 +135,11 @@ dependencies {
     // Video export (watermark, caption, 9:16). Same Media3 version as react-native-video.
     def media3Version = "1.8.0"
     implementation("androidx.media3:media3-transformer:$media3Version")
+    // "Peguei!" wake word: runs the openWakeWord .tflite models (voice/WakeWordDetector.kt).
+    // LiteRT, not org.tensorflow:tensorflow-lite (frozen at 2.17, native libs not 16 KB
+    // aligned). 1.4.x: plain Java + 16 KB-aligned libs; 2.x ships Kotlin 2.4 metadata
+    // that this project's Kotlin can't read.
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
     implementation("androidx.media3:media3-effect:$media3Version")
     implementation("androidx.media3:media3-common:$media3Version")
 

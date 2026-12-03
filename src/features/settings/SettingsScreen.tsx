@@ -19,6 +19,8 @@ import { isFpsSupported, isQualitySupported } from '../../shared/utils/captureCa
 import { setAnalyticsEnabled, track, useAnalyticsConsent } from '../../analytics';
 import { colors } from '../../shared/theme/colors';
 import { BatteryOptimizationCard } from '../permissions/components/BatteryOptimizationCard';
+import { useVoiceCommandAvailability } from '../camera/hooks/useVoiceCommand';
+import { VOICE_SENSITIVITY_OPTIONS, type VoiceSensitivity } from '../../shared/types';
 import { styles } from './SettingsScreen.styles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -136,6 +138,18 @@ function DonationSection() {
   );
 }
 
+
+const VOICE_SENSITIVITY_LABEL: Record<VoiceSensitivity, string> = {
+  low: 'Baixa',
+  medium: 'Média',
+  high: 'Alta',
+};
+
+/** ["Peguei", "Fisgou"] -> 'Peguei!" ou "Fisgou' (the caller adds the outer quotes and "!"). */
+export function voiceKeywordPhrase(keywords: string[]): string {
+  return (keywords.length > 0 ? keywords : ['Peguei']).join('!" ou "');
+}
+
 export function SettingsScreen({ navigation }: Props) {
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const videoQuality = useSettingsStore(s => s.videoQuality);
@@ -151,6 +165,11 @@ export function SettingsScreen({ navigation }: Props) {
   const setPocketModeDelaySeconds = useSettingsStore(s => s.setPocketModeDelaySeconds);
   const setHardwareTriggersEnabled = useSettingsStore(s => s.setHardwareTriggersEnabled);
   const setAutoStopMinutes = useSettingsStore(s => s.setAutoStopMinutes);
+  const voiceCommandEnabled = useSettingsStore(s => s.voiceCommandEnabled);
+  const voiceSensitivity = useSettingsStore(s => s.voiceSensitivity);
+  const setVoiceCommandEnabled = useSettingsStore(s => s.setVoiceCommandEnabled);
+  const setVoiceSensitivity = useSettingsStore(s => s.setVoiceSensitivity);
+  const voiceAvailability = useVoiceCommandAvailability();
 
   const captureCapabilities = useCameraStore(s => s.captureCapabilities);
   const loadCaptureCapabilities = useCameraStore(s => s.loadCaptureCapabilities);
@@ -301,6 +320,49 @@ export function SettingsScreen({ navigation }: Props) {
           desligado, a tela apaga no tempo normal do celular e é preciso
           desbloquear para voltar a usá-los.
         </Text>
+      )}
+
+      {voiceAvailability?.available && (
+        <>
+          <Text style={styles.section}>Comando de voz</Text>
+          <Text style={styles.sectionHint} testID="voice-command-hint">
+            Diga "{voiceKeywordPhrase(voiceAvailability.keywords)}!" para começar a gravar e de novo
+            para terminar, também no modo bolso.
+            {Platform.OS === 'android'
+              ? ' Funciona até com a tela bloqueada.'
+              : ' Funciona com o Peguei aberto na tela.'}{' '}
+            O áudio é processado só no celular.
+          </Text>
+          <SettingSwitch
+            label="Ouvir o comando de voz"
+            value={voiceCommandEnabled}
+            onValueChange={setVoiceCommandEnabled}
+            testID="voice-command-switch"
+          />
+          {voiceCommandEnabled && (
+            <>
+              <Text style={styles.sectionHint}>
+                Sensibilidade: use "Baixa" se gravar sozinho com vento ou motor, "Alta" se
+                não reconhecer de longe.
+              </Text>
+              <View style={styles.row}>
+                {VOICE_SENSITIVITY_OPTIONS.map(option => (
+                  <Text
+                    key={option}
+                    testID={`voice-sensitivity-${option}`}
+                    onPress={() => setVoiceSensitivity(option)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Sensibilidade ${VOICE_SENSITIVITY_LABEL[option]}`}
+                    accessibilityState={{ selected: voiceSensitivity === option }}
+                    style={[styles.pill, voiceSensitivity === option && styles.pillActive]}
+                  >
+                    {VOICE_SENSITIVITY_LABEL[option]}
+                  </Text>
+                ))}
+              </View>
+            </>
+          )}
+        </>
       )}
 
       <Text style={styles.section}>Desligar buffer após inatividade</Text>

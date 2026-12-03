@@ -42,6 +42,10 @@ end
 target 'Peguei' do
   config = use_native_modules!
 
+  # "Peguei!" wake word (CircularBuffer/WakeWordDetector.swift) runs the
+  # openWakeWord .tflite models. 2.17 is the last stable TensorFlowLiteSwift.
+  pod 'TensorFlowLiteSwift', '~> 2.17.0'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

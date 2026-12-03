@@ -11,6 +11,8 @@ jest.mock('../../camera/native/CircularBufferModule', () => ({
   CircularBufferModule: {
     getCaptureCapabilities: jest.fn().mockResolvedValue({ supportedQualities: [], fpsByQuality: {} }),
     isIgnoringBatteryOptimizations: jest.fn().mockResolvedValue(false),
+    getVoiceCommandStatus: jest.fn().mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] }),
+    setVoiceCommandEnabled: jest.fn().mockResolvedValue(true),
     openBatteryOptimizationSettings: jest.fn().mockResolvedValue(undefined),
   },
 }));
@@ -200,6 +202,38 @@ describe('SettingsScreen', () => {
     useSettingsStore.setState({ pocketModeAutoEnabled: false });
     const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
     expect(queryByTestId('hardware-triggers-screen-hint')).toBeNull();
+  });
+
+  it('hides the voice command section when the build has no voice support', async () => {
+    const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    await waitFor(() => expect(mockedModule.getVoiceCommandStatus).toHaveBeenCalled());
+    expect(queryByTestId('voice-command-switch')).toBeNull();
+  });
+
+  it('toggles the voice command and picks its sensitivity, naming the keyword', async () => {
+    Platform.OS = 'android';
+    mockedModule.getVoiceCommandStatus.mockResolvedValueOnce({ available: true, reason: 'ok', keywords: ['Peguei'] });
+    const { findByTestId, getByTestId, queryByTestId } = await render(
+      <SettingsScreen navigation={fakeNavigation} route={{} as never} />,
+    );
+
+    await findByTestId('voice-command-switch');
+    expect(getByTestId('voice-command-hint')).toHaveTextContent(/Diga "Peguei!".*tela bloqueada/);
+    expect(useSettingsStore.getState().voiceCommandEnabled).toBe(false);
+    expect(queryByTestId('voice-sensitivity-low')).toBeNull();
+
+    await fireEvent(getByTestId('voice-command-switch'), 'valueChange', true);
+    expect(useSettingsStore.getState().voiceCommandEnabled).toBe(true);
+    expect(getByTestId('voice-sensitivity-medium').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(getByTestId('voice-sensitivity-low'));
+    expect(useSettingsStore.getState().voiceSensitivity).toBe('low');
+  });
+
+  it('says on iOS that the voice command needs the app open', async () => {
+    Platform.OS = 'ios';
+    mockedModule.getVoiceCommandStatus.mockResolvedValueOnce({ available: true, reason: 'ok', keywords: ['Peguei', 'Fisgou'] });
+    const { findByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    expect(await findByTestId('voice-command-hint')).toHaveTextContent(/Diga "Peguei!" ou "Fisgou!".*aberto na tela/);
   });
 
   it('defaults auto-stop to "Nunca" and changes it when a pill is pressed', async () => {

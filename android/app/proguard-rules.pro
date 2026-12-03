@@ -35,3 +35,7 @@
 
 # Media3 Transformer (video export) uses reflection for optional decoders.
 -dontwarn androidx.media3.**
+
+# LiteRT ("Peguei!" wake word): its JNI layer reaches Java classes by name.
+# The AAR's own rules cover the annotated ones; this keeps the rest (~25 KB).
+-keep class org.tensorflow.lite.** { *; }

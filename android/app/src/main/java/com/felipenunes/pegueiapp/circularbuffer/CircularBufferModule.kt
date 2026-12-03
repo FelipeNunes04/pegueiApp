@@ -19,6 +19,8 @@ import com.facebook.react.bridge.WritableNativeArray
 import com.facebook.react.bridge.WritableNativeMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.felipenunes.pegueiapp.FeatureFlags
+import com.felipenunes.pegueiapp.voice.WakeWordDetector
+import com.felipenunes.pegueiapp.voice.wakeWordThreshold
 import java.io.File
 
 class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
@@ -104,6 +106,7 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
      */
     override fun invalidate() {
         CameraEncoderController.hardwareTriggerEnabled = false
+        stopWakeWord()
         try {
             CameraEncoderController.stop()
         } catch (t: Throwable) {
@@ -354,6 +357,85 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
         }
     }
 
+    /** Guarded by `this`. */
+    private var wakeWordDetector: WakeWordDetector? = null
+
+    /**
+     * Voice command (bridge contract): `{ available, reason, keywords }`.
+     * Cheap -- checks for the model files without loading them. `reason` is
+     * "ok" or why it can't run (no_keyword, no_model); the JS side hides the
+     * setting unless available.
+     */
+    @ReactMethod
+    fun getVoiceCommandStatus(promise: Promise) {
+        val availability = WakeWordDetector.availability(reactApplicationContext)
+        val result = Arguments.createMap()
+        result.putBoolean("available", availability.available)
+        result.putString("reason", availability.reason)
+        val keywords = Arguments.createArray()
+        availability.keywords.forEach { keywords.pushString(it) }
+        result.putArray("keywords", keywords)
+        promise.resolve(result)
+    }
+
+    /**
+     * Starts/stops the wake-word detector and its tap on the camera mic.
+     * [sensitivity] is "low" | "medium" | "high". Resolves whether a detector
+     * is now running; model loading happens on the detector's thread and
+     * reports failure via EVENT_VOICE_ERROR.
+     * Audio only flows while the buffer runs, so this can be on all the time
+     * the camera screen is up. Keeps working with the screen off (the mic is
+     * inside the foreground service), which is the point of the feature.
+     */
+    @ReactMethod
+    fun setVoiceCommandEnabled(enabled: Boolean, sensitivity: String?, promise: Promise) {
+        val running = synchronized(this) {
+            stopWakeWordLocked()
+            if (enabled) {
+                val detector = WakeWordDetector.create(
+                    reactApplicationContext,
+                    wakeWordThreshold(sensitivity),
+                    object : WakeWordDetector.Listener {
+                        override fun onDetected(keyword: String) = emitVoiceTrigger(keyword)
+                        override fun onError(reason: String, message: String?) = emitVoiceError(reason, message)
+                    },
+                )
+                wakeWordDetector = detector
+                CameraEncoderController.pcmTap = detector?.let { d -> { pcm, length, rate -> d.offer(pcm, length, rate) } }
+            }
+            wakeWordDetector != null
+        }
+        promise.resolve(running)
+    }
+
+    private fun stopWakeWord() = synchronized(this) { stopWakeWordLocked() }
+
+    private fun stopWakeWordLocked() {
+        CameraEncoderController.pcmTap = null
+        wakeWordDetector?.release()
+        wakeWordDetector = null
+    }
+
+    /** Same emission path as [emitError]; works with no Activity (screen off). */
+    private fun emitVoiceTrigger(keyword: String) {
+        if (!reactApplicationContext.hasActiveReactInstance()) return
+        val params = WritableNativeMap()
+        params.putString("keyword", keyword)
+        reactApplicationContext
+            .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit(EVENT_VOICE_TRIGGER, params)
+    }
+
+    private fun emitVoiceError(reason: String, message: String?) {
+        if (!reactApplicationContext.hasActiveReactInstance()) return
+        val params = WritableNativeMap()
+        params.putString("reason", reason)
+        params.putString("message", message)
+        reactApplicationContext
+            .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit(EVENT_VOICE_ERROR, params)
+    }
+
     /**
      * Gates MainActivity.dispatchKeyEvent's interception of volume / camera /
      * media / enter keys (see HardwareKeyTracker in BufferPolicies.kt). Even
@@ -423,5 +505,7 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
         const val EVENT_HEALTH = "CircularBufferHealth"
         const val EVENT_RECORDING_FINALIZED = "CircularBufferRecordingFinalized"
         const val EVENT_HARDWARE_TRIGGER = "CircularBufferHardwareTrigger"
+        const val EVENT_VOICE_TRIGGER = "CircularBufferVoiceTrigger"
+        const val EVENT_VOICE_ERROR = "CircularBufferVoiceError"
     }
 }
