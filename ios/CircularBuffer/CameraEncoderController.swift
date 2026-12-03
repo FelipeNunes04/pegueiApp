@@ -167,6 +167,25 @@ final class CameraEncoderController: NSObject {
     private let videoDataOutput = AVCaptureVideoDataOutput()
     private let videoDataOutputQueue = DispatchQueue(label: "com.peguei.videodata")
     private let audioDataOutput = AVCaptureAudioDataOutput()
+
+    /// Gets every audio chunk the capture delivers (the already-copied PCM
+    /// bytes + their format) -- the wake word's only audio source
+    /// (WakeWordDetector.swift). Called on `audioDataOutputQueue`: it must
+    /// return quickly. Set from the bridge on another thread, hence the lock.
+    var pcmTap: ((Data, AudioStreamBasicDescription) -> Void)? {
+        get {
+            pcmTapLock.lock()
+            defer { pcmTapLock.unlock() }
+            return _pcmTap
+        }
+        set {
+            pcmTapLock.lock()
+            _pcmTap = newValue
+            pcmTapLock.unlock()
+        }
+    }
+    private let pcmTapLock = NSLock()
+    private var _pcmTap: ((Data, AudioStreamBasicDescription) -> Void)?
     private let audioDataOutputQueue = DispatchQueue(label: "com.peguei.audiodata")
 
     private var compressionSession: VTCompressionSession?
@@ -987,6 +1006,9 @@ final class CameraEncoderController: NSObject {
         let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         let ptsUs = Int64(pts.seconds * 1_000_000)
         guard let incomingFormat = CMSampleBufferGetFormatDescription(sampleBuffer) else { return }
+        if let pcmTap, let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(incomingFormat)?.pointee {
+            pcmTap(data, asbd)
+        }
         // Same single critical section as the video path: the ring buffer and
         // pending recording are swapped/snapshotted together under stateLock
         // by stop/rebuild/teardown. An audio route change (AirPods, HFP) can

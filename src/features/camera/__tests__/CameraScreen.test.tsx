@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { CameraScreen } from '../CameraScreen';
 import { useRecordingStore } from '../../../shared/store/recordingStore';
 import { useSettingsStore, DEFAULT_SETTINGS } from '../../settings/store/settingsStore';
@@ -14,6 +14,8 @@ jest.mock('../native/CircularBufferModule', () => {
     CircularBufferModule: {
       setPocketMode: jest.fn().mockResolvedValue(undefined),
       setHardwareTriggerEnabled: jest.fn().mockResolvedValue(undefined),
+      getVoiceCommandStatus: jest.fn().mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] }),
+      setVoiceCommandEnabled: jest.fn().mockResolvedValue(true),
     },
     circularBufferEvents: {
       addListener: jest.fn((eventName: string, handler: (event: unknown) => void) => {
@@ -496,6 +498,73 @@ describe('CameraScreen reliability/battery features', () => {
       await rerenderWith({ phase: 'buffering' });
       await rerenderWith({ phase: 'idle' });
       expect(queryByTestId('auto-stopped-overlay')).toBeNull();
+    });
+  });
+
+  describe('voice command', () => {
+    const emitVoice = (keyword = 'Peguei') =>
+      (circularBufferEvents as unknown as { __emit: (name: string, p: unknown) => void }).__emit(
+        'CircularBufferVoiceTrigger',
+        { keyword },
+      );
+
+    beforeEach(() => {
+      mockedNative.getVoiceCommandStatus.mockResolvedValue({ available: true, reason: 'ok', keywords: ['Peguei'] });
+    });
+
+    it('toggles recording on "Peguei!" when enabled and available', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true, voiceSensitivity: 'high' });
+      const { buffer, rerenderWith } = await renderScreen({ phase: 'buffering' });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenLastCalledWith(true, 'high'));
+
+      await act(async () => {
+        emitVoice();
+      });
+      expect(buffer.startRecording).toHaveBeenCalledTimes(1);
+
+      await rerenderWith({ phase: 'recording' });
+      await act(async () => {
+        emitVoice();
+      });
+      expect(buffer.stopRecording).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays off when the setting is off or the build has no voice support', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: false });
+      const off = await renderScreen({ phase: 'buffering' });
+      await act(async () => {});
+      expect(mockedNative.setVoiceCommandEnabled).not.toHaveBeenCalled();
+      await off.unmount();
+
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      mockedNative.getVoiceCommandStatus.mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] });
+      await renderScreen({ phase: 'buffering' });
+      await act(async () => {});
+      expect(mockedNative.setVoiceCommandEnabled).not.toHaveBeenCalled();
+    });
+
+    it('is ignored while saving', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      const { buffer } = await renderScreen({ phase: 'saving' });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenCalled());
+      await act(async () => {
+        emitVoice();
+      });
+      expect(buffer.startRecording).not.toHaveBeenCalled();
+      expect(buffer.stopRecording).not.toHaveBeenCalled();
+    });
+
+    it('tells the user when the engine fails to start', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      const { findByText } = await renderScreen({ phase: 'buffering' });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenCalled());
+      await act(async () => {
+        (circularBufferEvents as unknown as { __emit: (name: string, p: unknown) => void }).__emit(
+          'CircularBufferVoiceError',
+          { reason: 'activation_failed' },
+        );
+      });
+      expect(await findByText(/comando de voz não está disponível/)).toBeTruthy();
     });
   });
 });

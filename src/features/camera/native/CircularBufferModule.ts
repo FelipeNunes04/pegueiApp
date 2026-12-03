@@ -1,5 +1,11 @@
 import { NativeEventEmitter, NativeModules, Platform, requireNativeComponent, type ViewProps } from 'react-native';
-import type { BufferConfig, BufferHealth, CaptureCapabilities, SaveClipResult } from '../../../shared/types';
+import type {
+  BufferConfig,
+  BufferHealth,
+  CaptureCapabilities,
+  SaveClipResult,
+  VoiceSensitivity,
+} from '../../../shared/types';
 
 export interface ZoomInfo {
   minZoom: number;
@@ -34,6 +40,17 @@ interface CircularBufferNativeInterface {
    * action.
    */
   setHardwareTriggerEnabled(enabled: boolean): Promise<void>;
+  /**
+   * Whether this build can run the "Peguei!" wake word (openWakeWord model
+   * files present). Cheap: doesn't load the models.
+   */
+  getVoiceCommandStatus(): Promise<VoiceCommandStatus>;
+  /**
+   * Starts/stops the wake word on the camera's own mic audio; resolves
+   * whether it's running. Engine start-up failures arrive later as
+   * CircularBufferVoiceError. Android keeps listening with the screen off.
+   */
+  setVoiceCommandEnabled(enabled: boolean, sensitivity: VoiceSensitivity): Promise<boolean>;
   /** Android: PowerManager.isIgnoringBatteryOptimizations. iOS: always true. */
   isIgnoringBatteryOptimizations(): Promise<boolean>;
   /** Android: opens the system battery-optimization list (never the direct REQUEST_ dialog -- Play policy). iOS: no-op. */
@@ -77,7 +94,7 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   setZoom: factor => assertLinked().setZoom(factor),
   getZoomInfo: () => assertLinked().getZoomInfo(),
   getCaptureCapabilities: () => assertLinked().getCaptureCapabilities(),
-  // The four below are progressive enhancements, not part of the core
+  // The ones below are progressive enhancements, not part of the core
   // capture path -- so unlike the methods above they resolve to a harmless
   // fallback instead of throwing when the module (or just this method, e.g.
   // a native binary older than the JS bundle) is missing. A missing
@@ -86,6 +103,10 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   setPocketMode: enabled => callOptional('setPocketMode', m => m.setPocketMode(enabled), undefined),
   setHardwareTriggerEnabled: enabled =>
     callOptional('setHardwareTriggerEnabled', m => m.setHardwareTriggerEnabled(enabled), undefined),
+  getVoiceCommandStatus: () =>
+    callOptional('getVoiceCommandStatus', m => m.getVoiceCommandStatus(), VOICE_UNAVAILABLE),
+  setVoiceCommandEnabled: (enabled, sensitivity) =>
+    callOptional('setVoiceCommandEnabled', m => m.setVoiceCommandEnabled(enabled, sensitivity), false),
   // true = "nothing to fix", so an unknown status never shows the battery card.
   isIgnoringBatteryOptimizations: () =>
     callOptional('isIgnoringBatteryOptimizations', m => m.isIgnoringBatteryOptimizations(), true),
@@ -117,6 +138,24 @@ export type CircularBufferRecordingFinalizedEvent = {
 export type HardwareTriggerSource = 'volumeUp' | 'volumeDown' | 'camera' | 'media' | 'enter' | 'captureButton';
 
 export type CircularBufferHardwareTriggerEvent = { source: HardwareTriggerSource };
+
+/**
+ * `reason` is 'ok' or why the build can't run it: no_keyword (no keyword
+ * classifier), no_model (feature models missing), or 'not_linked' for a
+ * binary without the method.
+ */
+export type VoiceCommandStatus = { available: boolean; reason: string; keywords: string[] };
+
+export const VOICE_UNAVAILABLE: VoiceCommandStatus = { available: false, reason: 'not_linked', keywords: [] };
+
+/** `keyword` is the keyword file's label, e.g. "Peguei" for peguei.tflite. */
+export type CircularBufferVoiceTriggerEvent = { keyword: string };
+
+/**
+ * The engine couldn't start or stopped: init_failed (a model file wouldn't
+ * load), process_failed (inference failed mid-session).
+ */
+export type CircularBufferVoiceErrorEvent = { reason: string; message?: string | null };
 
 /**
  * Native preview surface backed by the platform camera session that also

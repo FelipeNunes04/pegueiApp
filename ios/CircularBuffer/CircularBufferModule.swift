@@ -26,7 +26,10 @@ class CircularBufferModule: RCTEventEmitter {
     // CircularBufferRecordingFinalized ({ reason, path?, durationSeconds?,
     // error? }) reports a manual recording native ended on its own.
     override func supportedEvents() -> [String]! {
-        return ["CircularBufferError", "CircularBufferHealth", "CircularBufferHardwareTrigger", "CircularBufferRecordingFinalized"]
+        return [
+            "CircularBufferError", "CircularBufferHealth", "CircularBufferHardwareTrigger", "CircularBufferRecordingFinalized",
+            "CircularBufferVoiceTrigger", "CircularBufferVoiceError",
+        ]
     }
 
     private var mediaServicesResetObserver: NSObjectProtocol?
@@ -127,6 +130,58 @@ class CircularBufferModule: RCTEventEmitter {
             coordinator.setEnabled(enabled)
             resolve(nil)
         }
+    }
+
+    // Voice command ("Peguei!" wake word). `{ available, reason, keywords }`
+    // without loading the models -- the JS side hides the setting unless
+    // available. See WakeWordDetector.swift.
+    @objc(getVoiceCommandStatus:rejecter:)
+    func getVoiceCommandStatus(resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        let availability = WakeWordDetector.availability()
+        resolve(["available": availability.available, "reason": availability.reason, "keywords": availability.keywords])
+    }
+
+    private let wakeWordLock = NSLock()
+    private var wakeWordDetector: WakeWordDetector?
+
+    // Starts/stops the detector and its tap on the capture audio. Resolves
+    // whether one is running; model loading happens on the detector's queue
+    // and reports failure via
+    // CircularBufferVoiceError. Audio only flows while the session runs.
+    @objc(setVoiceCommandEnabled:sensitivity:resolver:rejecter:)
+    func setVoiceCommandEnabled(enabled: Bool, sensitivity: String?, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        wakeWordLock.lock()
+        stopWakeWordLocked()
+        if enabled, let detector = WakeWordDetector.create(threshold: wakeWordThreshold(sensitivity)) {
+            detector.onDetected = { [weak self] keyword in
+                self?.sendEvent(withName: "CircularBufferVoiceTrigger", body: ["keyword": keyword])
+            }
+            detector.onError = { [weak self] reason, message in
+                var body: [String: Any] = ["reason": reason]
+                if let message { body["message"] = message }
+                self?.sendEvent(withName: "CircularBufferVoiceError", body: body)
+            }
+            wakeWordDetector = detector
+            CameraEncoderController.shared.pcmTap = { [weak detector] data, format in
+                detector?.offer(data: data, format: format)
+            }
+        }
+        let running = wakeWordDetector != nil
+        wakeWordLock.unlock()
+        resolve(running)
+    }
+
+    private func stopWakeWordLocked() {
+        CameraEncoderController.shared.pcmTap = nil
+        wakeWordDetector?.release()
+        wakeWordDetector = nil
+    }
+
+    override func invalidate() {
+        wakeWordLock.lock()
+        stopWakeWordLocked()
+        wakeWordLock.unlock()
+        super.invalidate()
     }
 
     // Android-only concepts (Doze/battery-optimization exemption). iOS has

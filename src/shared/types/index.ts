@@ -59,7 +59,14 @@ export interface AppSettings {
   /** Volume buttons / Bluetooth shutter remotes / iPhone Camera Control toggle recording. */
   hardwareTriggersEnabled: boolean;
   autoStopMinutes: AutoStopMinutes;
+  /** "Peguei!" wake word toggles recording (only offered when the build ships the keyword model). */
+  voiceCommandEnabled: boolean;
+  voiceSensitivity: VoiceSensitivity;
 }
+
+/** Wake-word sensitivity (score threshold 0.7 / 0.5 / 0.3): low = fewer false triggers in noise, high = hears quieter/farther speech. */
+export type VoiceSensitivity = 'low' | 'medium' | 'high';
+export const VOICE_SENSITIVITY_OPTIONS: readonly VoiceSensitivity[] = ['low', 'medium', 'high'];
 
 export type PermissionKey = 'camera' | 'microphone';
 

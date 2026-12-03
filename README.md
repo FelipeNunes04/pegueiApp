@@ -2,7 +2,7 @@
 
 Peguei is a React Native app that keeps a rolling circular buffer of camera video (and audio, via the microphone) and lets you save the last N seconds by tapping a button — think of a boat/dashcam-style "catch the moment that already happened" flow, e.g. for landing a fish. Open the app, leave it running during the activity, and tap the record button when something happens: recording starts, prepending the buffered seconds *before* the tap; tap again to stop, and the saved clip covers everything from that pre-roll through however long you kept recording.
 
-This is a **manual-only, 100% free** app in its current phase: one tap saves a clip, no voice commands, no subscription, no ads. See `BRAND.md` for the visual identity and tone of voice, `DECISIONS.md` for the reasoning behind non-obvious choices, and `BLOCKED.md` for the few things that genuinely need a human (not more engineering).
+This is a **100% free** app in its current phase: one tap (or a volume/Bluetooth-remote press, or the optional "Peguei!" voice command) saves a clip; no subscription, no ads. See `BRAND.md` for the visual identity and tone of voice, `DECISIONS.md` for the reasoning behind non-obvious choices, and `BLOCKED.md` for the few things that genuinely need a human (not more engineering).
 
 ## Getting started
 
@@ -34,6 +34,15 @@ Camera features do **not** work in the iOS Simulator (no camera hardware) and ar
 
 - **iOS**: connect a device, select it as the Xcode/`react-native run-ios --device` destination, and make sure your Apple Developer team is set in the Xcode signing settings (Detox/CI can build for the simulator without this, but a physical run needs a signing identity).
 - **Android**: enable USB debugging and run `yarn android` with the device connected (`adb devices` to confirm it's detected).
+
+## Voice command ("Peguei!")
+
+On-device wake word with [openWakeWord](https://github.com/dscripka/openWakeWord) models on TensorFlow Lite (LiteRT on Android), fed from the camera's own audio (no second mic). Free and offline: no key, no account, no network. It only shows up in Settings when the build has both:
+
+- **Feature models** `melspectrogram.tflite` and `embedding_model.tflite` (already committed, from the openWakeWord v0.5.1 release).
+- **A keyword classifier**, e.g. `peguei.tflite`, trained with openWakeWord's training pipeline (16-frame input, the default). The same file goes in both `android/app/src/main/assets/wakeword/` and `ios/Peguei/WakeWord/`. Every other `.tflite` there becomes a keyword; the label shown in the app is the file name up to the first `_`, capitalised (`peguei.tflite` -> "Peguei").
+
+Remote Config `voice_command_enabled` turns it off without a release. See `DECISIONS.md` "Voice command".
 
 ## Onboarding
 
