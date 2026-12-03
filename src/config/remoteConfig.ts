@@ -31,6 +31,13 @@ export const REMOTE_CONFIG_DEFAULTS = {
   /** Minutes between buffer_health_sampled; never less than 5. */
   buffer_sample_interval_min: 5,
 
+  /**
+   * Remote kill switch for the "Peguei!" voice command (e.g. a keyword model
+   * that misfires in the field). On by default: the setting is already opt-in
+   * and only shows in builds that ship the keyword model.
+   */
+  voice_command_enabled: true,
+
   // New features that change what users see: off until switched on.
   /** Warns on the camera screen when free space is low. */
   storage_warning_enabled: false,

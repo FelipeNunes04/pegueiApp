@@ -8,6 +8,7 @@ import {
   type AutoStopMinutes,
   type VideoFps,
   type VideoQuality,
+  type VoiceSensitivity,
 } from '../../../shared/types';
 import { clamp } from '../utils/validation';
 
@@ -19,6 +20,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   pocketModeDelaySeconds: 20,
   hardwareTriggersEnabled: true,
   autoStopMinutes: 0,
+  // Opt-in: it keeps a speech model running on the mic while buffering.
+  voiceCommandEnabled: false,
+  voiceSensitivity: 'medium',
 };
 
 // Bounds for the pocket-mode delay -- below ~5 s it would kick in while the
@@ -35,6 +39,8 @@ interface SettingsState extends AppSettings {
   setPocketModeDelaySeconds: (seconds: number) => void;
   setHardwareTriggersEnabled: (enabled: boolean) => void;
   setAutoStopMinutes: (minutes: AutoStopMinutes) => void;
+  setVoiceCommandEnabled: (enabled: boolean) => void;
+  setVoiceSensitivity: (sensitivity: VoiceSensitivity) => void;
   reset: () => void;
 }
 
@@ -54,6 +60,8 @@ export const useSettingsStore = create<SettingsState>()(
         set({ pocketModeDelaySeconds: clamp(seconds, POCKET_DELAY_MIN, POCKET_DELAY_MAX) }),
       setHardwareTriggersEnabled: enabled => set({ hardwareTriggersEnabled: enabled }),
       setAutoStopMinutes: minutes => set({ autoStopMinutes: minutes }),
+      setVoiceCommandEnabled: enabled => set({ voiceCommandEnabled: enabled }),
+      setVoiceSensitivity: sensitivity => set({ voiceSensitivity: sensitivity }),
       reset: () => set(DEFAULT_SETTINGS),
     }),
     {

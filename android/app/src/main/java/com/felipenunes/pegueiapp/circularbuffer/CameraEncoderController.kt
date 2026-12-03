@@ -175,6 +175,16 @@ object CameraEncoderController {
     @Volatile
     var hardwareTriggerEnabled = false
 
+    /**
+     * Gets every raw PCM chunk the camera mic reads (16-bit LE mono, rate in
+     * the last argument) before it goes to the AAC encoder -- the wake word's
+     * only audio source (voice/WakeWordDetector.kt). Called on the audio
+     * thread with the reused read buffer: it must copy what it keeps and
+     * return immediately. Exceptions are swallowed so it can't kill capture.
+     */
+    @Volatile
+    var pcmTap: ((ByteArray, Int, Int) -> Unit)? = null
+
     private var previewView: CircularBufferPreviewView? = null
     private var previewSurfaceTexture: SurfaceTexture? = null
     private var previewSurface: Surface? = null
@@ -1529,6 +1539,13 @@ object CameraEncoderController {
                 continue
             }
             if (bytesRead == 0) continue
+            pcmTap?.let { tap ->
+                try {
+                    tap(pcmBuffer, bytesRead, AUDIO_SAMPLE_RATE)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "pcmTap failed", t)
+                }
+            }
 
             val chunk = if (pending.isEmpty()) pcmBuffer.copyOf(bytesRead) else pending + pcmBuffer.copyOf(bytesRead)
             pending = ByteArray(0)

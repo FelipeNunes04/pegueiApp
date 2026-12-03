@@ -51,6 +51,8 @@ O mesmo módulo também:
 | `buffer_stopped` | `duracao_min` | `useCircularBuffer.stop`, parada pela notificação no Android, e antes de cada reinício | Quanto dura uma sessão? |
 | `capture_triggered` | `buffer_s` | `useCircularBuffer.startRecording` (toque, botão de volume ou controle Bluetooth) | Quantas fisgadas por sessão? |
 | `capture_failed` | `erro` (`etapa:código`) | erros de início e fim da gravação, `CircularBufferError`, gravação encerrada pelo nativo com erro | O que faz perder um vídeo? |
+| `voice_command_detected` | `acao` (`iniciar`/`parar`) | `CameraScreen`, quando o "Peguei!" é reconhecido | O comando de voz é usado? Quantos disparos viram vídeo salvo? |
+| `voice_command_error` | `motivo` | `useVoiceCommand`, quando o detector não inicia (modelo não carrega) ou para no meio da sessão | O modelo de voz está falhando em campo? |
 | `video_saved` | `duracao_s`, `resolucao`, `fps`, `lente` | `useCircularBuffer.stopRecording` e `CircularBufferRecordingFinalized` | Quantos vídeos são salvos e em que qualidade? |
 | `clip_deleted` | `count` | Galeria e prévia do clipe | Quantos vídeos são descartados? |
 | `video_shared` | `destino`, `quantidade` | Galeria, prévia e export | Para onde vão os vídeos (base do media kit)? |

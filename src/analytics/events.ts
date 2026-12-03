@@ -80,6 +80,10 @@ export interface AnalyticsEventMap {
   buffer_stopped: { duracao_min: number };
   capture_triggered: { buffer_s: number };
   capture_failed: { erro: string };
+  /** The wake word was heard; `acao` is what it did to the recording. */
+  voice_command_detected: { acao: 'iniciar' | 'parar' };
+  /** The wake-word engine couldn't start (model failed to load) or stopped mid-session. */
+  voice_command_error: { motivo: string };
   video_saved: { duracao_s: number; resolucao: VideoQuality; fps: VideoFps; lente: Lente };
   overlay_added: { especie: string; tem_peso: boolean };
   video_exported: { marca_dagua: boolean; overlay: boolean; sponsor_id: string };
@@ -178,6 +182,8 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   buffer_stopped: true,
   capture_triggered: true,
   capture_failed: true,
+  voice_command_detected: true,
+  voice_command_error: true,
   video_saved: true,
   overlay_added: true,
   video_exported: true,
