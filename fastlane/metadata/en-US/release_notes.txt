@@ -1,2 +1,1 @@
-• iPhone system screens (share sheet, permissions and menus) now appear in Portuguese, the language of the app.
-• The App Store page now also comes in Brazilian Portuguese.
+• Voice command: say "Peguei!" and the app saves the clip, hands-free. Turn it on in Settings. Works offline, and audio never leaves the phone.

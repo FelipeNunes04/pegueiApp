@@ -1,2 +1,1 @@
-• As telas do sistema no iPhone (compartilhar, permissões e menus) agora aparecem em português.
-• A página da App Store agora também está em português do Brasil.
+• Comando de voz: diga "Peguei!" e o app salva o vídeo, sem tocar na tela. Ligue em Configurações. Funciona sem internet, e o áudio não sai do celular.
