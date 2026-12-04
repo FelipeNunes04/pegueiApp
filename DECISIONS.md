@@ -272,6 +272,13 @@ Supersedes the "Known gaps" and `PegueiDiag` notes in the section above, plus it
 - **Zero native impact:** no Swift/Kotlin change. CameraScreen picks `useDemoCircularBuffer` / `useDemoZoom` / `DemoCameraPreview` at module load instead of the real hook/preview only when `DEMO_MODE` is true, so a normal build never imports a different code path at runtime and the native buffer thread is untouched.
 - **Android:** no demo mode (launch arguments need native code to read on Android). Play screenshots reuse the iPhone captures with the iOS status bar cropped. See `marketing/README.md`.
 
+## Pocket mode keeps the screen on (Android, 2026-12-03)
+
+- **Tester feedback (Android, 1.3.1):** after a few minutes idle, the volume/Bluetooth-remote trigger did nothing until the phone was unlocked; shorter idle periods worked. Cause: auto pocket mode (default on, 20 s) only dims the window, and `FLAG_KEEP_SCREEN_ON` had been removed for battery (see "Background recording" above), so the system screen timeout still turned the screen off and locked it. With the keyguard up, Android stops routing keys to `MainActivity.dispatchKeyEvent`.
+- **Fix:** `CircularBufferModule.applyPocketBrightness` adds `FLAG_KEEP_SCREEN_ON` while pocket mode is on and clears it on every exit path (they all go through `applyPocketBrightness(false)`). Outside pocket mode the screen still times out normally, so the earlier battery decision holds; the extra cost is a screen at `POCKET_MODE_BRIGHTNESS` behind a black overlay.
+- **Short system timeouts:** if the system screen timeout is shorter than the pocket-mode delay (15-30 s, or forced by some OEMs' battery saver), the screen would still lock before pocket mode started. `usePocketMode` reads it (`getScreenOffTimeout`, `Settings.System.SCREEN_OFF_TIMEOUT`, Android only) at the start of every countdown and enters 5 s before it (`effectivePocketDelayMs`, never under 5 s). The screen is never kept on outside pocket mode.
+- **Not covered:** if the user turns auto pocket mode off and the screen times out, or presses the power button, hardware triggers still won't reach the app. Settings now says so under "Botões físicos" on Android when auto pocket mode is off. A `MediaSession` in the foreground service could catch headset/media buttons with the screen off, but that is a separate feature.
+
 ## Voice command, "Peguei!" (2026-12-03)
 
 - **Engine: openWakeWord on TensorFlow Lite** (Apache-2.0, no key, no network, no per-user fee). Picovoice Porcupine was integrated first and dropped the same day on price: its free plan allows ~3 active users/month and the commercial plan is ~US$6k/year, which makes no sense for this app.

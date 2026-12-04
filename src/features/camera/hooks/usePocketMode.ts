@@ -5,6 +5,29 @@ import { useSettingsStore } from '../../settings/store/settingsStore';
 import { useIdleTimer } from './useIdleTimer';
 import type { RecordingPhase } from '../../../shared/types';
 
+// Enter this long before the system screen timeout would turn the screen off
+// (Android dims ~7 s before that, then locks), and never sooner than this
+// after the last touch.
+const SCREEN_OFF_MARGIN_MS = 5_000;
+const MIN_POCKET_DELAY_MS = 5_000;
+
+/**
+ * Auto pocket mode is what keeps the Android screen on (FLAG_KEEP_SCREEN_ON,
+ * see CircularBufferModule.applyPocketBrightness) so hardware triggers keep
+ * reaching the app. If the system screen timeout is shorter than the chosen
+ * delay (15-30 s, or forced by battery saver), the screen would turn off and
+ * lock first -- so the delay is cut to just under that timeout. Both timers
+ * count from the last touch; volume/remote presses only extend the system
+ * one, so this one never fires late.
+ */
+export function effectivePocketDelayMs(delaySeconds: number, screenOffTimeoutMs: number | null): number {
+  const delayMs = delaySeconds * 1000;
+  if (!screenOffTimeoutMs || screenOffTimeoutMs <= 0) {
+    return delayMs;
+  }
+  return Math.min(delayMs, Math.max(MIN_POCKET_DELAY_MS, screenOffTimeoutMs - SCREEN_OFF_MARGIN_MS));
+}
+
 /**
  * Pocket mode: a pure-black overlay over the camera screen while the native
  * side dims the backlight and stops compositing the preview
@@ -81,7 +104,30 @@ export function usePocketMode(phase: RecordingPhase, isFocused: boolean) {
     !isBackgrounded &&
     appState !== 'inactive' &&
     (phase === 'buffering' || phase === 'recording');
-  const markActivity = useIdleTimer(autoEligible, delaySeconds * 1000, enter);
+
+  // Re-read on every countdown, not once: the user (or battery saver) can
+  // change the timeout from the notification shade without leaving the app.
+  const [screenOffTimeoutMs, setScreenOffTimeoutMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (!autoEligible) {
+      return undefined;
+    }
+    let cancelled = false;
+    CircularBufferModule.getScreenOffTimeout()
+      .then(timeout => {
+        if (!cancelled) setScreenOffTimeoutMs(timeout);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [autoEligible]);
+
+  const markActivity = useIdleTimer(
+    autoEligible,
+    effectivePocketDelayMs(delaySeconds, screenOffTimeoutMs),
+    enter,
+  );
 
   return { isActive, enter, exit, markActivity };
 }

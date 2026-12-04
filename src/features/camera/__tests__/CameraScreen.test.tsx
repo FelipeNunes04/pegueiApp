@@ -14,6 +14,7 @@ jest.mock('../native/CircularBufferModule', () => {
     CircularBufferModule: {
       setPocketMode: jest.fn().mockResolvedValue(undefined),
       setHardwareTriggerEnabled: jest.fn().mockResolvedValue(undefined),
+      getScreenOffTimeout: jest.fn().mockResolvedValue(null),
       getVoiceCommandStatus: jest.fn().mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] }),
       setVoiceCommandEnabled: jest.fn().mockResolvedValue(true),
     },

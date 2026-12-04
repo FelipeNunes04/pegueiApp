@@ -41,6 +41,11 @@ interface CircularBufferNativeInterface {
    */
   setHardwareTriggerEnabled(enabled: boolean): Promise<void>;
   /**
+   * Android: the system screen timeout in ms (null if unreadable). iOS: not
+   * implemented -- the iOS module keeps the screen awake while buffering.
+   */
+  getScreenOffTimeout(): Promise<number | null>;
+  /**
    * Whether this build can run the "Peguei!" wake word (openWakeWord model
    * files present). Cheap: doesn't load the models.
    */
@@ -103,6 +108,7 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   setPocketMode: enabled => callOptional('setPocketMode', m => m.setPocketMode(enabled), undefined),
   setHardwareTriggerEnabled: enabled =>
     callOptional('setHardwareTriggerEnabled', m => m.setHardwareTriggerEnabled(enabled), undefined),
+  getScreenOffTimeout: () => callOptional('getScreenOffTimeout', m => m.getScreenOffTimeout(), null),
   getVoiceCommandStatus: () =>
     callOptional('getVoiceCommandStatus', m => m.getVoiceCommandStatus(), VOICE_UNAVAILABLE),
   setVoiceCommandEnabled: (enabled, sensitivity) =>

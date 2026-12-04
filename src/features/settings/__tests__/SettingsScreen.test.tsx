@@ -183,6 +183,27 @@ describe('SettingsScreen', () => {
     expect(useSettingsStore.getState().hardwareTriggersEnabled).toBe(false);
   });
 
+  it('warns on Android that buttons stop with the screen once auto pocket mode is off', async () => {
+    Platform.OS = 'android';
+    const { getByTestId, queryByTestId } = await render(
+      <SettingsScreen navigation={fakeNavigation} route={{} as never} />,
+    );
+    expect(queryByTestId('hardware-triggers-screen-hint')).toBeNull();
+
+    await fireEvent(getByTestId('pocket-mode-auto-switch'), 'valueChange', false);
+    expect(getByTestId('hardware-triggers-screen-hint')).toBeTruthy();
+
+    await fireEvent(getByTestId('hardware-triggers-switch'), 'valueChange', false);
+    expect(queryByTestId('hardware-triggers-screen-hint')).toBeNull();
+  });
+
+  it('never shows the screen-off button hint on iOS', async () => {
+    Platform.OS = 'ios';
+    useSettingsStore.setState({ pocketModeAutoEnabled: false });
+    const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    expect(queryByTestId('hardware-triggers-screen-hint')).toBeNull();
+  });
+
   it('hides the voice command section when the build has no voice support', async () => {
     const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
     await waitFor(() => expect(mockedModule.getVoiceCommandStatus).toHaveBeenCalled());
