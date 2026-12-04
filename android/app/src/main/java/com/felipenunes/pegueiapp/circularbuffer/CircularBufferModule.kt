@@ -327,6 +327,33 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
                 WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             }
             window.attributes = attributes
+            // Pocket mode has to stay "dimmed, not off": once the system screen
+            // timeout turns the screen off and the keyguard locks, Android stops
+            // routing volume / Bluetooth-remote keys to MainActivity, so the
+            // hardware trigger silently stops working until the user unlocks.
+            // At POCKET_MODE_BRIGHTNESS over a black overlay the cost is small.
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
+    /**
+     * The system screen timeout (Settings.System.SCREEN_OFF_TIMEOUT, ms; no
+     * permission needed to read it), so usePocketMode can enter pocket mode
+     * -- which is what keeps the screen on -- before the screen turns off and
+     * locks. Battery saver on some OEMs forces 15-30 s, shorter than the
+     * pocket-mode delay. Resolves null when it can't be read.
+     */
+    @ReactMethod
+    fun getScreenOffTimeout(promise: Promise) {
+        try {
+            val timeout = Settings.System.getInt(reactApplicationContext.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT)
+            promise.resolve(if (timeout > 0) timeout.toDouble() else null)
+        } catch (_: Throwable) {
+            promise.resolve(null)
         }
     }
 

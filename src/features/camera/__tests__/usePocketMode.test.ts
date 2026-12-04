@@ -1,6 +1,6 @@
 import { AppState, type AppStateStatus } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
-import { usePocketMode } from '../hooks/usePocketMode';
+import { effectivePocketDelayMs, usePocketMode } from '../hooks/usePocketMode';
 import { CircularBufferModule } from '../native/CircularBufferModule';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../../settings/store/settingsStore';
 import type { RecordingPhase } from '../../../shared/types';
@@ -8,6 +8,7 @@ import type { RecordingPhase } from '../../../shared/types';
 jest.mock('../native/CircularBufferModule', () => ({
   CircularBufferModule: {
     setPocketMode: jest.fn().mockResolvedValue(undefined),
+    getScreenOffTimeout: jest.fn().mockResolvedValue(null),
   },
 }));
 
@@ -20,6 +21,7 @@ describe('usePocketMode', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedModule.getScreenOffTimeout.mockResolvedValue(null);
     jest.useFakeTimers();
     useSettingsStore.setState(DEFAULT_SETTINGS);
     appStateHandler = undefined;
@@ -238,5 +240,80 @@ describe('usePocketMode', () => {
       result.current.enter();
     });
     expect(result.current.isActive).toBe(true);
+  });
+
+  // Tester report (Android 1.3.1): with a system screen timeout shorter than
+  // the delay, the screen locked before pocket mode (which keeps it on) began.
+  it('enters just before a system screen timeout shorter than the delay', async () => {
+    mockedModule.getScreenOffTimeout.mockResolvedValue(15_000);
+    const { result } = await setup();
+    await act(async () => {
+      jest.advanceTimersByTime(9_000);
+    });
+    expect(result.current.isActive).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
+    expect(result.current.isActive).toBe(true);
+  });
+
+  it('keeps the configured delay when the screen timeout is longer or unknown', async () => {
+    mockedModule.getScreenOffTimeout.mockResolvedValue(120_000);
+    const { result } = await setup();
+    await act(async () => {
+      jest.advanceTimersByTime(19_000);
+    });
+    expect(result.current.isActive).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
+    expect(result.current.isActive).toBe(true);
+  });
+
+  it('re-reads the screen timeout for every countdown', async () => {
+    const { result } = await setup();
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(result.current.isActive).toBe(true);
+    expect(mockedModule.getScreenOffTimeout).toHaveBeenCalledTimes(1);
+
+    mockedModule.getScreenOffTimeout.mockResolvedValue(15_000);
+    await act(async () => {
+      result.current.exit();
+    });
+    expect(mockedModule.getScreenOffTimeout).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(result.current.isActive).toBe(true);
+  });
+
+  it('swallows a failed screen-timeout read and keeps the configured delay', async () => {
+    mockedModule.getScreenOffTimeout.mockRejectedValue(new Error('nope'));
+    const { result } = await setup();
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(result.current.isActive).toBe(true);
+  });
+});
+
+describe('effectivePocketDelayMs', () => {
+  it('uses the configured delay without a known screen timeout', () => {
+    expect(effectivePocketDelayMs(20, null)).toBe(20_000);
+    expect(effectivePocketDelayMs(20, 0)).toBe(20_000);
+  });
+
+  it('enters 5 s before a shorter screen timeout, never under 5 s', () => {
+    expect(effectivePocketDelayMs(20, 15_000)).toBe(10_000);
+    expect(effectivePocketDelayMs(60, 30_000)).toBe(25_000);
+    expect(effectivePocketDelayMs(30, 30_000)).toBe(25_000);
+    expect(effectivePocketDelayMs(20, 8_000)).toBe(5_000);
+  });
+
+  it('keeps the configured delay when the screen timeout is longer', () => {
+    expect(effectivePocketDelayMs(20, 60_000)).toBe(20_000);
+    expect(effectivePocketDelayMs(60, 2_147_483_647)).toBe(60_000);
   });
 });
