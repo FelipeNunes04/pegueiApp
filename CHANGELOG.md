@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.4.0] - 2026-12-04
+
+### O que testar (TestFlight / teste fechado)
+
+- Em Configurações, ligue o comando de voz e diga "Peguei!" com a câmera aberta: o vídeo é salvo como se você tivesse tocado no botão.
+- Teste com vento, motor ligado e conversa por perto, e anote se o app salvou sem você falar.
+- Android: com o modo bolso, deixe o celular parado por 5 minutos ou mais e use o volume ou o controle Bluetooth para gravar sem desbloquear.
+
+### Novo
+
+- Comando de voz "Peguei!": fale e o app salva o vídeo, sem tocar na tela. Funciona sem internet, e o áudio não sai do aparelho.
+
+### Corrigido
+
+- Android: os botões de volume e o controle Bluetooth paravam de gravar depois que a tela bloqueava no modo bolso. Agora o modo bolso mantém a tela ligada (escurecida).
+
 ## [1.3.1] - 2026-11-29
 
 ### O que testar (TestFlight / teste fechado)

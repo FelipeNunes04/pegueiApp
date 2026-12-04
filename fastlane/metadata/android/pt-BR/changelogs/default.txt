@@ -1,3 +1,2 @@
-• O Pesca Certa agora também abre a câmera do Peguei no iPhone.
-• Relatórios de falha e de desempenho para corrigirmos problemas mais rápido. Dá para desligar em Configurações → Privacidade.
-• O botão voltar da tela de exportar agora diz "Vídeo".
+• Comando de voz: diga "Peguei!" e o app salva o vídeo, sem tocar na tela. Ligue em Configurações. Funciona sem internet, e o áudio não sai do celular.
+• Android: os botões de volume e o controle Bluetooth voltam a gravar com o celular parado no modo bolso.
