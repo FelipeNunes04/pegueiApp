@@ -1,1 +1,2 @@
 • Comando de voz: diga "Peguei!" e o app salva o vídeo, sem tocar na tela. Ligue em Configurações. Funciona sem internet, e o áudio não sai do celular.
+• Android: os botões de volume e o controle Bluetooth voltam a gravar com o celular parado no modo bolso.
