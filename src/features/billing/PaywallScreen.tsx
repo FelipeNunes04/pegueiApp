@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { track } from '../../analytics';
 import type { RootStackParamList } from '../../shared/types';
@@ -13,7 +14,7 @@ import {
   type PaywallPackages,
 } from './billing';
 import { PRIVACY_URL, TERMS_URL } from './config';
-import { useIsPro } from './entitlementsStore';
+import { isProSnapshot, useEntitlementsStore, useIsPro } from './entitlementsStore';
 import {
   annualMonthlyHint,
   FEATURE_HEADLINE,
@@ -31,8 +32,15 @@ type LoadState = 'loading' | 'ready' | 'unavailable';
 
 const STORE_NAME = Platform.OS === 'ios' ? 'Ajustes > seu nome' : 'Google Play';
 
+/** The trial to advertise for this package, only when the user can still take it. */
+function trialFor(packages: PaywallPackages | null, pkg: PurchasesPackage | null): string | null {
+  if (!packages || !pkg || !packages.trialEligible.includes(pkg.product.identifier)) return null;
+  return trialLabel(pkg);
+}
+
 function PlanOption({
   pkg,
+  trial,
   title,
   detail,
   badge,
@@ -41,6 +49,7 @@ function PlanOption({
   testID,
 }: {
   pkg: PurchasesPackage;
+  trial: string | null;
   title: string;
   detail: string | null;
   badge: string | null;
@@ -48,7 +57,6 @@ function PlanOption({
   onPress: (pkg: PurchasesPackage) => void;
   testID: string;
 }) {
-  const trial = trialLabel(pkg);
   return (
     <Pressable
       onPress={() => onPress(pkg)}
@@ -78,6 +86,8 @@ export function PaywallScreen({ navigation, route }: Props) {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // Someone who is already Pro is not part of the sales funnel.
+    if (isProSnapshot(useEntitlementsStore.getState().snapshot)) return;
     track('paywall_view', { recurso: feature, origem });
   }, [feature, origem]);
 
@@ -108,6 +118,10 @@ export function PaywallScreen({ navigation, route }: Props) {
       setMessage('Pronto, você é Pro! O 4K e os 60 quadros já estão liberados nas Configurações.');
     } else if (outcome === 'pending') {
       setMessage('O pagamento ficou pendente na loja. Assim que ele for aprovado, o Pro libera sozinho.');
+    } else if (outcome === 'unconfirmed') {
+      setMessage(
+        'A loja concluiu a compra, mas o Pro ainda não liberou. Toque em Restaurar compra daqui a pouco. Se não resolver, fale com a gente pelo app da loja.',
+      );
     } else if (outcome === 'error') {
       setMessage('Não deu para concluir a compra. Nada foi cobrado. Tente de novo em instantes.');
     }
@@ -131,9 +145,10 @@ export function PaywallScreen({ navigation, route }: Props) {
   const headline = FEATURE_HEADLINE[feature];
   const annual = packages?.annual ?? null;
   const monthly = packages?.monthly ?? null;
-  const selectedTrial = selected ? trialLabel(selected) : null;
+  const selectedTrial = trialFor(packages, selected);
 
   return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="paywall-screen">
       <Text style={styles.kicker}>PEGUEI PRO</Text>
       <Text style={styles.title}>{headline.title}</Text>
@@ -171,6 +186,7 @@ export function PaywallScreen({ navigation, route }: Props) {
           {annual && (
             <PlanOption
               pkg={annual}
+              trial={trialFor(packages, annual)}
               title="Anual"
               detail={annualMonthlyHint(annual)}
               badge="Mais em conta"
@@ -182,6 +198,7 @@ export function PaywallScreen({ navigation, route }: Props) {
           {monthly && (
             <PlanOption
               pkg={monthly}
+              trial={trialFor(packages, monthly)}
               title="Mensal"
               detail={null}
               badge={null}
@@ -205,7 +222,7 @@ export function PaywallScreen({ navigation, route }: Props) {
               </Text>
             )}
           </Pressable>
-          <Text style={styles.legal}>{renewalText(STORE_NAME)}</Text>
+          <Text style={styles.legal}>{renewalText(STORE_NAME, selectedTrial !== null)}</Text>
         </>
       )}
 
@@ -242,5 +259,6 @@ export function PaywallScreen({ navigation, route }: Props) {
         <Text style={styles.closeText}>Agora não</Text>
       </Pressable>
     </ScrollView>
+    </SafeAreaView>
   );
 }

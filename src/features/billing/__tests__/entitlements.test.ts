@@ -54,6 +54,20 @@ describe('entitlements', () => {
     expect(isProSnapshot(snapshot({ expiresAt: null }), Number.MAX_SAFE_INTEGER)).toBe(true);
   });
 
+  it('keeps the newest snapshot when the disk read lands after RevenueCat answered', async () => {
+    const fresh = snapshot({ syncedAt: 2 });
+    useEntitlementsStore.setState({ snapshot: fresh, captureGrandfathered: null });
+    await new Promise(resolve => setImmediate(resolve));
+    const older = snapshot({ active: false, syncedAt: 1 });
+    await AsyncStorage.setItem(
+      'peguei:entitlements',
+      JSON.stringify({ state: { snapshot: older, captureGrandfathered: true }, version: 0 }),
+    );
+    await useEntitlementsStore.persist.rehydrate();
+    expect(useEntitlementsStore.getState().snapshot).toEqual(fresh);
+    expect(useEntitlementsStore.getState().captureGrandfathered).toBe(true);
+  });
+
   it('names the plan from App Store and Play product ids', () => {
     expect(planFromProductId(null)).toBe('gratis');
     expect(planFromProductId('peguei_pro_anual')).toBe('pro_anual');

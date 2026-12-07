@@ -3,7 +3,7 @@
  * @format
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StatusBar, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -31,6 +31,7 @@ import { ExportScreen } from './src/features/export/ExportScreen';
 import { initRemoteConfig } from './src/config/remoteConfig';
 import { initBilling } from './src/features/billing/billing';
 import { evaluateCaptureGrandfather } from './src/features/billing/captureGrandfather';
+import { noteAppLaunch } from './src/features/billing/paywallTrigger';
 import { PaywallScreen } from './src/features/billing/PaywallScreen';
 import { prefetchSponsorAssets } from './src/features/export/sponsorAssets';
 import { useOnboardingStore } from './src/features/onboarding/store/onboardingStore';
@@ -62,6 +63,10 @@ function App() {
   const { allGranted, checked } = usePermissions();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const currentRouteNameRef = useRef<string | undefined>(undefined);
+  // The camera's first buffer start must already know whether 4K/60 is
+  // allowed, or a Pro or grandfathered user would start at 1080p/30 and
+  // restart (losing the first seconds of pre-roll). Two quick disk reads.
+  const [captureAccessReady, setCaptureAccessReady] = useState(DEMO_MODE);
 
   useEffect(() => {
     hydrate();
@@ -78,15 +83,22 @@ function App() {
     initRemoteConfig()
       .then(() => prefetchSponsorAssets())
       .catch(() => undefined);
-    // Background too: the camera never waits for the store. The Pro answer
-    // persisted from the last launch is used until RevenueCat replies.
-    evaluateCaptureGrandfather().catch(() => undefined);
+    // The camera never waits for the store: the Pro answer persisted from
+    // the last launch is used until RevenueCat replies. It only waits for
+    // that disk copy and the grandfather decision (capped at 1.5 s).
+    noteAppLaunch().catch(() => undefined);
+    Promise.race([
+      evaluateCaptureGrandfather(),
+      new Promise(resolve => setTimeout(resolve, 1500)),
+    ])
+      .catch(() => undefined)
+      .finally(() => setCaptureAccessReady(true));
     initBilling().catch(() => undefined);
   }, []);
 
   // Store-asset demo mode (debug builds only, see src/demo/demoMode.ts):
   // straight to the camera, no onboarding or permission checks.
-  if (!DEMO_MODE && (!hydrated || (hasCompletedOnboarding && !checked))) {
+  if (!DEMO_MODE && (!hydrated || !captureAccessReady || (hasCompletedOnboarding && !checked))) {
     // Reading the "onboarding seen" flag from AsyncStorage is near-instant; a
     // bare background view avoids flashing the wrong initial route.
     return <View style={styles.hydrating} testID="app-hydrating" />;

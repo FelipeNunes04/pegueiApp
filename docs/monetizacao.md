@@ -21,8 +21,10 @@ Assinatura do Peguei, primeira onda do plano de monetização: cobrar pelo que j
 
 - `src/features/billing/billing.ts` é o único arquivo que fala com o RevenueCat (`react-native-purchases` 11.1.x; a 12.x exige RN 0.88).
 - `src/features/billing/entitlementsStore.ts` responde "é Pro?" para todas as telas (`useIsPro`, `useProCapture`).
-- `src/features/billing/PaywallScreen.tsx`: preços vindos da loja, mensal e anual, teste grátis quando a loja oferece, restaurar compra, texto de renovação e cancelamento, links de termos e privacidade.
-- O paywall abre (1) ao tocar em 4K ou 60 fps nas Configurações, explicando aquele recurso, (2) pela seção "Peguei Pro" nas Configurações e (3) uma vez só, ao abrir a galeria depois do 2º vídeo salvo. Nunca na primeira abertura e nunca por cima da câmera.
+- `src/features/billing/PaywallScreen.tsx`: preços vindos da loja, mensal e anual, teste grátis só para quem ainda tem direito (no iOS checado com `checkTrialOrIntroductoryPriceEligibility`), restaurar compra, texto de renovação e cancelamento, links de termos e privacidade.
+- Se a loja conclui a compra mas o Pro não libera, o paywall não diz "nada foi cobrado": manda tocar em Restaurar compra.
+- Offline, uma resposta antiga do cache do RevenueCat não tira o Pro de quem era Pro: vale a carência de 3 dias.
+- O paywall abre (1) ao tocar em 4K ou 60 fps nas Configurações, explicando aquele recurso, (2) pela seção "Peguei Pro" nas Configurações e (3) uma vez só, ao abrir a galeria depois do 2º vídeo salvo. Nunca na primeira abertura do app (nem na primeira depois de atualizar) e nunca por cima da câmera. A oferta só conta como usada quando o paywall abre de fato.
 
 ## Flags (Firebase Remote Config)
 
@@ -45,7 +47,7 @@ Além das flags, o RevenueCat só liga com as chaves em `src/features/billing/co
 1. App Store Connect: grupo de assinatura "Peguei Pro" com `peguei_pro_mensal` (R$ 7,90) e `peguei_pro_anual` (R$ 59,90), oferta introdutória grátis de 7 dias.
 2. Google Play: assinatura `peguei_pro` com base plans `mensal` e `anual` e oferta de teste de 7 dias (ou ajuste `PRODUCT_IDS` em `config.ts`).
 3. RevenueCat: projeto com os dois apps, entitlement `pro` ligado aos produtos e offering `default` com os pacotes Mensal e Anual. Copie as chaves públicas (iOS `appl_...`, Android `goog_...`) para `REVENUECAT_API_KEYS`.
-4. Atualizar a política de privacidade (`legal/`, `site/`) com os dados de compra tratados pelo RevenueCat e pelas lojas, e o App Privacy / Data Safety ("Purchases").
+4. **Bloqueia o rollout:** atualizar os Termos e a Política de Privacidade (`legal/`, `site/`). Hoje eles dizem que o app não tem compras e ainda têm trechos `[...]`, e o paywall abre esses links. Incluir os dados de compra tratados pelo RevenueCat e pelas lojas, e atualizar o App Privacy / Data Safety ("Purchases").
 5. Testar compra, restaurar e cancelar em aparelho real (sandbox da Apple e testador de licença do Play).
 6. Publicar a versão e ligar `paywall_enabled`; depois `pro_gate_capture_enabled`.
 

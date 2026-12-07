@@ -44,7 +44,7 @@ describe('PaywallScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useEntitlementsStore.setState({ snapshot: null });
-    mockedLoad.mockResolvedValue({ monthly, annual });
+    mockedLoad.mockResolvedValue({ monthly, annual, trialEligible: ['peguei_pro_anual'] });
   });
 
   it('explains the feature that brought the user, with store prices and the trial', async () => {
@@ -78,10 +78,30 @@ describe('PaywallScreen', () => {
   });
 
   it('shows a retry when the plans cannot load', async () => {
-    mockedLoad.mockResolvedValueOnce(null).mockResolvedValueOnce({ monthly, annual });
+    mockedLoad.mockResolvedValueOnce(null).mockResolvedValueOnce({ monthly, annual, trialEligible: [] });
     const { findByTestId } = await render(<PaywallScreen navigation={navigation} route={route()} />);
     await fireEvent.press(await findByTestId('paywall-retry'));
     expect(await findByTestId('paywall-plan-annual')).toBeTruthy();
+  });
+
+  it('does not promise a trial to someone who already used it', async () => {
+    mockedLoad.mockResolvedValue({ monthly, annual, trialEligible: [] });
+    const { findByText, queryByText, getByText } = await render(
+      <PaywallScreen navigation={navigation} route={route()} />,
+    );
+    expect(await findByText('Assinar o Pro')).toBeTruthy();
+    expect(queryByText(/grátis para testar/)).toBeNull();
+    expect(getByText(/renova sozinha/).props.children).not.toContain('teste grátis');
+  });
+
+  it('does not say "nothing was charged" when the store finished but Pro did not unlock', async () => {
+    mockedPurchase.mockResolvedValue('unconfirmed');
+    const { findByTestId, getByTestId } = await render(<PaywallScreen navigation={navigation} route={route()} />);
+    await findByTestId('paywall-plan-annual');
+    await fireEvent.press(getByTestId('paywall-purchase'));
+    const text = (await findByTestId('paywall-message')).props.children;
+    expect(text).toContain('Restaurar compra');
+    expect(text).not.toContain('Nada foi cobrado');
   });
 
   it('restores a purchase', async () => {
@@ -97,6 +117,7 @@ describe('PaywallScreen', () => {
     });
     const { findByTestId } = await render(<PaywallScreen navigation={navigation} route={route('generic')} />);
     expect(await findByTestId('paywall-already-pro')).toBeTruthy();
+    expect(mockedTrack).not.toHaveBeenCalledWith('paywall_view', expect.anything());
   });
 
   it('closes on "Agora não"', async () => {

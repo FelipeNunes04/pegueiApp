@@ -4,11 +4,12 @@ import Purchases, {
   type CustomerInfo,
   type PurchasesPackage,
 } from 'react-native-purchases';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { recordError, setUserProperties, track } from '../../analytics';
 import { isBillingConfigured, PRO_ENTITLEMENT_ID, revenueCatApiKey } from './config';
 import {
   currentPlan,
+  isProSnapshot,
   planFromProductId,
   useEntitlementsStore,
   type EntitlementSnapshot,
@@ -24,11 +25,24 @@ import {
 
 let configured = false;
 
+/**
+ * A CustomerInfo older than this did not come from the server just now: it is
+ * RevenueCat's offline cache. See applyCustomerInfo.
+ */
+const STALE_INFO_MS = 5 * 60 * 1000;
+
 export function snapshotFromCustomerInfo(info: CustomerInfo, now: number = Date.now()): EntitlementSnapshot {
   const entitlement = info.entitlements.active[PRO_ENTITLEMENT_ID];
+  // Play reports the subscription id and the base plan apart; joined as
+  // "<subscription>:<base plan>" so the plan name (mensal/anual) is known.
+  const productId = entitlement
+    ? entitlement.productPlanIdentifier
+      ? `${entitlement.productIdentifier}:${entitlement.productPlanIdentifier}`
+      : entitlement.productIdentifier
+    : null;
   return {
     active: entitlement?.isActive === true,
-    productId: entitlement?.productIdentifier ?? null,
+    productId,
     expiresAt: entitlement?.expirationDateMillis ?? null,
     willRenew: entitlement?.willRenew ?? false,
     managementUrl: info.managementURL,
@@ -36,8 +50,19 @@ export function snapshotFromCustomerInfo(info: CustomerInfo, now: number = Date.
   };
 }
 
-function applyCustomerInfo(info: CustomerInfo): void {
-  const snapshot = snapshotFromCustomerInfo(info);
+function isStale(info: CustomerInfo, now: number): boolean {
+  const requested = Date.parse(info.requestDate);
+  return Number.isFinite(requested) && now - requested > STALE_INFO_MS;
+}
+
+export function applyCustomerInfo(info: CustomerInfo, now: number = Date.now()): void {
+  const snapshot = snapshotFromCustomerInfo(info, now);
+  const previous = useEntitlementsStore.getState().snapshot;
+  // Offline, RevenueCat answers from its cache and already counts the
+  // subscription as expired at the renewal date. Our own 3-day grace
+  // (isProSnapshot) must still apply then, so an old answer never takes
+  // the Pro away from someone who was Pro. A fresh server answer always wins.
+  if (!snapshot.active && isStale(info, now) && isProSnapshot(previous, now)) return;
   useEntitlementsStore.getState().setSnapshot(snapshot);
   setUserProperties({ plano: currentPlan(snapshot) });
 }
@@ -60,6 +85,26 @@ export async function initBilling(): Promise<void> {
 export interface PaywallPackages {
   monthly: PurchasesPackage | null;
   annual: PurchasesPackage | null;
+  /**
+   * Product ids whose free trial this user may still take. On iOS the store
+   * lists the trial even to someone who already used it, so it is checked;
+   * on Android Play only offers the free phase to eligible users.
+   */
+  trialEligible: string[];
+}
+
+async function trialEligibleIds(packages: PurchasesPackage[]): Promise<string[]> {
+  const ids = packages.map(pkg => pkg.product.identifier);
+  if (Platform.OS !== 'ios') return ids;
+  try {
+    const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
+    return ids.filter(
+      id => result[id]?.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE,
+    );
+  } catch {
+    // Unknown: show the regular price rather than promise a trial.
+    return [];
+  }
 }
 
 /** The current offering's monthly and annual packages, with store prices. Null when unavailable. */
@@ -68,7 +113,12 @@ export async function loadPaywallPackages(): Promise<PaywallPackages | null> {
   try {
     const offering = (await Purchases.getOfferings()).current;
     if (!offering || (!offering.monthly && !offering.annual)) return null;
-    return { monthly: offering.monthly, annual: offering.annual };
+    const found = [offering.monthly, offering.annual].filter((pkg): pkg is PurchasesPackage => pkg !== null);
+    return {
+      monthly: offering.monthly,
+      annual: offering.annual,
+      trialEligible: await trialEligibleIds(found),
+    };
   } catch (error) {
     recordError(error, 'billing_offerings');
     return null;
@@ -81,7 +131,11 @@ export function planOfPackage(pkg: PurchasesPackage): Plano {
   return planFromProductId(pkg.product.identifier);
 }
 
-export type PurchaseOutcome = 'success' | 'cancelled' | 'pending' | 'error';
+/**
+ * 'unconfirmed': the store finished the purchase but the `pro` entitlement
+ * is not there yet. The user was probably charged, so this is not 'error'.
+ */
+export type PurchaseOutcome = 'success' | 'cancelled' | 'pending' | 'unconfirmed' | 'error';
 
 function errorCode(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
@@ -96,7 +150,7 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseOu
     applyCustomerInfo(customerInfo);
     if (!customerInfo.entitlements.active[PRO_ENTITLEMENT_ID]) {
       track('purchase_failed', { plano, motivo: 'sem_entitlement' });
-      return 'error';
+      return 'unconfirmed';
     }
     track('purchase_success', { plano });
     return 'success';

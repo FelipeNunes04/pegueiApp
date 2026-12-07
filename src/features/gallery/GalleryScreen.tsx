@@ -29,7 +29,7 @@ import { videosBucket } from '../../analytics/deviceStatus';
 import { clipAgeDays } from './utils/clipAnalytics';
 import { shareDestination } from './utils/shareDestination';
 import { maybePromptReview } from '../review/reviewPrompt';
-import { shouldOfferProAfterSaves } from '../billing/paywallTrigger';
+import { markProOfferShown, shouldOfferProAfterSaves } from '../billing/paywallTrigger';
 import { useRecordingStore } from '../../shared/store/recordingStore';
 import type { RootStackParamList, SavedClip } from '../../shared/types';
 import { styles } from './GalleryScreen.styles';
@@ -77,6 +77,7 @@ export function GalleryScreen({ navigation }: Props) {
       .then(offer => {
         if (cancelled) return;
         if (offer) {
+          markProOfferShown().catch(() => undefined);
           navigation.navigate('Paywall', { feature: 'generic', origem: 'galeria_salvos' });
         } else {
           maybePromptReview().catch(() => undefined);

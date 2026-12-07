@@ -169,18 +169,17 @@ export function useCircularBuffer() {
   // 4K / 60 fps need Pro (when the remote gate is on). Only what is recorded
   // is capped; the saved choice stays, so it comes back when the user is Pro.
   // A plan change (purchase, renewal, expiry) can arrive from the store at
-  // any time; it restarts the buffer (see start's deps), so it only takes
-  // effect while no recording is running or being saved -- it must never
-  // cut a catch short. It also only matters when the chosen quality/fps is
-  // a Pro one, so 1080p/30 users never see a restart.
+  // any time and restarts the buffer (see start's deps), so while a clip is
+  // being recorded or saved the last value is held: a plan change must never
+  // cut a catch short. It also only matters for a Pro quality/fps, so for
+  // other choices the value is fixed and 1080p/30 users never see a restart.
   const liveProCapture = useProCapture();
-  const [hasProCapture, setHasProCapture] = useState(liveProCapture);
-  const choosesProCapture = isQualityPro(videoQuality) || isFpsPro(fps);
-  useEffect(() => {
-    if (phase !== 'recording' && phase !== 'saving' && choosesProCapture) {
-      setHasProCapture(liveProCapture);
-    }
-  }, [liveProCapture, phase, choosesProCapture]);
+  const isCapturing = phase === 'recording' || phase === 'saving';
+  const [heldProCapture, setHeldProCapture] = useState(liveProCapture);
+  if (!isCapturing && heldProCapture !== liveProCapture) {
+    setHeldProCapture(liveProCapture);
+  }
+  const hasProCapture = isQualityPro(videoQuality) || isFpsPro(fps) ? heldProCapture : true;
   const setPhase = useRecordingStore(s => s.setPhase);
   const setError = useRecordingStore(s => s.setError);
   const addClip = useRecordingStore(s => s.addClip);

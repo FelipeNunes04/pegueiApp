@@ -8,8 +8,18 @@ import { useRecordingStore } from '../../../shared/store/recordingStore';
 import { useSettingsStore, DEFAULT_SETTINGS } from '../../settings/store/settingsStore';
 import { CircularBufferModule, circularBufferEvents } from '../native/CircularBufferModule';
 import { track } from '../../../analytics';
+import { useEntitlementsStore } from '../../billing/entitlementsStore';
 
 const mockedTrack = track as jest.Mock;
+const mockRemoteConfig = jest.requireMock('@react-native-firebase/remote-config') as {
+  __setValues: (values: Record<string, unknown>) => void;
+};
+
+let mockBillingConfigured = false;
+jest.mock('../../billing/config', () => ({
+  ...jest.requireActual('../../billing/config'),
+  isBillingConfigured: () => mockBillingConfigured,
+}));
 
 jest.mock('../native/CircularBufferModule', () => {
   const listeners: Record<string, ((event: unknown) => void)[]> = {};
@@ -1071,8 +1081,84 @@ describe('useCircularBuffer', () => {
 
     it('logs capture_failed for an async native error event', async () => {
       await renderHook(() => useCircularBuffer());
-      act(() => emit('CircularBufferError', { code: 'E_CAMERA_BUSY', message: 'Câmera em uso' }));
+      await act(() => emit('CircularBufferError', { code: 'E_CAMERA_BUSY', message: 'Câmera em uso' }));
       expect(mockedTrack).toHaveBeenCalledWith('capture_failed', { erro: 'native:E_CAMERA_BUSY' });
+    });
+  });
+  describe('Pro gate (4K / 60 fps)', () => {
+    const proSnapshot = {
+      active: true,
+      productId: 'peguei_pro_anual',
+      expiresAt: null,
+      willRenew: true,
+      managementUrl: null,
+      syncedAt: 0,
+    };
+
+    beforeEach(() => {
+      mockBillingConfigured = true;
+      mockRemoteConfig.__setValues({ paywall_enabled: true, pro_gate_capture_enabled: true });
+      useEntitlementsStore.setState({ snapshot: null, captureGrandfathered: false });
+    });
+    afterEach(() => {
+      mockBillingConfigured = false;
+      mockRemoteConfig.__setValues({});
+    });
+
+    it('records 1080p / 30 for a free user who chose 4K / 60, and keeps the choice', async () => {
+      useSettingsStore.setState({ videoQuality: '4k', fps: 60 });
+      const { result } = await renderHook(() => useCircularBuffer());
+      await act(async () => {
+        await result.current.start();
+      });
+      expect(mockedModule.startBuffering).toHaveBeenCalledWith(
+        expect.objectContaining({ width: 1920, height: 1080, fps: 30 }),
+      );
+      expect(useSettingsStore.getState().videoQuality).toBe('4k');
+      expect(useSettingsStore.getState().fps).toBe(60);
+    });
+
+    it('never restarts the buffer while a clip is recorded or saved when the plan changes', async () => {
+      useSettingsStore.setState({ videoQuality: '4k', fps: 60 });
+      useEntitlementsStore.setState({ snapshot: proSnapshot });
+      await renderHook(() => useBufferLifecycle());
+      await waitFor(() => expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1));
+      expect(mockedModule.startBuffering).toHaveBeenLastCalledWith(expect.objectContaining({ width: 3840, fps: 60 }));
+
+      await act(async () => {
+        useRecordingStore.setState({ phase: 'recording' });
+      });
+      await act(async () => {
+        useEntitlementsStore.setState({ snapshot: null }); // expired mid-catch
+        await nextMacrotask();
+      });
+      await act(async () => {
+        useRecordingStore.setState({ phase: 'saving' });
+        await nextMacrotask();
+      });
+      expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1);
+      expect(mockedModule.stopBuffering).not.toHaveBeenCalled();
+
+      // Saved: now the change applies.
+      await act(async () => {
+        useRecordingStore.setState({ phase: 'buffering' });
+        await nextMacrotask();
+      });
+      await waitFor(() => expect(mockedModule.startBuffering).toHaveBeenCalledTimes(2));
+      expect(mockedModule.startBuffering).toHaveBeenLastCalledWith(
+        expect.objectContaining({ width: 1920, height: 1080, fps: 30 }),
+      );
+    });
+
+    it('does not restart a 1080p / 30 buffer when the plan changes', async () => {
+      useSettingsStore.setState({ videoQuality: '1080p', fps: 30 });
+      await renderHook(() => useBufferLifecycle());
+      await waitFor(() => expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        useEntitlementsStore.setState({ snapshot: proSnapshot });
+        await nextMacrotask();
+      });
+      expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1);
     });
   });
 });

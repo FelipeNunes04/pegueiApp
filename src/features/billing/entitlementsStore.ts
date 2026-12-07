@@ -52,6 +52,20 @@ export const useEntitlementsStore = create<EntitlementsState>()(
     {
       name: 'peguei:entitlements',
       storage: createJSONStorage(() => AsyncStorage),
+      // RevenueCat can answer before the disk read finishes. The default
+      // merge would then put the older persisted snapshot over the fresh
+      // one, so the newest sync wins, and a grandfather decision already
+      // made in memory is kept.
+      merge: (persisted, current) => {
+        const stored = (persisted ?? {}) as Partial<EntitlementsState>;
+        const mine = current.snapshot;
+        const theirs = stored.snapshot ?? null;
+        return {
+          ...current,
+          snapshot: !mine ? theirs : !theirs ? mine : theirs.syncedAt > mine.syncedAt ? theirs : mine,
+          captureGrandfathered: current.captureGrandfathered ?? stored.captureGrandfathered ?? null,
+        };
+      },
     },
   ),
 );

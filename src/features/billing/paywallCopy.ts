@@ -72,10 +72,10 @@ export function annualMonthlyHint(pkg: PurchasesPackage): string | null {
   return perMonth ? `cerca de ${perMonth} por mês` : null;
 }
 
-export function renewalText(storeName: string): string {
+export function renewalText(storeName: string, withTrial: boolean): string {
   return (
     'A assinatura renova sozinha no fim de cada período, pelo mesmo valor, até você cancelar. ' +
-    `Cancele quando quiser em ${storeName}, em Assinaturas, até 24 horas antes da renovação para não ser cobrado. ` +
-    'No teste grátis, se cancelar antes de ele acabar, nada é cobrado.'
+    `Cancele quando quiser em ${storeName}, em Assinaturas, até 24 horas antes da renovação para não ser cobrado.` +
+    (withTrial ? ' No teste grátis, se cancelar antes de ele acabar, nada é cobrado.' : '')
   );
 }
