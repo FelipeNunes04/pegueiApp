@@ -31,15 +31,16 @@ export const styles = StyleSheet.create({
   },
   switchLabel: { ...typography.body, color: 'rgba(242,245,245,0.8)', flex: 1, marginRight: 12 },
   batterySection: { marginTop: 24 },
-  pixBox: {
-    backgroundColor: colors.surfaceDark,
+  proCta: {
+    backgroundColor: colors.accent,
     borderRadius: 12,
-    padding: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
     marginTop: 4,
   },
-  pixLabel: { ...typography.caption, color: 'rgba(242,245,245,0.6)', marginBottom: 4 },
-  pixKey: { ...typography.bodyStrong, color: colors.textDark, letterSpacing: 0.5 },
-  pixCopyHint: { ...typography.caption, color: colors.accent, marginTop: 8 },
+  proCtaText: { ...typography.bodyStrong, color: colors.textLight },
+  restoreRow: { alignItems: 'center', paddingVertical: 12 },
+  restoreText: { ...typography.body, color: colors.accent },
   tipsRow: {
     flexDirection: 'row',
     alignItems: 'center',

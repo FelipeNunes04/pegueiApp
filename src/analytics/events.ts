@@ -73,6 +73,15 @@ export type EspeciePescaCerta =
   | 'piranha'
   | 'outra';
 
+/** Peguei plan, as analytics names it. */
+export type Plano = 'gratis' | 'pro_mensal' | 'pro_anual' | 'pro';
+
+/** The Pro feature a paywall was opened for. */
+export type ProRecurso = 'quality_4k' | 'fps_60' | 'generic';
+
+/** Where the paywall was opened from. */
+export type PaywallOrigem = 'configuracoes' | 'galeria_salvos';
+
 export interface AnalyticsEventMap {
   app_opened: NoProps;
   onboarding_completed: { tipo_pesca: TipoPesca; estado: Estado };
@@ -156,10 +165,21 @@ export interface AnalyticsEventMap {
   /** Declared for the future "equipamento do vídeo" screen; not sent today. */
   affiliate_link_clicked: { produto_id: string; contexto: string };
 
+  // Peguei Pro (1.5.0). Same names in Pesca Certa, to compare the funnels.
+  /** The paywall opened. `recurso` is the Pro feature that brought the user there. */
+  paywall_view: { recurso: ProRecurso; origem: PaywallOrigem };
+  plan_selected: { plano: Plano };
+  purchase_started: { plano: Plano };
+  purchase_success: { plano: Plano };
+  /** `motivo`: `cancelado`, `pendente`, `sem_entitlement` or the store error code. */
+  purchase_failed: { plano: Plano; motivo: string };
+  restore: { resultado: 'restaurado' | 'nada' | 'erro' };
+
   // Kept from the first analytics version, so the existing history goes on.
   clip_deleted: { count: number };
   onboarding_skipped: NoProps;
   permission_denied: { permission: PermissionKey; status: 'denied' | 'blocked' };
+  /** No longer sent: the Pix donation box was removed in 1.5.0. Kept for the history. */
   donation_pix_copied: NoProps;
 }
 
@@ -212,6 +232,12 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   catch_sent_to_pesca_certa: true,
   sponsor_clicked: true,
   affiliate_link_clicked: true,
+  paywall_view: true,
+  plan_selected: true,
+  purchase_started: true,
+  purchase_success: true,
+  purchase_failed: true,
+  restore: true,
   clip_deleted: true,
   onboarding_skipped: true,
   permission_denied: true,
@@ -240,4 +266,5 @@ export interface UserProperties {
   cohort_week: string;
   videos_saved_bucket: VideosBucket;
   storage_free_bucket: StorageBucket;
+  plano: Plano;
 }

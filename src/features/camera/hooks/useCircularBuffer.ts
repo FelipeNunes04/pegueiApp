@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Vibration } from 'react-native';
 import RNFS from 'react-native-fs';
 import { requestNotifications } from 'react-native-permissions';
@@ -18,6 +18,8 @@ import { noteBufferStarted, noteBufferStopped, noteCaptureSaved } from '../../..
 import { recordVideoSaved } from '../../review/reviewPrompt';
 import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince } from '../utils/captureAnalytics';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
+import { useProCapture } from '../../billing/entitlementsStore';
+import { effectiveFps, effectiveQuality, isFpsPro, isQualityPro } from '../../billing/planLimits';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
 
 /**
@@ -164,6 +166,20 @@ export function useCircularBuffer() {
   const setFps = useSettingsStore(s => s.setFps);
   const loadCaptureCapabilities = useCameraStore(s => s.loadCaptureCapabilities);
   const phase = useRecordingStore(s => s.phase);
+  // 4K / 60 fps need Pro (when the remote gate is on). Only what is recorded
+  // is capped; the saved choice stays, so it comes back when the user is Pro.
+  // A plan change (purchase, renewal, expiry) can arrive from the store at
+  // any time and restarts the buffer (see start's deps), so while a clip is
+  // being recorded or saved the last value is held: a plan change must never
+  // cut a catch short. It also only matters for a Pro quality/fps, so for
+  // other choices the value is fixed and 1080p/30 users never see a restart.
+  const liveProCapture = useProCapture();
+  const isCapturing = phase === 'recording' || phase === 'saving';
+  const [heldProCapture, setHeldProCapture] = useState(liveProCapture);
+  if (!isCapturing && heldProCapture !== liveProCapture) {
+    setHeldProCapture(liveProCapture);
+  }
+  const hasProCapture = isQualityPro(videoQuality) || isFpsPro(fps) ? heldProCapture : true;
   const setPhase = useRecordingStore(s => s.setPhase);
   const setError = useRecordingStore(s => s.setError);
   const addClip = useRecordingStore(s => s.addClip);
@@ -339,10 +355,16 @@ export function useCircularBuffer() {
       if (generation !== lifecycleGenerationRef.current) {
         return;
       }
-      const resolvedQuality = resolveSupportedQuality(capabilities, videoQuality);
-      const resolvedFps = resolveSupportedFps(capabilities, resolvedQuality, fps);
-      if (resolvedQuality !== videoQuality) setVideoQuality(resolvedQuality);
-      if (resolvedFps !== fps) setFps(resolvedFps);
+      const supportedQuality = resolveSupportedQuality(capabilities, videoQuality);
+      const supportedFps = resolveSupportedFps(capabilities, supportedQuality, fps);
+      if (supportedQuality !== videoQuality) setVideoQuality(supportedQuality);
+      if (supportedFps !== fps) setFps(supportedFps);
+      const resolvedQuality = effectiveQuality(supportedQuality, hasProCapture);
+      const resolvedFps = resolveSupportedFps(
+        capabilities,
+        resolvedQuality,
+        effectiveFps(supportedFps, hasProCapture),
+      );
 
       const preset = VIDEO_QUALITY_PRESETS[resolvedQuality];
       const bufferTrace = startTrace('buffer_start');
@@ -389,7 +411,7 @@ export function useCircularBuffer() {
         setError(err instanceof Error ? err.message : 'Não foi possível iniciar o buffer de vídeo.');
       }
     }
-  }, [bufferSeconds, videoQuality, fps, setVideoQuality, setFps, loadCaptureCapabilities, setPhase, setError, setBufferHealth, logBufferStopped]);
+  }, [bufferSeconds, videoQuality, fps, hasProCapture, setVideoQuality, setFps, loadCaptureCapabilities, setPhase, setError, setBufferHealth, logBufferStopped]);
 
   // Neither platform can keep the actual Camera2/AVCaptureSession alive once
   // the OS backgrounds the app (Android: revoked outright without a

@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [Não lançado]
+
+### O que testar (TestFlight / teste fechado)
+
+- Com `paywall_enabled` ligado no Remote Config: Configurações > Peguei Pro abre a tela de planos com os preços da loja; assinar, restaurar e cancelar pela conta sandbox.
+- Com `pro_gate_capture_enabled` ligado e sem assinatura: tocar em 4K ou 60 fps abre o Pro em vez de trocar a qualidade.
+- Quem já gravava em 4K ou 60 fps antes de atualizar continua gravando assim, sem assinar.
+
+### Novo
+
+- Peguei Pro: assinatura mensal ou anual que libera gravação em 4K e a 60 quadros por segundo. Salvar, compartilhar e o comando de voz continuam grátis.
+
+### Removido
+
+- Doação via Pix nas Configurações (Android).
+
 ## [1.4.0] - 2026-12-04
 
 ### O que testar (TestFlight / teste fechado)

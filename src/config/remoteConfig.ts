@@ -46,6 +46,15 @@ export const REMOTE_CONFIG_DEFAULTS = {
   pesca_certa_cta_enabled: false,
   pesca_certa_app_store_url: 'https://apps.apple.com/app/id6760917467',
   pesca_certa_play_url: 'https://play.google.com/store/apps/details?id=br.com.pescacerta.android',
+
+  // Peguei Pro (1.5.0, wave 1 of docs/monetizacao.md). Off until the store
+  // products are live; both also need the RevenueCat keys in billing/config.ts.
+  /** Shows the Pro section in Settings and lets the paywall open at all. */
+  paywall_enabled: false,
+  /** 4K and 60 fps need Pro (users who already used them keep them). Needs paywall_enabled. */
+  pro_gate_capture_enabled: false,
+  /** Offer the Pro once, when the gallery opens after this many saved videos. 0 turns it off. */
+  paywall_after_saves: 2,
 } as const;
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;

@@ -1,11 +1,27 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
 import { SettingsScreen } from '../SettingsScreen';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../store/settingsStore';
 import { useCameraStore } from '../../camera/store/cameraStore';
 import { CircularBufferModule } from '../../camera/native/CircularBufferModule';
+import { useEntitlementsStore } from '../../billing/entitlementsStore';
+import { restorePurchases } from '../../billing/billing';
+
+const mockRemoteConfig = jest.requireMock('@react-native-firebase/remote-config') as {
+  __setValues: (values: Record<string, unknown>) => void;
+};
+
+let mockBillingConfigured = false;
+jest.mock('../../billing/config', () => ({
+  ...jest.requireActual('../../billing/config'),
+  isBillingConfigured: () => mockBillingConfigured,
+}));
+
+jest.mock('../../billing/billing', () => ({
+  restorePurchases: jest.fn().mockResolvedValue('none'),
+  openManageSubscription: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock('../../camera/native/CircularBufferModule', () => ({
   CircularBufferModule: {
@@ -38,26 +54,98 @@ describe('SettingsScreen', () => {
     Platform.OS = originalPlatformOS;
   });
 
-  // Android only -- Apple rejected the App Store submission over this box
-  // (guideline 3.1.1: any in-app monetary transaction must use In-App
-  // Purchase, even an optional donation), so SettingsScreen hides it on
-  // iOS. Google Play has no equivalent restriction. See DECISIONS.md
-  // "Monetization".
-  it('copies the Pix key to the clipboard when the donation box is pressed on Android', async () => {
-    Platform.OS = 'android';
-    const { getByTestId, getByText } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+  describe('Peguei Pro', () => {
+    const proSnapshot = {
+      active: true,
+      productId: 'peguei_pro_anual',
+      expiresAt: new Date(2030, 0, 15).getTime(),
+      willRenew: true,
+      managementUrl: null,
+      syncedAt: 0,
+    };
 
-    await fireEvent.press(getByTestId('settings-copy-pix'));
+    beforeEach(() => {
+      mockBillingConfigured = true;
+      mockRemoteConfig.__setValues({ paywall_enabled: true, pro_gate_capture_enabled: true });
+      useEntitlementsStore.setState({ snapshot: null, captureGrandfathered: false });
+    });
 
-    expect(Clipboard.setString).toHaveBeenCalledWith('felipennunes04@icloud.com');
-    expect(getByText('Copiado!')).toBeTruthy();
-  });
+    afterEach(() => {
+      mockBillingConfigured = false;
+      mockRemoteConfig.__setValues({});
+    });
 
-  it('does not render the donation box on iOS', async () => {
-    Platform.OS = 'ios';
-    const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    it('never shows the old Pix donation box', async () => {
+      Platform.OS = 'android';
+      const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(queryByTestId('settings-copy-pix')).toBeNull();
+    });
 
-    expect(queryByTestId('settings-copy-pix')).toBeNull();
+    it('hides the Pro section while billing is off', async () => {
+      mockBillingConfigured = false;
+      const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(queryByTestId('settings-pro-section')).toBeNull();
+    });
+
+    it('opens the paywall from the Pro section', async () => {
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('settings-open-paywall'));
+      expect(navigateMock).toHaveBeenCalledWith('Paywall', { feature: 'generic', origem: 'configuracoes' });
+    });
+
+    it('restores a purchase and tells the user when nothing was found', async () => {
+      const { getByTestId, findByText } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('settings-restore'));
+      expect(restorePurchases).toHaveBeenCalled();
+      expect(await findByText('Não achamos assinatura ativa nessa conta da loja.')).toBeTruthy();
+    });
+
+    it('opens the 4K paywall instead of selecting 4K for a free user', async () => {
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('quality-4k'));
+      expect(navigateMock).toHaveBeenCalledWith('Paywall', { feature: 'quality_4k', origem: 'configuracoes' });
+      expect(useSettingsStore.getState().videoQuality).toBe('1080p');
+    });
+
+    it('opens the 60 fps paywall instead of selecting 60 fps for a free user', async () => {
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('fps-60'));
+      expect(navigateMock).toHaveBeenCalledWith('Paywall', { feature: 'fps_60', origem: 'configuracoes' });
+      expect(useSettingsStore.getState().fps).toBe(30);
+    });
+
+    it('lets a grandfathered user pick 4K without the paywall', async () => {
+      useEntitlementsStore.setState({ captureGrandfathered: true });
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('quality-4k'));
+      expect(navigateMock).not.toHaveBeenCalled();
+      expect(useSettingsStore.getState().videoQuality).toBe('4k');
+    });
+
+    it('keeps a saved 4K choice and explains the free limit', async () => {
+      useSettingsStore.setState({ videoQuality: '4k' });
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(getByTestId('pro-capture-downgrade-hint')).toBeTruthy();
+      expect(useSettingsStore.getState().videoQuality).toBe('4k');
+    });
+
+    it('shows the plan and the manage button for a Pro user', async () => {
+      useEntitlementsStore.setState({ snapshot: proSnapshot });
+      const { getByTestId, getByText, queryByTestId } = await render(
+        <SettingsScreen navigation={fakeNavigation} route={{} as never} />,
+      );
+      expect(getByTestId('settings-pro-status').props.children).toContain('Pro anual');
+      expect(getByText('Renova em 15/01/2030.')).toBeTruthy();
+      expect(getByTestId('settings-manage-subscription')).toBeTruthy();
+      expect(queryByTestId('pro-capture-downgrade-hint')).toBeNull();
+    });
+
+    it('selects 4K for a Pro user', async () => {
+      useEntitlementsStore.setState({ snapshot: proSnapshot });
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('quality-4k'));
+      expect(useSettingsStore.getState().videoQuality).toBe('4k');
+    });
   });
 
   it('navigates to Tips when the "Dicas de uso" row is pressed', async () => {
