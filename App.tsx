@@ -29,6 +29,9 @@ import { ClipPreviewScreen } from './src/features/gallery/ClipPreviewScreen';
 import { TipsScreen } from './src/features/tips/TipsScreen';
 import { ExportScreen } from './src/features/export/ExportScreen';
 import { initRemoteConfig } from './src/config/remoteConfig';
+import { initBilling } from './src/features/billing/billing';
+import { evaluateCaptureGrandfather } from './src/features/billing/captureGrandfather';
+import { PaywallScreen } from './src/features/billing/PaywallScreen';
 import { prefetchSponsorAssets } from './src/features/export/sponsorAssets';
 import { useOnboardingStore } from './src/features/onboarding/store/onboardingStore';
 import { useProfileStore } from './src/features/onboarding/store/profileStore';
@@ -75,6 +78,10 @@ function App() {
     initRemoteConfig()
       .then(() => prefetchSponsorAssets())
       .catch(() => undefined);
+    // Background too: the camera never waits for the store. The Pro answer
+    // persisted from the last launch is used until RevenueCat replies.
+    evaluateCaptureGrandfather().catch(() => undefined);
+    initBilling().catch(() => undefined);
   }, []);
 
   // Store-asset demo mode (debug builds only, see src/demo/demoMode.ts):
@@ -163,6 +170,11 @@ function App() {
             name="Tips"
             component={TipsScreen}
             options={{ title: 'Dicas' }}
+          />
+          <Stack.Screen
+            name="Paywall"
+            component={PaywallScreen}
+            options={{ headerShown: false, presentation: 'modal' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

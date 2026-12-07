@@ -29,6 +29,7 @@ import { videosBucket } from '../../analytics/deviceStatus';
 import { clipAgeDays } from './utils/clipAnalytics';
 import { shareDestination } from './utils/shareDestination';
 import { maybePromptReview } from '../review/reviewPrompt';
+import { shouldOfferProAfterSaves } from '../billing/paywallTrigger';
 import { useRecordingStore } from '../../shared/store/recordingStore';
 import type { RootStackParamList, SavedClip } from '../../shared/types';
 import { styles } from './GalleryScreen.styles';
@@ -67,10 +68,25 @@ export function GalleryScreen({ navigation }: Props) {
   );
   const { width } = useWindowDimensions();
 
-  // Opening the gallery is a calm moment (not mid-catch) to ask for a review.
+  // Opening the gallery is a calm moment (not mid-catch) to offer the Pro
+  // (once, after the first saves) or, failing that, to ask for a review --
+  // never both on the same visit.
   useEffect(() => {
-    maybePromptReview().catch(() => undefined);
-  }, []);
+    let cancelled = false;
+    shouldOfferProAfterSaves()
+      .then(offer => {
+        if (cancelled) return;
+        if (offer) {
+          navigation.navigate('Paywall', { feature: 'generic', origem: 'galeria_salvos' });
+        } else {
+          maybePromptReview().catch(() => undefined);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [navigation]);
 
   const selectionMode = selectedIds.size > 0;
   const numColumns = width >= WIDE_LAYOUT_BREAKPOINT ? 3 : 2;

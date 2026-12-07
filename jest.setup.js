@@ -5,9 +5,21 @@ jest.mock('react-native-share', () => ({
   shareSingle: jest.fn().mockResolvedValue({}),
 }));
 
-jest.mock('@react-native-clipboard/clipboard', () => ({
-  setString: jest.fn(),
-  getString: jest.fn().mockResolvedValue(''),
+// RevenueCat: tests drive it through these mocks (see billing tests).
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  LOG_LEVEL: { WARN: 'WARN' },
+  PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1', PAYMENT_PENDING_ERROR: '20' },
+  default: {
+    configure: jest.fn(),
+    setLogLevel: jest.fn().mockResolvedValue(undefined),
+    addCustomerInfoUpdateListener: jest.fn(),
+    getCustomerInfo: jest.fn().mockResolvedValue({ entitlements: { active: {} }, managementURL: null }),
+    getOfferings: jest.fn().mockResolvedValue({ current: null }),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn().mockResolvedValue({ entitlements: { active: {} }, managementURL: null }),
+    showManageSubscriptions: jest.fn().mockResolvedValue(undefined),
+  },
 }));
 
 jest.mock('@react-native-firebase/analytics', () => ({
