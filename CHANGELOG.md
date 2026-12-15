@@ -2,6 +2,23 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.4.1] - 2026-12-15
+
+### O que testar (TestFlight / teste fechado)
+
+- Com o comando de voz ligado, fale normalmente durante a pescaria ("peixe", "pesquei", "peeee", conversa com o barco ligado) e anote se o app começou a gravar sozinho.
+- Diga "Peguei!" com a câmera aberta, de perto e a 1 metro do celular: tem que começar a gravar.
+- Quando a gravação for iniciada pela voz, aparece o aviso "Gravação iniciada por voz" com "Descartar": toque e veja que o vídeo some.
+- Em Configurações, teste a sensibilidade Baixa, Média e Alta do comando de voz.
+
+### Corrigido
+
+- Comando de voz: bem menos gravações iniciadas sozinhas por palavras parecidas com "Peguei!" (modelo novo, treinado com esses sons, e confirmação em mais quadros de áudio).
+
+### Novo
+
+- Aviso "Gravação iniciada por voz" com o botão "Descartar", para apagar na hora um vídeo iniciado sem querer.
+
 ## [1.4.0] - 2026-12-04
 
 ### O que testar (TestFlight / teste fechado)
