@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -21,7 +21,7 @@ import { ZoomControl } from './components/ZoomControl';
 import { PocketModeOverlay } from './components/PocketModeOverlay';
 import { AutoStoppedOverlay } from './components/AutoStoppedOverlay';
 import { PocketModeIcon, SettingsGearIcon } from '../../shared/components/icons';
-import { listSavedClips } from '../../shared/utils/files';
+import { deleteClip, listSavedClips } from '../../shared/utils/files';
 import type { RootStackParamList } from '../../shared/types';
 import { styles } from './CameraScreen.styles';
 import { DEMO_MODE } from '../../demo/demoMode';
@@ -39,6 +39,7 @@ const Preview = DEMO_MODE ? DemoCameraPreview : CircularBufferPreview;
 type Props = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
 const NOTICE_DURATION_MS = 6000;
+const VOICE_NOTICE_DURATION_MS = 8000;
 
 export function CameraScreen({ navigation }: Props) {
   const { phase, start, stop, startRecording, stopRecording } = useBuffer();
@@ -55,6 +56,7 @@ export function CameraScreen({ navigation }: Props) {
   const clearNotice = useRecordingStore(s => s.clearNotice);
   const clips = useRecordingStore(s => s.clips);
   const setClips = useRecordingStore(s => s.setClips);
+  const removeClip = useRecordingStore(s => s.removeClip);
   const { zoomFactor, pillLevels, setZoom } = useCameraZoom(phase);
   const pinchHandlers = usePinchToZoom(zoomFactor, setZoom);
 
@@ -192,13 +194,55 @@ export function CameraScreen({ navigation }: Props) {
   // with the screen locked (the mic lives in the foreground service); iOS
   // stops capture in the background, so there it simply hears nothing.
   const voiceAvailability = useVoiceCommandAvailability();
+  const [voiceStartedNotice, setVoiceStartedNotice] = useState(false);
+
+  // Auto-hide the voice-started banner once the recording stops (leaving
+  // 'recording', or if start fails into 'idle'/'error') -- never on the
+  // initial 'buffering' render right after handleVoiceTrigger starts it.
+  const prevPhaseForVoiceNoticeRef = useRef(phase);
+  useEffect(() => {
+    const prev = prevPhaseForVoiceNoticeRef.current;
+    prevPhaseForVoiceNoticeRef.current = phase;
+    if ((prev === 'recording' && phase !== 'recording') || (phase !== 'buffering' && phase !== 'recording')) {
+      setVoiceStartedNotice(false);
+    }
+  }, [phase]);
+
+  // Held back while pocket mode covers the screen, same as noticeMessage.
+  useEffect(() => {
+    if (!voiceStartedNotice || pocketMode.isActive) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setVoiceStartedNotice(false), VOICE_NOTICE_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [voiceStartedNotice, pocketMode.isActive]);
+
   const handleVoiceTrigger = useCallback(() => {
     if (phase !== 'buffering' && phase !== 'recording') {
       return;
     }
-    track('voice_command_detected', { acao: phase === 'recording' ? 'parar' : 'iniciar' });
+    const starting = phase === 'buffering';
+    track('voice_command_detected', { acao: starting ? 'iniciar' : 'parar' });
     handleHardwareTrigger();
+    if (starting) {
+      setVoiceStartedNotice(true);
+    }
   }, [phase, handleHardwareTrigger]);
+
+  const handleDiscardVoiceRecording = useCallback(async () => {
+    setVoiceStartedNotice(false);
+    track('voice_recording_discarded');
+    try {
+      const clip = await stopRecording();
+      if (clip) {
+        await deleteClip(clip.path);
+        removeClip(clip.id);
+        refreshClips();
+      }
+    } catch {
+      // stopRecording handles its own save errors; ignore cleanup failures here.
+    }
+  }, [stopRecording, removeClip, refreshClips]);
   const handleVoiceError = useCallback(() => {
     setNotice('O comando de voz não está disponível agora. Use o botão ou o volume para gravar.');
   }, [setNotice]);
@@ -280,11 +324,26 @@ export function CameraScreen({ navigation }: Props) {
         </View>
       )}
 
-      {noticeMessage && !errorMessage && (
+      {noticeMessage && !errorMessage && !voiceStartedNotice && (
         <View style={styles.noticeBanner} testID="notice-banner" accessibilityLiveRegion="polite">
           <Text style={styles.errorText}>{noticeMessage}</Text>
           <Pressable onPress={clearNotice}>
             <Text style={styles.errorDismiss}>Fechar</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {voiceStartedNotice && !errorMessage && (
+        <View style={styles.noticeBanner} testID="voice-recording-banner" accessibilityLiveRegion="polite">
+          <Text style={styles.errorText}>Gravação iniciada por voz</Text>
+          <Pressable
+            onPress={handleDiscardVoiceRecording}
+            testID="voice-recording-discard"
+            accessibilityRole="button"
+            accessibilityLabel="Parar e descartar gravação"
+            hitSlop={8}
+          >
+            <Text style={styles.voiceDiscard}>Descartar</Text>
           </Pressable>
         </View>
       )}

@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 class WakeWordDetector private constructor(
     private val context: Context,
     private val keywordAssets: List<String>,
-    private val threshold: Float,
+    private val gateConfig: WakeWordGateConfig,
     private val listener: Listener,
 ) {
     interface Listener {
@@ -45,7 +45,7 @@ class WakeWordDetector private constructor(
 
     private val queue = ArrayBlockingQueue<Chunk>(QUEUE_CAPACITY)
     private val cooldown = DetectionCooldown(DETECTION_COOLDOWN_MS)
-    private val gate = PatienceGate(PATIENCE)
+    private val gate = PatienceGate(gateConfig.patience)
 
     @Volatile
     private var running = true
@@ -92,7 +92,7 @@ class WakeWordDetector private constructor(
                 }
                 assembler.push(resampler.process(chunk.samples)) { frame ->
                     val scores = pipeline.process(frame) ?: return@push
-                    val fired = gate.update(scores, threshold)
+                    val fired = gate.update(scores, gateConfig.threshold)
                     if (fired >= 0 && cooldown.accept(SystemClock.elapsedRealtime())) {
                         listener.onDetected(keywordLabel(keywordAssets[fired]))
                     }
@@ -119,8 +119,6 @@ class WakeWordDetector private constructor(
         /** ~6 s of 44.1 kHz audio in AudioRecord-sized chunks. */
         private const val QUEUE_CAPACITY = 64
         const val DETECTION_COOLDOWN_MS = 1_500L
-        /** Consecutive 80 ms frames above the threshold before a keyword fires. */
-        const val PATIENCE = 2
 
         data class Availability(val available: Boolean, val reason: String, val keywords: List<String>)
 
@@ -137,9 +135,9 @@ class WakeWordDetector private constructor(
         }
 
         /** Null when [availability] says it can't run. */
-        fun create(context: Context, threshold: Float, listener: Listener): WakeWordDetector? {
+        fun create(context: Context, gateConfig: WakeWordGateConfig, listener: Listener): WakeWordDetector? {
             if (!availability(context).available) return null
-            return WakeWordDetector(context.applicationContext, keywordFiles(assetFiles(context)), threshold, listener)
+            return WakeWordDetector(context.applicationContext, keywordFiles(assetFiles(context)), gateConfig, listener)
         }
 
         private fun assetFiles(context: Context): List<String> = try {

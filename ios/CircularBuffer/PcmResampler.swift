@@ -219,13 +219,21 @@ enum PcmConversion {
     }
 }
 
-/// Maps the JS sensitivity level to the score threshold (0...1) a keyword
-/// must reach: higher sensitivity = lower threshold. 0.5 is openWakeWord's
-/// default. Same values as wakeWordThreshold in PcmResampler.kt.
-func wakeWordThreshold(_ level: String?) -> Float {
+/// Gate parameters for a wake-word sensitivity level: score `threshold`
+/// (0...1) and consecutive 80 ms frames required (`patience`).
+struct WakeWordGateConfig: Equatable {
+    let threshold: Float
+    let patience: Int
+}
+
+/// Maps the JS sensitivity level to its score threshold and patience: higher
+/// sensitivity lowers both so quieter/farther speech triggers more easily, at
+/// the cost of more false positives in noise. Unknown/nil defaults to "medium".
+/// Same values as wakeWordGate in PcmResampler.kt.
+func wakeWordGate(_ level: String?) -> WakeWordGateConfig {
     switch level {
-    case "low": return 0.7
-    case "high": return 0.3
-    default: return 0.5
+    case "low": return WakeWordGateConfig(threshold: 0.8, patience: 4)
+    case "high": return WakeWordGateConfig(threshold: 0.5, patience: 2)
+    default: return WakeWordGateConfig(threshold: 0.7, patience: 3)
     }
 }

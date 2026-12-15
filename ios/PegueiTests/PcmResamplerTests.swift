@@ -109,9 +109,25 @@ final class PcmResamplerTests: XCTestCase {
     }
 
     func testSensitivityLevels() {
-        XCTAssertEqual(wakeWordThreshold("low"), 0.7)
-        XCTAssertEqual(wakeWordThreshold("high"), 0.3)
-        XCTAssertEqual(wakeWordThreshold(nil), 0.5)
+        XCTAssertEqual(wakeWordGate("low"), WakeWordGateConfig(threshold: 0.8, patience: 4))
+        XCTAssertEqual(wakeWordGate("medium"), WakeWordGateConfig(threshold: 0.7, patience: 3))
+        XCTAssertEqual(wakeWordGate("high"), WakeWordGateConfig(threshold: 0.5, patience: 2))
+        XCTAssertEqual(wakeWordGate(nil), WakeWordGateConfig(threshold: 0.7, patience: 3))
+        XCTAssertEqual(wakeWordGate("unknown"), WakeWordGateConfig(threshold: 0.7, patience: 3))
+    }
+
+    func testPatienceGateHonorsEachSensitivityLevel() {
+        for level in ["low", "medium", "high"] {
+            let config = wakeWordGate(level)
+            var gate = PatienceGate(patience: config.patience)
+            for _ in 0..<config.patience {
+                XCTAssertNil(gate.update([config.threshold - 0.01], threshold: config.threshold))
+            }
+            for _ in 0..<(config.patience - 1) {
+                XCTAssertNil(gate.update([config.threshold], threshold: config.threshold))
+            }
+            XCTAssertEqual(gate.update([config.threshold], threshold: config.threshold), 0)
+        }
     }
 }
 

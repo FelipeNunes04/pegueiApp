@@ -152,7 +152,7 @@ class CircularBufferModule: RCTEventEmitter {
     func setVoiceCommandEnabled(enabled: Bool, sensitivity: String?, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
         wakeWordLock.lock()
         stopWakeWordLocked()
-        if enabled, let detector = WakeWordDetector.create(threshold: wakeWordThreshold(sensitivity)) {
+        if enabled, let detector = WakeWordDetector.create(gateConfig: wakeWordGate(sensitivity)) {
             detector.onDetected = { [weak self] keyword in
                 self?.sendEvent(withName: "CircularBufferVoiceTrigger", body: ["keyword": keyword])
             }

@@ -20,7 +20,7 @@ import com.facebook.react.bridge.WritableNativeMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.felipenunes.pegueiapp.FeatureFlags
 import com.felipenunes.pegueiapp.voice.WakeWordDetector
-import com.felipenunes.pegueiapp.voice.wakeWordThreshold
+import com.felipenunes.pegueiapp.voice.wakeWordGate
 import java.io.File
 
 class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
@@ -394,7 +394,7 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
             if (enabled) {
                 val detector = WakeWordDetector.create(
                     reactApplicationContext,
-                    wakeWordThreshold(sensitivity),
+                    wakeWordGate(sensitivity),
                     object : WakeWordDetector.Listener {
                         override fun onDetected(keyword: String) = emitVoiceTrigger(keyword)
                         override fun onError(reason: String, message: String?) = emitVoiceError(reason, message)
