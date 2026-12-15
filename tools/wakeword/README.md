@@ -55,5 +55,14 @@ cd <repo>/tools/wakeword && <scratch>/venv/bin/python evaluate.py --clips <clips
 - `evaluate.py` adds the app's view: each held-out clip in 3 s of noise at 20/10/5/0 dB SNR, streamed in 80 ms steps, detected if `patience` consecutive steps pass the threshold (the app uses 2).
 
 Synthetic voices are not real fishermen in wind. The real test is on a phone.
-Real recordings of the phrase can be added to `clips/positive/train` (16 kHz
-mono WAV) to improve it.
+
+## Adding real audio
+
+- **Real `"Peguei!"` recordings**: place 16 kHz mono WAV files in `clips/positive/train/`.
+- **Real false-trigger audio**: take the first seconds of clips that started by themselves and extract 1-2 s around the trigger to `clips/adversarial/train/` as 16 kHz mono WAV:
+
+```bash
+ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 -t 2 clips/adversarial/train/false_01.wav
+```
+
+Delete `out/features.npz` before re-running `train.py` so the new clips are included.

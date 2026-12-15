@@ -239,12 +239,18 @@ fun pcm16LeToShorts(bytes: ByteArray, length: Int): ShortArray {
 }
 
 /**
- * Maps the JS sensitivity level to the score threshold (0..1) a keyword must
- * reach: higher sensitivity = lower threshold = hears quieter/farther speech,
- * at the cost of more false triggers in noise. 0.5 is openWakeWord's default.
+ * Gate parameters for a wake-word sensitivity level: score [threshold]
+ * (0..1) and consecutive 80 ms frames required ([patience]). SDK-free.
  */
-fun wakeWordThreshold(level: String?): Float = when (level) {
-    "low" -> 0.7f
-    "high" -> 0.3f
-    else -> 0.5f
+data class WakeWordGateConfig(val threshold: Float, val patience: Int)
+
+/**
+ * Maps the JS sensitivity level to its score threshold and patience: higher
+ * sensitivity lowers both so quieter/farther speech triggers more easily, at
+ * the cost of more false positives in noise. Unknown/null defaults to "medium".
+ */
+fun wakeWordGate(level: String?): WakeWordGateConfig = when (level) {
+    "low" -> WakeWordGateConfig(threshold = 0.8f, patience = 4)
+    "high" -> WakeWordGateConfig(threshold = 0.5f, patience = 2)
+    else -> WakeWordGateConfig(threshold = 0.7f, patience = 3)
 }

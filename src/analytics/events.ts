@@ -82,6 +82,8 @@ export interface AnalyticsEventMap {
   capture_failed: { erro: string };
   /** The wake word was heard; `acao` is what it did to the recording. */
   voice_command_detected: { acao: 'iniciar' | 'parar' };
+  /** The user tapped "Descartar" on the voice-started recording notice. */
+  voice_recording_discarded: NoProps;
   /** The wake-word engine couldn't start (model failed to load) or stopped mid-session. */
   voice_command_error: { motivo: string };
   video_saved: { duracao_s: number; resolucao: VideoQuality; fps: VideoFps; lente: Lente };
@@ -183,6 +185,7 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   capture_triggered: true,
   capture_failed: true,
   voice_command_detected: true,
+  voice_recording_discarded: true,
   voice_command_error: true,
   video_saved: true,
   overlay_added: true,

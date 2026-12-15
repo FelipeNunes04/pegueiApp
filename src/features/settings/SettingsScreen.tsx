@@ -341,9 +341,9 @@ export function SettingsScreen({ navigation }: Props) {
           />
           {voiceCommandEnabled && (
             <>
-              <Text style={styles.sectionHint}>
-                Sensibilidade: use "Baixa" se gravar sozinho com vento ou motor, "Alta" se
-                não reconhecer de longe.
+              <Text style={styles.sectionHint} testID="voice-sensitivity-hint">
+                Sensibilidade: "Média" ignora mais alarmes falsos; use "Baixa" com vento ou motor;
+                "Alta" ouve mais longe, mas dispara mais por engano.
               </Text>
               <View style={styles.row}>
                 {VOICE_SENSITIVITY_OPTIONS.map(option => (

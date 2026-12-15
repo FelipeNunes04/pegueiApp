@@ -50,8 +50,10 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   errorText: { ...typography.body, color: 'white', flex: 1 },
   errorDismiss: { ...typography.bodyStrong, color: 'white', marginLeft: 12 },
+  voiceDiscard: { ...typography.bodyStrong, color: colors.accent, marginLeft: 12 },
 });

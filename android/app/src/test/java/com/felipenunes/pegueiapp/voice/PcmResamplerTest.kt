@@ -108,11 +108,29 @@ class PcmResamplerTest {
     }
 
     @Test
-    fun `sensitivity levels map to score thresholds`() {
-        assertEquals(0.7f, wakeWordThreshold("low"))
-        assertEquals(0.5f, wakeWordThreshold("medium"))
-        assertEquals(0.3f, wakeWordThreshold("high"))
-        assertEquals(0.5f, wakeWordThreshold(null))
+    fun `sensitivity levels map to threshold and patience gate configs`() {
+        assertEquals(WakeWordGateConfig(threshold = 0.8f, patience = 4), wakeWordGate("low"))
+        assertEquals(WakeWordGateConfig(threshold = 0.7f, patience = 3), wakeWordGate("medium"))
+        assertEquals(WakeWordGateConfig(threshold = 0.5f, patience = 2), wakeWordGate("high"))
+        assertEquals(WakeWordGateConfig(threshold = 0.7f, patience = 3), wakeWordGate(null))
+        assertEquals(WakeWordGateConfig(threshold = 0.7f, patience = 3), wakeWordGate("unknown"))
+    }
+
+    @Test
+    fun `patience gate honors each sensitivity level's threshold and patience`() {
+        for (level in listOf("low", "medium", "high")) {
+            val config = wakeWordGate(level)
+            val gate = PatienceGate(config.patience)
+            // Scores just below threshold never fire even after `patience` frames.
+            repeat(config.patience) {
+                assertEquals(-1, gate.update(floatArrayOf(config.threshold - 0.01f), config.threshold))
+            }
+            // Needs `patience` consecutive frames at/above threshold to fire.
+            repeat(config.patience - 1) {
+                assertEquals(-1, gate.update(floatArrayOf(config.threshold), config.threshold))
+            }
+            assertEquals(0, gate.update(floatArrayOf(config.threshold), config.threshold))
+        }
     }
 
     @Test

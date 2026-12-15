@@ -224,6 +224,12 @@ describe('SettingsScreen', () => {
 
     await fireEvent(getByTestId('voice-command-switch'), 'valueChange', true);
     expect(useSettingsStore.getState().voiceCommandEnabled).toBe(true);
+    expect(getByTestId('voice-sensitivity-hint')).toHaveTextContent(
+      /"Média" ignora mais alarmes falsos.*"Alta" ouve mais longe, mas dispara mais por engano/,
+    );
+    expect(getByTestId('voice-sensitivity-low')).toHaveTextContent('Baixa');
+    expect(getByTestId('voice-sensitivity-medium')).toHaveTextContent('Média');
+    expect(getByTestId('voice-sensitivity-high')).toHaveTextContent('Alta');
     expect(getByTestId('voice-sensitivity-medium').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(getByTestId('voice-sensitivity-low'));
     expect(useSettingsStore.getState().voiceSensitivity).toBe('low');

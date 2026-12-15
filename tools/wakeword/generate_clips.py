@@ -51,6 +51,10 @@ ADVERSARIAL = [
     "pagou", "pagar", "pague", "peguinha", "pé", "pega", "pega aí", "pega ele",
     "beguei", "begue", "meguei", "peque", "dei", "eu sei", "tá bom", "pois é",
     "pequi", "Pegaso", "pegou não", "quase pegou", "perdi", "puxei", "fisguei",
+    "peeeei", "peeee", "peeei", "pêêê", "eeei", "eei", "pera aí", "peraí",
+    "olha o peixe", "é peixe", "peixão", "pegou peixe", "pesquei", "pesquei um",
+    "pescou", "pescamos", "pesca", "pescaria", "eita", "hein", "ei",
+    "beleza", "pesado", "presta atenção",
 ]
 
 NEGATIVE = [
