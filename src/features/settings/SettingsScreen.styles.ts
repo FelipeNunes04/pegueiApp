@@ -8,6 +8,7 @@ export const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 60 },
   section: { ...typography.title, fontSize: 16, color: colors.textDark, marginTop: 20, marginBottom: 4 },
   sectionHint: { ...typography.caption, color: 'rgba(242,245,245,0.6)', marginBottom: 12 },
+  versionLabel: { ...typography.caption, color: 'rgba(242,245,245,0.5)', textAlign: 'center', marginTop: 24, marginBottom: 32 },
   label: { ...typography.body, color: 'rgba(242,245,245,0.8)', marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   pill: {

@@ -16,7 +16,7 @@ import { encodeClipFilename } from '../../../shared/utils/files';
 import { setUserProperties, startTrace, track, type TraceHandle } from '../../../analytics';
 import { noteBufferStarted, noteBufferStopped, noteCaptureSaved } from '../../../analytics/fishingSession';
 import { recordVideoSaved } from '../../review/reviewPrompt';
-import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince } from '../utils/captureAnalytics';
+import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince, trackCaptureFailure } from '../utils/captureAnalytics';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
 
@@ -210,7 +210,7 @@ export function useCircularBuffer() {
     const subscription = circularBufferEvents.addListener(
       'CircularBufferError',
       (event: CircularBufferErrorEvent) => {
-        track('capture_failed', { erro: captureErrorLabel('native', event) });
+        trackCaptureFailure('native', event);
         if (isMountedRef.current) {
           setError(event.message);
         }
@@ -280,7 +280,7 @@ export function useCircularBuffer() {
       playStopFeedback();
 
       if (event.error || !event.path) {
-        track('capture_failed', { erro: captureErrorLabel('finalized', event.error ?? event.reason) });
+        trackCaptureFailure('finalized', event.error ?? event.reason);
         track('capture_discarded', { motivo: 'encerrada_sem_salvar' });
         const current = useRecordingStore.getState().phase;
         setError(finalizedMessage(event.reason, 'Não foi possível salvar o vídeo.'));
@@ -380,7 +380,7 @@ export function useCircularBuffer() {
     } catch (err) {
       // A failed start is not timed: the trace is dropped, not sent.
       startTraceRef.current = null;
-      track('capture_failed', { erro: captureErrorLabel('buffer_start', err) });
+      trackCaptureFailure('buffer_start', err);
       track('camera_init_failed', {
         erro: captureErrorLabel('buffer_start', err),
         lente: lensForZoom(useCameraStore.getState().zoomFactor),
@@ -478,7 +478,7 @@ export function useCircularBuffer() {
               playStartFeedback();
             }
           } catch (retryErr) {
-            track('capture_failed', { erro: captureErrorLabel('record_start', retryErr) });
+            trackCaptureFailure('record_start', retryErr);
             if (isMountedRef.current) {
               setError(retryErr instanceof Error ? retryErr.message : 'Não foi possível iniciar a gravação.');
             }
@@ -486,7 +486,7 @@ export function useCircularBuffer() {
           return;
         }
       }
-      track('capture_failed', { erro: captureErrorLabel('record_start', err) });
+      trackCaptureFailure('record_start', err);
       if (isMountedRef.current) {
         setError(err instanceof Error ? err.message : 'Não foi possível iniciar a gravação.');
       }
@@ -540,7 +540,7 @@ export function useCircularBuffer() {
         return null;
       }
       recordingActiveRef.current = false;
-      track('capture_failed', { erro: captureErrorLabel('record_stop', err) });
+      trackCaptureFailure('record_stop', err);
       track('capture_discarded', { motivo: 'erro_salvar' });
       if (isMountedRef.current) {
         setError(err instanceof Error ? err.message : 'Não foi possível salvar o clipe.');

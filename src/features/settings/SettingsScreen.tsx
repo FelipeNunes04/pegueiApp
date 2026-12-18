@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import Clipboard from '@react-native-clipboard/clipboard';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -16,7 +16,8 @@ import {
 import { useSettingsStore } from './store/settingsStore';
 import { useCameraStore } from '../camera/store/cameraStore';
 import { isFpsSupported, isQualitySupported } from '../../shared/utils/captureCapabilities';
-import { setAnalyticsEnabled, track, useAnalyticsConsent } from '../../analytics';
+import { setAnalyticsEnabled, toggleInternalUser, track, useAnalyticsConsent } from '../../analytics';
+import { version as appVersion } from '../../../package.json';
 import { colors } from '../../shared/theme/colors';
 import { BatteryOptimizationCard } from '../permissions/components/BatteryOptimizationCard';
 import { useVoiceCommandAvailability } from '../camera/hooks/useVoiceCommand';
@@ -409,6 +410,33 @@ export function SettingsScreen({ navigation }: Props) {
         <Text style={styles.tipsRowLabel}>Dicas de uso</Text>
         <Text style={styles.tipsRowChevron}>›</Text>
       </Pressable>
+
+      <VersionLabel />
     </ScrollView>
+  );
+}
+
+/** "Versão x.y.z". 7 quick taps mark this phone as a test device in analytics (or unmark it). */
+function VersionLabel() {
+  const taps = useRef({ count: 0, at: 0 });
+  const onPress = useCallback(() => {
+    const now = Date.now();
+    taps.current.count = now - taps.current.at < 1500 ? taps.current.count + 1 : 1;
+    taps.current.at = now;
+    if (taps.current.count < 7) return;
+    taps.current.count = 0;
+    toggleInternalUser().then(internal =>
+      Alert.alert(
+        internal ? 'Aparelho de teste' : 'Aparelho normal',
+        internal
+          ? 'Este aparelho fica marcado como de teste e sai das métricas do app.'
+          : 'Este aparelho volta a contar nas métricas do app.',
+      ),
+    ).catch(() => undefined);
+  }, []);
+  return (
+    <Text style={styles.versionLabel} onPress={onPress} testID="settings-version">
+      Versão {appVersion}
+    </Text>
   );
 }
