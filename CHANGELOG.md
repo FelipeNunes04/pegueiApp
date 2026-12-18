@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [Não lançado]
+
+### Novo
+
+- Vídeo compartilhado leva o texto "Gravado com o Peguei" com link para baixar o app, e o vídeo exportado (vertical ou com cartão) leva a marca "Gravado com Peguei" quando não há patrocinador. As duas coisas ficam desligadas até ligar no Remote Config (`share_link_enabled`, `brand_watermark_enabled`).
+
+### Corrigido
+
+- Android: o app fechava ao voltar depois de o sistema encerrá-lo em segundo plano ("Screen fragments should never be restored", Crashlytics na 1.4.0).
+
+### Interno
+
+- `capture_failed` agora diz o tipo (`falha`, `camera_ocupada`, `permissao`, `uso`, `armazenamento`), a resolução, o fps, a lente e a plataforma. Falhas reais também vão para o Crashlytics como erro não fatal.
+- Aparelhos de teste marcados nas métricas (`usuario_interno`): builds de desenvolvimento e aparelhos marcados com 7 toques em "Versão" nas Configurações.
+
 ## [1.4.1] - 2026-12-15
 
 ### O que testar (TestFlight / teste fechado)

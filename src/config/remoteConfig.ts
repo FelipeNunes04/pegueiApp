@@ -46,6 +46,14 @@ export const REMOTE_CONFIG_DEFAULTS = {
   pesca_certa_cta_enabled: false,
   pesca_certa_app_store_url: 'https://apps.apple.com/app/id6760917467',
   pesca_certa_play_url: 'https://play.google.com/store/apps/details?id=br.com.pescacerta.android',
+
+  // Growth (1.5.0): every shared video says where it came from. Off until switched on.
+  /** "Gravado com Peguei" mark on exported videos when no sponsor watermark is set. */
+  brand_watermark_enabled: false,
+  brand_watermark_url: 'https://felipenunes04.github.io/pegueiApp/img/marca-peguei.png',
+  /** Text with the download link sent along with every shared video. */
+  share_link_enabled: false,
+  share_link_url: 'https://felipenunes04.github.io/pegueiApp/?utm_source=compartilhar&utm_medium=video&utm_campaign=app',
 } as const;
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;
@@ -161,4 +169,16 @@ export function getConfigString(key: StringConfigKey): string {
 /** Tests only. */
 export function resetRemoteConfigForTests(): void {
   initialized = false;
+}
+
+/** Text sent with a shared video (with the download link), or '' when switched off. */
+export function shareMessage(): string {
+  if (!getFlag('share_link_enabled')) return '';
+  const url = safeHttpsUrl(getConfigString('share_link_url'));
+  return url ? `Gravado com o Peguei, a câmera que pega o momento da fisgada 🎣 ${url}` : '';
+}
+
+/** Our own watermark for exports without a sponsor, or '' when switched off. */
+export function brandWatermarkUrl(): string {
+  return getFlag('brand_watermark_enabled') ? safeHttpsUrl(getConfigString('brand_watermark_url')) : '';
 }

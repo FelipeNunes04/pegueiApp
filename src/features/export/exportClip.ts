@@ -2,7 +2,7 @@ import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import { recordError, startTrace, track, type Formato } from '../../analytics';
 import { captureErrorLabel } from '../camera/utils/captureAnalytics';
-import { getSponsorConfig } from '../../config/remoteConfig';
+import { brandWatermarkUrl, getSponsorConfig, shareMessage } from '../../config/remoteConfig';
 import { shareDestination } from '../gallery/utils/shareDestination';
 import { fetchAsset } from './sponsorAssets';
 import { exportVideo, type ExportCaption, type ExportResult, type ExportWatermark } from './native/VideoExportModule';
@@ -77,9 +77,13 @@ export async function exportClip(request: ExportRequest): Promise<ExportOutcome>
     // Offline with nothing cached: the video goes out without the mark.
     track('export_failed', { erro: 'marca_indisponivel', etapa: 'marca' });
   }
+  // Without a sponsor mark, our own "Gravado com Peguei" (no sponsor id: no sponsor_impression).
+  const brandPath = !watermarkPath && brandWatermarkUrl() ? await fetchAsset(brandWatermarkUrl()) : null;
   const watermark: ExportWatermark | null = watermarkPath
     ? { imagePath: watermarkPath, position: config.sponsorPosition, sponsorId: config.sponsorId }
-    : null;
+    : brandPath
+      ? { imagePath: brandPath, position: 'bottom_right', sponsorId: '' }
+      : null;
 
   let caption: ExportCaption | null = null;
   if (species || weight) {
@@ -142,7 +146,8 @@ export async function shareExported(path: string, info: ShareInfo = DEFAULT_SHAR
   const url = path.startsWith('file://') ? path : `file://${path}`;
   track('share_sheet_opened', { formato: info.formato, marca_dagua: info.marcaDagua, overlay: info.overlay });
   try {
-    const result = await Share.open({ url, type: 'video/mp4', failOnCancel: false });
+    const message = shareMessage();
+    const result = await Share.open({ url, type: 'video/mp4', failOnCancel: false, ...(message && { message }) });
     track('video_shared', {
       destino: shareDestination(result),
       quantidade: 1,

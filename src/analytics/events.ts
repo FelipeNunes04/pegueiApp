@@ -79,7 +79,15 @@ export interface AnalyticsEventMap {
   buffer_started: { buffer_s: number; lente: Lente };
   buffer_stopped: { duracao_min: number };
   capture_triggered: { buffer_s: number };
-  capture_failed: { erro: string };
+  /** tipo: falha | camera_ocupada | permissao | uso | armazenamento (see captureFailureKind). */
+  capture_failed: {
+    erro: string;
+    tipo: string;
+    resolucao: string;
+    fps: number;
+    lente: Lente;
+    plataforma: 'ios' | 'android';
+  };
   /** The wake word was heard; `acao` is what it did to the recording. */
   voice_command_detected: { acao: 'iniciar' | 'parar' };
   /** The user tapped "Descartar" on the voice-started recording notice. */
@@ -243,4 +251,6 @@ export interface UserProperties {
   cohort_week: string;
   videos_saved_bucket: VideosBucket;
   storage_free_bucket: StorageBucket;
+  /** Developer/test device: exclude from product metrics. */
+  usuario_interno: 'sim' | 'nao';
 }

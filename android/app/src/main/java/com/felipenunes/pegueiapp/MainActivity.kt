@@ -2,6 +2,7 @@ package com.felipenunes.pegueiapp
 
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
 import com.facebook.react.ReactActivity
@@ -26,6 +27,16 @@ class MainActivity : ReactActivity() {
    * rendering of the component.
    */
   override fun getMainComponentName(): String = "Peguei"
+
+  /**
+   * react-native-screens cannot restore its fragments: when Android recreated the Activity after
+   * killing the process in the background, the app crashed with "Screen fragments should never
+   * be restored" (Crashlytics, 1.4.0). Passing null starts the screen stack fresh, as the
+   * library's setup instructions require.
+   */
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
 
   /**
    * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]

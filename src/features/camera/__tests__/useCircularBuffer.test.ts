@@ -1064,15 +1064,15 @@ describe('useCircularBuffer', () => {
         await result.current.stopRecording();
       });
 
-      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', { erro: 'record_start:sem câmera em <path>' });
-      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', { erro: 'record_stop:E_SAVE_FAILED' });
+      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', expect.objectContaining({ erro: 'record_start:sem câmera em <path>', tipo: 'falha' }));
+      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', expect.objectContaining({ erro: 'record_stop:E_SAVE_FAILED', tipo: 'falha' }));
       expect(mockedTrack).toHaveBeenCalledWith('capture_discarded', { motivo: 'erro_salvar' });
     });
 
     it('logs capture_failed for an async native error event', async () => {
       await renderHook(() => useCircularBuffer());
       act(() => emit('CircularBufferError', { code: 'E_CAMERA_BUSY', message: 'Câmera em uso' }));
-      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', { erro: 'native:E_CAMERA_BUSY' });
+      expect(mockedTrack).toHaveBeenCalledWith('capture_failed', expect.objectContaining({ erro: 'native:E_CAMERA_BUSY', tipo: 'camera_ocupada' }));
     });
   });
 });

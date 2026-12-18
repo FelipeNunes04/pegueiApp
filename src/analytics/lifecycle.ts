@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking } from 'react-native';
 import { setAnalyticsRegion } from './context';
+import { applyInternalUser } from './internalUser';
 import { setUserProperties, track } from './track';
 
 /**
@@ -106,6 +107,7 @@ export function startLifecycleAnalytics(): void {
       const url = await Linking.getInitialURL().catch((): null => null);
       const link = parseLink(url);
       await firstOpen(link).catch(() => undefined);
+      await applyInternalUser().catch(() => undefined);
       handleLink(link);
     } catch {
       // ignore

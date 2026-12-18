@@ -28,6 +28,7 @@ import { setUserProperties, track } from '../../analytics';
 import { videosBucket } from '../../analytics/deviceStatus';
 import { clipAgeDays } from './utils/clipAnalytics';
 import { shareDestination } from './utils/shareDestination';
+import { shareMessage } from '../../config/remoteConfig';
 import { maybePromptReview } from '../review/reviewPrompt';
 import { useRecordingStore } from '../../shared/store/recordingStore';
 import type { RootStackParamList, SavedClip } from '../../shared/types';
@@ -157,10 +158,11 @@ export function GalleryScreen({ navigation }: Props) {
 
   const handleShareSelected = useCallback(() => {
     const count = selectedClips.length;
+    const message = shareMessage();
     const share =
       count === 1
-        ? Share.open({ url: toFilePath(selectedClips[0]), type: 'video/mp4', failOnCancel: false })
-        : Share.open({ urls: selectedClips.map(toFilePath), failOnCancel: false });
+        ? Share.open({ url: toFilePath(selectedClips[0]), type: 'video/mp4', failOnCancel: false, ...(message && { message }) })
+        : Share.open({ urls: selectedClips.map(toFilePath), failOnCancel: false, ...(message && { message }) });
     track('share_sheet_opened', { formato: 'original', marca_dagua: false, overlay: false });
     share
       .then(result =>
