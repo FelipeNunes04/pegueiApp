@@ -2,7 +2,15 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
-## [Não lançado]
+## [1.4.2] - 2026-12-17
+
+### O que testar (TestFlight / teste fechado)
+
+- Android: abra o app, deixe-o em segundo plano por um bom tempo (ou feche pelo "Forçar parada" depois de abrir outros apps pesados) e volte: não pode fechar sozinho.
+- Compartilhe um vídeo da galeria pelo WhatsApp: com `share_link_enabled` ligado no Remote Config, a mensagem vem com "Gravado com o Peguei" e o link.
+- Exporte um vídeo na vertical ou com o cartão de espécie: com `brand_watermark_enabled` ligado, aparece a marca "Gravado com Peguei" no canto.
+- Em Configurações, toque 7 vezes em "Versão": aparece o aviso "Aparelho de teste". Toque 7 vezes de novo para voltar.
+
 
 ### Novo
 
