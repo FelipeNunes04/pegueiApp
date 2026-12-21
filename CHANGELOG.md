@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
-## [Não lançado]
+## [1.4.2] - 2026-12-21
 
 ### O que testar (TestFlight / teste fechado)
 
@@ -15,6 +15,10 @@ Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](h
 - Em Configurações, "Relatar um problema": tem que abrir um email com a versão do app e o modelo do celular.
 - Android: com a galeria vazia, abra a Galeria, volte pelo botão da tela vazia, comece a gravar e saia do app. Volte: o app não pode fechar, e o vídeo tem que aparecer uma vez só.
 - iPhone: bloqueie a tela com a câmera aberta e volte. Aparece um aviso explicando que a câmera parou.
+- Android: abra o app, deixe-o em segundo plano por um bom tempo (ou feche pelo "Forçar parada" depois de abrir outros apps pesados) e volte: não pode fechar sozinho.
+- Compartilhe um vídeo da galeria pelo WhatsApp: com `share_link_enabled` ligado no Remote Config, a mensagem vem com "Gravado com o Peguei" e o link.
+- Exporte um vídeo na vertical ou com o cartão de espécie: com `brand_watermark_enabled` ligado, aparece a marca "Gravado com Peguei" no canto.
+- Em Configurações, toque 7 vezes em "Versão": aparece o aviso "Aparelho de teste". Toque 7 vezes de novo para voltar.
 
 ### Novo
 
@@ -24,6 +28,7 @@ Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](h
 - Volume do bipe (Sem som, Baixo, Normal, Alto) com botão de teste.
 - Espaço usado pelos vídeos e "Relatar um problema" nas Configurações.
 - iPhone: aviso de que a câmera para quando a tela bloqueia ou o app sai da frente.
+- Vídeo compartilhado leva o texto "Gravado com o Peguei" com link para baixar o app, e o vídeo exportado (vertical ou com cartão) leva a marca "Gravado com Peguei" quando não há patrocinador. As duas coisas ficam desligadas até ligar no Remote Config (`share_link_enabled`, `brand_watermark_enabled`).
 
 ### Corrigido
 
@@ -40,30 +45,13 @@ Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](h
 - O botão de gravar mostrava "Clipe salvo" mesmo quando salvar falhava.
 - O botão de gravar mudava de lugar ao começar a gravação.
 - Hora e bateria do celular ficavam escuras sobre fundo escuro com o sistema no tema claro.
+- Android: o app fechava ao voltar depois de o sistema encerrá-lo em segundo plano ("Screen fragments should never be restored", Crashlytics na 1.4.0).
 
 ### Mudado
 
 - Configurações reorganizadas em grupos, com textos mais curtos, botões maiores e a seta de voltar centralizada.
 - Tela da câmera mais limpa: o selo tem uma linha só, e os avisos somem sozinhos ou com um toque.
 - Android: o bipe agora é o mesmo do iPhone e segue o volume de mídia. Antes ele ficava mudo com o celular no silencioso.
-
-## [1.4.2] - 2026-12-17
-
-### O que testar (TestFlight / teste fechado)
-
-- Android: abra o app, deixe-o em segundo plano por um bom tempo (ou feche pelo "Forçar parada" depois de abrir outros apps pesados) e volte: não pode fechar sozinho.
-- Compartilhe um vídeo da galeria pelo WhatsApp: com `share_link_enabled` ligado no Remote Config, a mensagem vem com "Gravado com o Peguei" e o link.
-- Exporte um vídeo na vertical ou com o cartão de espécie: com `brand_watermark_enabled` ligado, aparece a marca "Gravado com Peguei" no canto.
-- Em Configurações, toque 7 vezes em "Versão": aparece o aviso "Aparelho de teste". Toque 7 vezes de novo para voltar.
-
-
-### Novo
-
-- Vídeo compartilhado leva o texto "Gravado com o Peguei" com link para baixar o app, e o vídeo exportado (vertical ou com cartão) leva a marca "Gravado com Peguei" quando não há patrocinador. As duas coisas ficam desligadas até ligar no Remote Config (`share_link_enabled`, `brand_watermark_enabled`).
-
-### Corrigido
-
-- Android: o app fechava ao voltar depois de o sistema encerrá-lo em segundo plano ("Screen fragments should never be restored", Crashlytics na 1.4.0).
 
 ### Interno
 

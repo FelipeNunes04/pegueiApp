@@ -69,7 +69,7 @@ O pescador não quer mais ajustes. Ele quer ter certeza de que está gravando, c
 
 Itens de loja e configuração. Os dois primeiros são urgentes.
 
-1. **Lente 0,5x na página do iPhone** (pt-BR e en-US). A versão que está na loja (1.4.2) não tem isso no iOS, e a Apple pode recusar por descrição incorreta (regra 2.3). Tirar agora, ou publicar logo a versão nova. A frase "nos celulares com câmera ultra-angular" continua certa depois.
+1. **Lente 0,5x na página do iPhone** (pt-BR e en-US). A versão que está na loja (1.4.1) não tem isso no iOS, e a Apple pode recusar por descrição incorreta (regra 2.3). Tirar agora, ou publicar logo a versão nova. A frase "nos celulares com câmera ultra-angular" continua certa depois.
 2. **Incluir o comando de voz na descrição** das duas lojas. Hoje ele só aparece nas novidades da versão.
 3. **Trocar "Grátis, sem assinatura"** antes de lançar o Peguei Pro.
 4. **Rever "Nunca mais perca a fisgada"**, que é uma promessa absoluta, e as palavras-chave "tiktok" e "reels", que podem ferir a regra 2.3.7.
