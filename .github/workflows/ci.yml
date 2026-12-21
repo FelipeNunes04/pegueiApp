@@ -173,4 +173,7 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          if grep -qE 'failure|cancelled' <<< "$RESULTS"; then exit 1; fi
+          # Só "success" e "skipped" valem: um job sem máquina vem como "abandoned".
+          for result in $RESULTS; do
+            case "$result" in success|skipped) ;; *) exit 1 ;; esac
+          done
