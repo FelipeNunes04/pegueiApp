@@ -128,14 +128,16 @@ jobs:
           key: pods-${{ runner.os }}-xcode26.5-${{ hashFiles('ios/Podfile.lock', 'yarn.lock') }}
       - run: pod install
         working-directory: ios
+      # Destino genérico: às vezes a máquina chega aqui sem a lista de simuladores
+      # carregada, e um aparelho pelo nome faz o build falhar na hora.
       - name: Compila o app e os testes
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
             -workspace ios/Peguei.xcworkspace -scheme Peguei -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+            -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
             > "$RUNNER_TEMP/build.log" 2>&1 \
             || { grep -E 'error:|FAILED' "$RUNNER_TEMP/build.log" | sort -u | head -50; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
       # PegueiTests não depende do app, então roda direto no simulador: pelo
@@ -143,7 +145,12 @@ jobs:
       - name: Roda os testes nativos
         timeout-minutes: 10
         run: |
-          udid=$(xcrun simctl create ci "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+          for _ in $(seq 1 24); do
+            if xcrun simctl list runtimes available | grep -q "$runtime"; then break; fi
+            sleep 5
+          done
+          udid=$(xcrun simctl create ci "iPhone 17 Pro" "$runtime")
           xcrun simctl bootstatus "$udid" -b
           bundle=$(find "$RUNNER_TEMP/dd/Build/Products" -name 'PegueiTests.xctest' -type d | head -1)
           test -n "$bundle"
