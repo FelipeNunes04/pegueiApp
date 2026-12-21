@@ -57,7 +57,9 @@ jobs:
       - run: yarn typecheck
       - run: yarn lint
         if: ${{ !cancelled() }}
-      - run: yarn test --ci
+      # Sem cache, o primeiro teste de cada tela paga o carregamento dela e numa
+      # máquina lenta passa dos 5 s padrão do Jest.
+      - run: yarn test --ci --testTimeout=30000
         if: ${{ !cancelled() }}
 
   preflight:
