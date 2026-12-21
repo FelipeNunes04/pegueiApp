@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,11 +10,14 @@ import { usePocketMode } from './hooks/usePocketMode';
 import { useHardwareTrigger } from './hooks/useHardwareTrigger';
 import { useVoiceCommand, useVoiceCommandAvailability } from './hooks/useVoiceCommand';
 import { useIdleTimer } from './hooks/useIdleTimer';
+import { useBufferStatus } from './hooks/useBufferStatus';
+import { useIosBackgroundNotice } from './hooks/useIosBackgroundNotice';
 import { useSettingsStore } from '../settings/store/settingsStore';
 import { useRecordingStore } from '../../shared/store/recordingStore';
 import { useCameraStore } from './store/cameraStore';
 import { BufferIndicator } from './components/BufferIndicator';
 import { RecordButton } from './components/RecordButton';
+import { TorchButton } from './components/TorchButton';
 import { GalleryButton } from './components/GalleryButton';
 import { ScrimIconButton } from '../../shared/components/ScrimIconButton';
 import { ZoomControl } from './components/ZoomControl';
@@ -26,22 +29,38 @@ import type { RootStackParamList } from '../../shared/types';
 import { styles } from './CameraScreen.styles';
 import { DEMO_MODE } from '../../demo/demoMode';
 import { track } from '../../analytics';
-import { useDemoCircularBuffer, useDemoZoom } from '../../demo/useDemoCircularBuffer';
+import { useDemoBufferStatus, useDemoCircularBuffer, useDemoZoom } from '../../demo/useDemoCircularBuffer';
 import { DemoCameraPreview } from '../../demo/DemoCameraPreview';
 
 // Picked once at module load. DEMO_MODE is a constant false outside debug
 // builds launched with -pegueiDemo, so normal builds always get the real
 // native buffer, zoom and preview (see src/demo/demoMode.ts).
 const useBuffer = DEMO_MODE ? useDemoCircularBuffer : useCircularBuffer;
+const useCameraStatus = DEMO_MODE ? useDemoBufferStatus : useBufferStatus;
 const useCameraZoom = DEMO_MODE ? useDemoZoom : useZoom;
 const Preview = DEMO_MODE ? DemoCameraPreview : CircularBufferPreview;
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
 const NOTICE_DURATION_MS = 6000;
+const VOICE_NOTICE_DURATION_MS = 8000;
 
 export function CameraScreen({ navigation }: Props) {
-  const { phase, start, stop, startRecording, stopRecording } = useBuffer();
+  // native-stack keeps this screen mounted underneath Gallery/Settings, so
+  // "mounted" != "in front". Pocket mode, hardware triggers and the
+  // inactivity auto-stop all only make sense while it's actually in front
+  // (e.g. volume keys must control playback volume again in ClipPreview).
+  const [isFocused, setIsFocused] = useState(true);
+  useEffect(() => {
+    const unsubscribeFocus = navigation.addListener('focus', () => setIsFocused(true));
+    const unsubscribeBlur = navigation.addListener('blur', () => setIsFocused(false));
+    return () => {
+      unsubscribeFocus();
+      unsubscribeBlur();
+    };
+  }, [navigation]);
+
+  const { phase, start, stop, startRecording, stopRecording } = useBuffer(isFocused);
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const hardwareTriggersEnabled = useSettingsStore(s => s.hardwareTriggersEnabled);
   const autoStopMinutes = useSettingsStore(s => s.autoStopMinutes);
@@ -54,6 +73,7 @@ export function CameraScreen({ navigation }: Props) {
   const noticeMessage = useRecordingStore(s => s.noticeMessage);
   const clearNotice = useRecordingStore(s => s.clearNotice);
   const clips = useRecordingStore(s => s.clips);
+  const savedCount = useRecordingStore(s => s.savedCount);
   const setClips = useRecordingStore(s => s.setClips);
   const { zoomFactor, pillLevels, setZoom } = useCameraZoom(phase);
   const pinchHandlers = usePinchToZoom(zoomFactor, setZoom);
@@ -106,21 +126,32 @@ export function CameraScreen({ navigation }: Props) {
     return unsubscribe;
   }, [navigation]);
 
-  // native-stack keeps this screen mounted underneath Gallery/Settings, so
-  // "mounted" != "in front". Pocket mode, hardware triggers and the
-  // inactivity auto-stop all only make sense while it's actually in front
-  // (e.g. volume keys must control playback volume again in ClipPreview).
-  const [isFocused, setIsFocused] = useState(true);
-  useEffect(() => {
-    const unsubscribeFocus = navigation.addListener('focus', () => setIsFocused(true));
-    const unsubscribeBlur = navigation.addListener('blur', () => setIsFocused(false));
-    return () => {
-      unsubscribeFocus();
-      unsubscribeBlur();
-    };
-  }, [navigation]);
-
   const pocketMode = usePocketMode(phase, isFocused);
+
+  const { bufferFull, torchAvailable, torchOn, torchBusy, setTorch } = useCameraStatus(phase, bufferSeconds, {
+    isFocused,
+    paused: pocketMode.isActive,
+  });
+  const handleTorchPress = useCallback(async () => {
+    const next = !torchOn;
+    if (await setTorch(next)) {
+      track('torch_toggled', { ligada: next, gravando: phase === 'recording' });
+    } else {
+      setNotice(next ? 'Não foi possível ligar a lanterna.' : 'Não foi possível desligar a lanterna.');
+    }
+  }, [torchOn, setTorch, setNotice, phase]);
+
+  // The torch adds heat to a phone that is already cutting its frame rate.
+  // During a recording it stays: losing the light would spoil the video.
+  useEffect(() => {
+    if (torchOn && bufferHealth === 'throttled' && phase === 'buffering') {
+      setTorch(false).then(off => {
+        if (off) setNotice('Lanterna desligada: celular quente.');
+      });
+    }
+  }, [torchOn, bufferHealth, phase, setTorch, setNotice]);
+
+  useIosBackgroundNotice(isFocused && (phase === 'buffering' || phase === 'recording'));
 
   // Held back while pocket mode's black overlay covers the banner, so the
   // message is still there to read when the user comes back to the screen.
@@ -192,17 +223,50 @@ export function CameraScreen({ navigation }: Props) {
   // with the screen locked (the mic lives in the foreground service); iOS
   // stops capture in the background, so there it simply hears nothing.
   const voiceAvailability = useVoiceCommandAvailability();
+  const [voiceStartedNotice, setVoiceStartedNotice] = useState(false);
+
+  // Auto-hide the voice-started banner once the recording stops (leaving
+  // 'recording', or if start fails into 'idle'/'error') -- never on the
+  // initial 'buffering' render right after handleVoiceTrigger starts it.
+  const prevPhaseForVoiceNoticeRef = useRef(phase);
+  useEffect(() => {
+    const prev = prevPhaseForVoiceNoticeRef.current;
+    prevPhaseForVoiceNoticeRef.current = phase;
+    if ((prev === 'recording' && phase !== 'recording') || (phase !== 'buffering' && phase !== 'recording')) {
+      setVoiceStartedNotice(false);
+    }
+  }, [phase]);
+
+  // Held back while pocket mode covers the screen, same as noticeMessage.
+  useEffect(() => {
+    if (!voiceStartedNotice || pocketMode.isActive) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setVoiceStartedNotice(false), VOICE_NOTICE_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [voiceStartedNotice, pocketMode.isActive]);
+
   const handleVoiceTrigger = useCallback(() => {
     if (phase !== 'buffering' && phase !== 'recording') {
       return;
     }
-    track('voice_command_detected', { acao: phase === 'recording' ? 'parar' : 'iniciar' });
+    const starting = phase === 'buffering';
+    track('voice_command_detected', { acao: starting ? 'iniciar' : 'parar' });
     handleHardwareTrigger();
+    if (starting) {
+      setVoiceStartedNotice(true);
+    }
   }, [phase, handleHardwareTrigger]);
+
+  const handleDiscardVoiceRecording = useCallback(async () => {
+    setVoiceStartedNotice(false);
+    track('voice_recording_discarded');
+    await stopRecording({ discard: true });
+  }, [stopRecording]);
   const handleVoiceError = useCallback(() => {
-    setNotice('O comando de voz não está disponível agora. Use o botão ou o volume para gravar.');
+    setNotice('Voz indisponível. Use o botão para gravar.');
   }, [setNotice]);
-  useVoiceCommand(
+  const voiceStatus = useVoiceCommand(
     voiceCommandEnabled && voiceAvailability?.available === true && isFocused && !showAutoStopped,
     voiceSensitivity,
     handleVoiceTrigger,
@@ -218,6 +282,9 @@ export function CameraScreen({ navigation }: Props) {
     markAutoStopActivity();
   }, [markPocketActivity, markAutoStopActivity]);
 
+  // Leaving this screen detaches the preview, which ends the recording: no
+  // Settings or Gallery until it's over and saved. Their space stays, so nothing moves.
+  const canLeave = phase !== 'recording' && phase !== 'saving';
   const canEnterPocketMode = phase === 'buffering' || phase === 'recording';
   // Hides the regular controls from TalkBack while an overlay covers them
   // (iOS gets the same via the overlay's accessibilityViewIsModal).
@@ -241,53 +308,80 @@ export function CameraScreen({ navigation }: Props) {
 
       <SafeAreaView
         edges={['top']}
-        style={styles.topBar}
+        style={styles.topArea}
         pointerEvents="box-none"
         {...controlsA11y}
       >
-        <BufferIndicator
-          phase={phase}
-          bufferSeconds={bufferSeconds}
-          health={bufferHealth}
-          paused={pocketMode.isActive}
-        />
-        <View style={styles.topBarActions} pointerEvents="box-none">
-          {canEnterPocketMode && (
-            <ScrimIconButton
-              onPress={pocketMode.enter}
-              accessibilityLabel="Ativar modo bolso (tela preta, continua gravando)"
-              testID="enter-pocket-mode"
-            >
-              <PocketModeIcon />
-            </ScrimIconButton>
-          )}
-          <ScrimIconButton
-            onPress={() => navigation.navigate('Settings')}
-            accessibilityLabel="Abrir configurações"
-            testID="open-settings"
+        <View style={styles.topBar} pointerEvents="box-none">
+          <BufferIndicator
+            phase={phase}
+            bufferSeconds={bufferSeconds}
+            bufferFull={bufferFull}
+            health={bufferHealth}
+            voice={voiceStatus}
+            paused={pocketMode.isActive}
+          />
+          <View style={styles.topBarActions} pointerEvents="box-none">
+            {canEnterPocketMode && (
+              <ScrimIconButton
+                onPress={pocketMode.enter}
+                accessibilityLabel="Ativar modo bolso (tela preta, continua gravando)"
+                testID="enter-pocket-mode"
+              >
+                <PocketModeIcon />
+              </ScrimIconButton>
+            )}
+            {canLeave ? (
+              <ScrimIconButton
+                onPress={() => navigation.navigate('Settings')}
+                accessibilityLabel="Abrir configurações"
+                testID="open-settings"
+              >
+                <SettingsGearIcon />
+              </ScrimIconButton>
+            ) : (
+              <View style={styles.settingsSpace} />
+            )}
+          </View>
+        </View>
+
+        {/* In the flow, so they sit below the badge however tall it is. */}
+        {errorMessage && (
+          <View style={styles.errorBanner} testID="error-banner">
+            <Text style={styles.errorText}>{errorMessage}</Text>
+            <Pressable onPress={clearError}>
+              <Text style={styles.errorDismiss}>Fechar</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {noticeMessage && !errorMessage && !voiceStartedNotice && (
+          <Pressable
+            onPress={clearNotice}
+            style={styles.noticeBanner}
+            testID="notice-banner"
+            accessibilityLiveRegion="polite"
+            accessibilityHint="Toque para fechar"
           >
-            <SettingsGearIcon />
-          </ScrimIconButton>
-        </View>
+            <Text style={styles.errorText}>{noticeMessage}</Text>
+          </Pressable>
+        )}
+
+        {voiceStartedNotice && !errorMessage && (
+          <View style={styles.noticeBanner} testID="voice-recording-banner" accessibilityLiveRegion="polite">
+            <Text style={styles.errorText}>Gravando por voz</Text>
+            <Pressable
+              onPress={handleDiscardVoiceRecording}
+              testID="voice-recording-discard"
+              accessibilityRole="button"
+              accessibilityLabel="Parar e descartar gravação"
+              hitSlop={8}
+            >
+              <Text style={styles.voiceDiscard}>Descartar</Text>
+            </Pressable>
+          </View>
+        )}
       </SafeAreaView>
-
-      {errorMessage && (
-        <View style={styles.errorBanner} testID="error-banner">
-          <Text style={styles.errorText}>{errorMessage}</Text>
-          <Pressable onPress={clearError}>
-            <Text style={styles.errorDismiss}>Fechar</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {noticeMessage && !errorMessage && (
-        <View style={styles.noticeBanner} testID="notice-banner" accessibilityLiveRegion="polite">
-          <Text style={styles.errorText}>{noticeMessage}</Text>
-          <Pressable onPress={clearNotice}>
-            <Text style={styles.errorDismiss}>Fechar</Text>
-          </Pressable>
-        </View>
-      )}
 
       <SafeAreaView
         edges={['bottom']}
@@ -301,16 +395,21 @@ export function CameraScreen({ navigation }: Props) {
           onSelect={setZoom}
         />
         <View style={styles.bottomBar}>
-          <GalleryButton
-            lastClip={clips[0] ?? null}
-            onPress={() => navigation.navigate('Gallery')}
-          />
+          {canLeave ? (
+            <GalleryButton
+              lastClip={clips[0] ?? null}
+              onPress={() => navigation.navigate('Gallery')}
+            />
+          ) : (
+            <View style={styles.gallerySpace} />
+          )}
           <RecordButton
             phase={phase}
             onPress={toggleRecording}
             paused={pocketMode.isActive}
+            savedCount={savedCount}
           />
-          <View style={styles.bottomSpacer} />
+          <TorchButton available={torchAvailable} on={torchOn} busy={torchBusy} onPress={handleTorchPress} />
         </View>
       </SafeAreaView>
 
@@ -322,6 +421,8 @@ export function CameraScreen({ navigation }: Props) {
         <PocketModeOverlay
           phase={phase}
           health={bufferHealth}
+          voice={voiceStatus}
+          torchOn={torchOn}
           onExit={pocketMode.exit}
         />
       )}

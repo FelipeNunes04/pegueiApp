@@ -22,6 +22,13 @@ final class FrameRingBuffer {
         return frames.count
     }
 
+    /// How much footage is held right now: newest minus oldest frame.
+    var durationUs: Int64 {
+        lock.lock(); defer { lock.unlock() }
+        guard let oldest = frames.first, let newest = frames.last else { return 0 }
+        return newest.presentationTimeUs - oldest.presentationTimeUs
+    }
+
     func updateWindow(_ newWindowUs: Int64) {
         lock.lock(); defer { lock.unlock() }
         windowUs = newWindowUs

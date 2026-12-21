@@ -70,7 +70,13 @@ class CircularBufferModule: RCTEventEmitter {
             return
         }
 
-        let bufferConfig = BufferConfig(bufferSeconds: bufferSeconds, width: width, height: height, fps: fps)
+        let bufferConfig = BufferConfig(
+            bufferSeconds: bufferSeconds,
+            width: width,
+            height: height,
+            fps: fps,
+            ultraWide: config["ultraWide"] as? Bool ?? false
+        )
         CameraEncoderController.shared.configureAndArm(config: bufferConfig, delegate: self)
         // Continuous recording is pointless if the OS locks the screen (and,
         // on iOS, backgrounds the app -- suspending the capture session
@@ -152,15 +158,18 @@ class CircularBufferModule: RCTEventEmitter {
     func setVoiceCommandEnabled(enabled: Bool, sensitivity: String?, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
         wakeWordLock.lock()
         stopWakeWordLocked()
-        if enabled, let detector = WakeWordDetector.create(threshold: wakeWordThreshold(sensitivity)) {
-            detector.onDetected = { [weak self] keyword in
+        let detector = !enabled ? nil : WakeWordDetector.create(
+            gateConfig: wakeWordGate(sensitivity),
+            onDetected: { [weak self] keyword in
                 self?.sendEvent(withName: "CircularBufferVoiceTrigger", body: ["keyword": keyword])
-            }
-            detector.onError = { [weak self] reason, message in
+            },
+            onError: { [weak self] reason, message in
                 var body: [String: Any] = ["reason": reason]
                 if let message { body["message"] = message }
                 self?.sendEvent(withName: "CircularBufferVoiceError", body: body)
             }
+        )
+        if let detector {
             wakeWordDetector = detector
             CameraEncoderController.shared.pcmTap = { [weak detector] data, format in
                 detector?.offer(data: data, format: format)
@@ -241,12 +250,27 @@ class CircularBufferModule: RCTEventEmitter {
     private let soundPlayersLock = NSLock()
     private var startSoundPlayer: AVAudioPlayer?
     private var stopSoundPlayer: AVAudioPlayer?
+    private var beepVolume = BeepVolume.normal
+
+    // "low" | "normal" | "high" ("off" never reaches native: JS just doesn't
+    // play). Louder than normal needs a different waveform, not just more
+    // gain -- see BeepVolume.
+    @objc(setBeepVolume:)
+    func setBeepVolume(level: String) {
+        let volume = BeepVolume(rawValue: level) ?? .normal
+        soundPlayersLock.lock()
+        defer { soundPlayersLock.unlock() }
+        guard volume != beepVolume else { return }
+        beepVolume = volume
+        startSoundPlayer = nil
+        stopSoundPlayer = nil
+    }
 
     @objc
     func playRecordingStartSound() {
         soundPlayersLock.lock()
         if startSoundPlayer == nil {
-            startSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.12)])
+            startSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.12)], volume: beepVolume)
         }
         let player = startSoundPlayer
         soundPlayersLock.unlock()
@@ -258,7 +282,7 @@ class CircularBufferModule: RCTEventEmitter {
     func playRecordingStopSound() {
         soundPlayersLock.lock()
         if stopSoundPlayer == nil {
-            stopSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.09), (660, 0.09)])
+            stopSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.09), (660, 0.09)], volume: beepVolume)
         }
         let player = stopSoundPlayer
         soundPlayersLock.unlock()
@@ -273,8 +297,8 @@ class CircularBufferModule: RCTEventEmitter {
         soundPlayersLock.unlock()
     }
 
-    private static func makeBeepPlayer(notes: [(frequency: Double, duration: Double)]) -> AVAudioPlayer? {
-        let player = try? AVAudioPlayer(data: makeBeepWavData(notes: notes), fileTypeHint: AVFileType.wav.rawValue)
+    private static func makeBeepPlayer(notes: [(frequency: Double, duration: Double)], volume: BeepVolume) -> AVAudioPlayer? {
+        let player = try? AVAudioPlayer(data: makeBeepWavData(notes: notes, volume: volume), fileTypeHint: AVFileType.wav.rawValue)
         player?.prepareToPlay()
         return player
     }
@@ -282,7 +306,7 @@ class CircularBufferModule: RCTEventEmitter {
     // Renders `notes` (each a frequency/duration pair, played back to back)
     // as a mono 16-bit PCM WAV in memory. A short linear fade in/out on each
     // note avoids the audible click a hard-edged sine transition would cause.
-    private static func makeBeepWavData(notes: [(frequency: Double, duration: Double)], sampleRate: Double = 44100) -> Data {
+    private static func makeBeepWavData(notes: [(frequency: Double, duration: Double)], volume: BeepVolume, sampleRate: Double = 44100) -> Data {
         let fadeSeconds = 0.01
         var samples: [Int16] = []
         for note in notes {
@@ -296,7 +320,7 @@ class CircularBufferModule: RCTEventEmitter {
                 } else if n > sampleCount - fadeSamples {
                     amplitude = Double(sampleCount - n) / Double(fadeSamples)
                 }
-                let value = sin(2.0 * Double.pi * note.frequency * t) * amplitude * 0.6
+                let value = volume.shape(sin(2.0 * Double.pi * note.frequency * t)) * amplitude
                 samples.append(Int16(value * Double(Int16.max)))
             }
         }
@@ -325,6 +349,31 @@ class CircularBufferModule: RCTEventEmitter {
             appendU16(UInt16(bitPattern: sample))
         }
         return data
+    }
+
+    // `{ bufferedSeconds, torchAvailable, torchOn }`, polled by
+    // useBufferStatus.ts while the camera is in front.
+    @objc(getBufferStatus:rejecter:)
+    func getBufferStatus(resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        let status = CameraEncoderController.shared.bufferStatus()
+        resolve([
+            "bufferedSeconds": status.bufferedSeconds,
+            "torchAvailable": status.torchAvailable,
+            "torchOn": status.torchOn,
+        ])
+    }
+
+    @objc(setTorch:resolver:rejecter:)
+    func setTorch(enabled: Bool, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        CameraEncoderController.shared.setTorch(
+            enabled: enabled,
+            onSet: { applied in
+                DispatchQueue.main.async { resolve(applied) }
+            },
+            onFailed: { code, message in
+                DispatchQueue.main.async { reject(code, message, nil) }
+            }
+        )
     }
 
     @objc(isBuffering:rejecter:)
@@ -462,5 +511,21 @@ final class PocketModeBrightness {
             guard let self, self.isEnabled else { return }
             self.dim()
         })
+    }
+}
+
+/// The three audible beep levels. "high" saturates the sine (tanh), which
+/// adds harmonics a phone speaker reproduces well: it sounds clearly louder
+/// than a plain sine at full scale, which is only ~4 dB above "normal".
+/// Kept in step with BeepLevel in RecordingBeep.kt.
+enum BeepVolume: String {
+    case low, normal, high
+
+    func shape(_ sample: Double) -> Double {
+        switch self {
+        case .low: return sample * 0.2
+        case .normal: return sample * 0.6
+        case .high: return tanh(3 * sample) / tanh(3) * 0.95
+        }
     }
 }

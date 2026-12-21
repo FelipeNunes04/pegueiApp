@@ -1,6 +1,8 @@
 import React from 'react';
-import { Platform } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Linking, Platform } from 'react-native';
+import RNFS from 'react-native-fs';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import { SettingsScreen } from '../SettingsScreen';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../store/settingsStore';
 import { useCameraStore } from '../../camera/store/cameraStore';
@@ -30,6 +32,9 @@ jest.mock('../../camera/native/CircularBufferModule', () => ({
     getVoiceCommandStatus: jest.fn().mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] }),
     setVoiceCommandEnabled: jest.fn().mockResolvedValue(true),
     openBatteryOptimizationSettings: jest.fn().mockResolvedValue(undefined),
+    setBeepVolume: jest.fn(),
+    playRecordingStartSound: jest.fn(),
+    playRecordingStopSound: jest.fn(),
   },
 }));
 
@@ -38,7 +43,12 @@ const mockedModule = CircularBufferModule as jest.Mocked<typeof CircularBufferMo
 const navigateMock = jest.fn();
 const goBackMock = jest.fn();
 const setOptionsMock = jest.fn();
-const fakeNavigation = { navigate: navigateMock, goBack: goBackMock, setOptions: setOptionsMock } as never;
+const focusListeners: (() => void)[] = [];
+const addListenerMock = jest.fn((_event: string, listener: () => void) => {
+  focusListeners.push(listener);
+  return () => undefined;
+});
+const fakeNavigation = { addListener: addListenerMock, navigate: navigateMock, goBack: goBackMock, setOptions: setOptionsMock } as never;
 
 describe('SettingsScreen', () => {
   const originalPlatformOS = Platform.OS;
@@ -148,6 +158,60 @@ describe('SettingsScreen', () => {
     });
   });
 
+  it('changes the beep volume and plays start, then stop, at that level', async () => {
+    const { getByTestId, getByText } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    await fireEvent.press(getByTestId('beep-volume-high'));
+    expect(useSettingsStore.getState().beepVolume).toBe('high');
+
+    await fireEvent.press(getByTestId('beep-test'));
+    expect(getByText('Testando...')).toBeTruthy();
+    expect(mockedModule.setBeepVolume).toHaveBeenCalledWith('high');
+    expect(mockedModule.playRecordingStartSound).toHaveBeenCalledTimes(1);
+    expect(mockedModule.playRecordingStopSound).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(mockedModule.playRecordingStopSound).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(getByText('Testar')).toBeTruthy();
+    expect(getByTestId('beep-test').props.accessibilityLabel).toBe('Testar o bipe de início e fim');
+    expect(getByTestId('beep-volume-high').props.accessibilityRole).toBe('radio');
+    expect(getByTestId('beep-volume-high').props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it('shows how much space the videos take and opens the gallery', async () => {
+    const clip = (name: string, size: number) => ({ name, size, isFile: () => true });
+    (RNFS.readDir as jest.Mock).mockResolvedValueOnce([clip('a.mp4', 900e6), clip('b.mov', 500e6), clip('c.txt', 9e9)]);
+    const { findByText, getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+    expect(await findByText('2 vídeos, 1,4 GB')).toBeTruthy();
+    await fireEvent.press(getByTestId('settings-storage'));
+    expect(navigateMock).toHaveBeenCalledWith('Gallery');
+  });
+
+  it('opens an email draft with the app and phone versions', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const { getByTestId, queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    await act(async () => {
+      fireEvent.press(getByTestId('settings-report-problem'));
+    });
+
+    const url = decodeURIComponent(open.mock.calls[0][0]);
+    expect(url).toContain('mailto:felipennunes04@icloud.com?subject=Problema no Peguei');
+    expect(url).toContain('Peguei unknown');
+    expect(queryByTestId('settings-support-fallback')).toBeNull();
+    open.mockRestore();
+  });
+
+  it('offers the address to copy when there is no email app', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
+    const { findByTestId, getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    await act(async () => {
+      fireEvent.press(getByTestId('settings-report-problem'));
+    });
+    await fireEvent.press(await findByTestId('settings-copy-support'));
+
+    expect(Clipboard.setString).toHaveBeenCalledWith('felipennunes04@icloud.com');
+    open.mockRestore();
+  });
+
   it('navigates to Tips when the "Dicas de uso" row is pressed', async () => {
     const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
 
@@ -164,9 +228,43 @@ describe('SettingsScreen', () => {
     expect(useSettingsStore.getState().bufferSeconds).toBe(45);
   });
 
-  it('changes the video quality when a quality pill is pressed', async () => {
+  it('updates the displayed buffer duration while sliding without saving until release', async () => {
+    const { getAllByText, getByTestId, getByText, queryByText } = await render(
+      <SettingsScreen navigation={fakeNavigation} route={{} as never} />,
+    );
+
+    expect(getAllByText(`${DEFAULT_SETTINGS.bufferSeconds}s`)).toHaveLength(2);
+
+    // Slider bridges JS onValueChange/onSlidingComplete to RNCSliderValueChange/RNCSliderSlidingComplete on the host view.
+    await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderSlidingStart', {
+      nativeEvent: { value: 30 },
+    });
+    await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderValueChange', {
+      nativeEvent: { value: 42 },
+    });
+    expect(getByText('42s')).toBeTruthy();
+    expect(useSettingsStore.getState().bufferSeconds).toBe(DEFAULT_SETTINGS.bufferSeconds);
+
+    await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderSlidingComplete', {
+      nativeEvent: { value: 45 },
+    });
+    expect(getByText('45s')).toBeTruthy();
+    expect(queryByText('42s')).toBeNull();
+    expect(useSettingsStore.getState().bufferSeconds).toBe(45);
+  });
+
+  it('saves a change made without dragging, as VoiceOver and TalkBack do', async () => {
     const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
 
+    await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderValueChange', { nativeEvent: { value: 42 } });
+
+    expect(useSettingsStore.getState().bufferSeconds).toBe(42);
+  });
+
+  it('changes the video quality when a quality segment is pressed and displays 4K uppercase', async () => {
+    const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+    expect(getByTestId('quality-4k')).toHaveTextContent('4K');
     await fireEvent.press(getByTestId('quality-4k'));
 
     expect(useSettingsStore.getState().videoQuality).toBe('4k');
@@ -234,15 +332,17 @@ describe('SettingsScreen', () => {
 
   // Native-stack has no testID hook for its own default back button, so
   // SettingsScreen renders a custom one via headerLeft purely for e2e
-  // (Detox) navigation -- this confirms it's actually wired to go back.
-  it('sets a headerLeft back button that calls navigation.goBack() when pressed', async () => {
+  // (Detox) navigation -- this confirms it's labelled "Voltar" and wired to go back.
+  it('sets a headerLeft back button labelled "Voltar" that calls navigation.goBack() when pressed', async () => {
     await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
 
     const headerLeftCall = setOptionsMock.mock.calls.find(([options]) => options.headerLeft);
     expect(headerLeftCall).toBeTruthy();
 
-    const { getByTestId } = await render(headerLeftCall![0].headerLeft());
-    await fireEvent.press(getByTestId('settings-back'));
+    const { getByLabelText, getByTestId } = await render(headerLeftCall![0].headerLeft());
+    const backButton = getByTestId('settings-back');
+    expect(getByLabelText('Voltar')).toBe(backButton);
+    await fireEvent.press(backButton);
 
     expect(goBackMock).toHaveBeenCalled();
   });
@@ -312,6 +412,12 @@ describe('SettingsScreen', () => {
 
     await fireEvent(getByTestId('voice-command-switch'), 'valueChange', true);
     expect(useSettingsStore.getState().voiceCommandEnabled).toBe(true);
+    expect(getByTestId('voice-sensitivity-hint')).toHaveTextContent(
+      'Baixa para vento ou motor. Alta ouve mais longe, mas pode gravar por engano.',
+    );
+    expect(getByTestId('voice-sensitivity-low')).toHaveTextContent('Baixa');
+    expect(getByTestId('voice-sensitivity-medium')).toHaveTextContent('Média');
+    expect(getByTestId('voice-sensitivity-high')).toHaveTextContent('Alta');
     expect(getByTestId('voice-sensitivity-medium').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(getByTestId('voice-sensitivity-low'));
     expect(useSettingsStore.getState().voiceSensitivity).toBe('low');
@@ -321,7 +427,7 @@ describe('SettingsScreen', () => {
     Platform.OS = 'ios';
     mockedModule.getVoiceCommandStatus.mockResolvedValueOnce({ available: true, reason: 'ok', keywords: ['Peguei', 'Fisgou'] });
     const { findByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
-    expect(await findByTestId('voice-command-hint')).toHaveTextContent(/Diga "Peguei!" ou "Fisgou!".*aberto na tela/);
+    expect(await findByTestId('voice-command-hint')).toHaveTextContent(/Diga "Peguei!" ou "Fisgou!".*app aberto/);
   });
 
   it('defaults auto-stop to "Nunca" and changes it when a pill is pressed', async () => {

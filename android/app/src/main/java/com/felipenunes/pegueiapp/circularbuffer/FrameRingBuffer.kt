@@ -23,6 +23,10 @@ class FrameRingBuffer(windowUs: Long) {
     val size: Int
         get() = frames.size
 
+    /** How much footage is held right now: newest minus oldest frame. */
+    val durationUs: Long
+        @Synchronized get() = if (frames.isEmpty()) 0 else frames.last.presentationTimeUs - frames.first.presentationTimeUs
+
     fun updateWindow(newWindowUs: Long) {
         windowUs = newWindowUs
         evictOldFrames()

@@ -1,17 +1,20 @@
 import React from 'react';
-import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { CameraScreen } from '../CameraScreen';
 import { useRecordingStore } from '../../../shared/store/recordingStore';
 import { useSettingsStore, DEFAULT_SETTINGS } from '../../settings/store/settingsStore';
 import * as useCircularBufferModule from '../hooks/useCircularBuffer';
 import * as useZoomModule from '../hooks/useZoom';
 import { CircularBufferModule, circularBufferEvents } from '../native/CircularBufferModule';
+import { track } from '../../../analytics';
 
 jest.mock('../native/CircularBufferModule', () => {
   const listeners: Record<string, ((event: unknown) => void)[]> = {};
   return {
     CircularBufferPreview: 'CircularBufferPreviewView',
     CircularBufferModule: {
+      getBufferStatus: jest.fn().mockResolvedValue(null),
+      setTorch: jest.fn().mockImplementation(async (on: boolean) => on),
       setPocketMode: jest.fn().mockResolvedValue(undefined),
       setHardwareTriggerEnabled: jest.fn().mockResolvedValue(undefined),
       getScreenOffTimeout: jest.fn().mockResolvedValue(null),
@@ -63,7 +66,7 @@ function baseCircularBuffer(overrides: Partial<ReturnType<typeof useCircularBuff
 describe('CameraScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useRecordingStore.setState({ phase: 'idle', errorMessage: null, clips: [], bufferHealth: 'healthy' });
+    useRecordingStore.setState({ phase: 'idle', errorMessage: null, noticeMessage: null, clips: [], bufferHealth: 'healthy' });
     useSettingsStore.setState(DEFAULT_SETTINGS);
     mockedUseZoom.mockReturnValue({ zoomFactor: 1, minZoom: 1, maxZoom: 1, hasUltraWide: false, pillLevels: [], setZoom: jest.fn() });
   });
@@ -118,7 +121,7 @@ describe('CameraScreen', () => {
       const { getByTestId, queryByTestId } = await render(<CameraScreen navigation={fakeNavigation} route={{} as never} />);
 
       await act(async () => {
-        fireEvent.press(within(getByTestId('notice-banner')).getByText('Fechar'));
+        fireEvent.press(getByTestId('notice-banner'));
       });
 
       expect(queryByTestId('notice-banner')).toBeNull();
@@ -226,6 +229,82 @@ describe('CameraScreen', () => {
     expect(navigateMock).toHaveBeenCalledWith('Gallery');
     expect(navigateMock).toHaveBeenCalledWith('Settings');
   });
+
+  it.each(['recording', 'saving'] as const)('hides Gallery and Settings while %s, since leaving would cut the video', async phase => {
+    mockedUseCircularBuffer.mockReturnValue(baseCircularBuffer({ phase }));
+
+    const { queryByTestId } = await render(<CameraScreen navigation={fakeNavigation} route={{} as never} />);
+
+    expect(queryByTestId('open-gallery')).toBeNull();
+    expect(queryByTestId('open-settings')).toBeNull();
+  });
+
+  describe('torch and buffer status', () => {
+    const native = CircularBufferModule as jest.Mocked<typeof CircularBufferModule>;
+    const status = (over = {}) => ({ bufferedSeconds: 29.9, torchAvailable: true, torchOn: false, ...over });
+
+    beforeEach(() => {
+      native.getBufferStatus.mockResolvedValue(status());
+      native.setTorch.mockImplementation(async on => on);
+    });
+
+    afterEach(() => {
+      native.getBufferStatus.mockResolvedValue(null);
+    });
+
+    const renderCamera = async (phase: 'buffering' | 'recording' = 'buffering') => {
+      mockedUseCircularBuffer.mockReturnValue(baseCircularBuffer({ phase }));
+      return render(<CameraScreen navigation={fakeNavigation} route={{} as never} />);
+    };
+
+    it('says ready once native holds the whole window', async () => {
+      const { findByText } = await renderCamera();
+      expect(await findByText('Pronto')).toBeTruthy();
+    });
+
+    it('lights the torch without touching the buffer, also during a recording', async () => {
+      const { findByTestId, getByTestId } = await renderCamera('recording');
+      await act(async () => {
+        fireEvent.press(await findByTestId('torch-button'));
+      });
+
+      expect(native.setTorch).toHaveBeenCalledWith(true);
+      expect(getByTestId('torch-button').props.accessibilityState.checked).toBe(true);
+      expect(track).toHaveBeenCalledWith('torch_toggled', { ligada: true, gravando: true });
+    });
+
+    it('says so when the phone refuses, and stays off', async () => {
+      native.setTorch.mockRejectedValueOnce(new Error('hot'));
+      const { findByTestId, getByTestId, getByText } = await renderCamera();
+      await act(async () => {
+        fireEvent.press(await findByTestId('torch-button'));
+      });
+
+      expect(getByText('Não foi possível ligar a lanterna.')).toBeTruthy();
+      expect(getByTestId('torch-button').props.accessibilityState.checked).toBe(false);
+    });
+
+    it('hides the button on a phone with no flash', async () => {
+      native.getBufferStatus.mockResolvedValue(status({ torchAvailable: false }));
+      const { findByText, queryByTestId } = await renderCamera();
+      await findByText('Pronto');
+      expect(queryByTestId('torch-button')).toBeNull();
+    });
+
+    it('turns the torch off when the phone overheats, but not in the middle of a recording', async () => {
+      native.getBufferStatus.mockResolvedValue(status({ torchOn: true }));
+      useRecordingStore.setState({ bufferHealth: 'throttled' });
+
+      const recording = await renderCamera('recording');
+      await recording.findByTestId('torch-button');
+      expect(native.setTorch).not.toHaveBeenCalled();
+      await recording.unmount();
+
+      const { findByText } = await renderCamera('buffering');
+      expect(await findByText('Lanterna desligada: celular quente.')).toBeTruthy();
+      expect(native.setTorch).toHaveBeenCalledWith(false);
+    });
+  });
 });
 
 const mockedNative = CircularBufferModule as jest.Mocked<typeof CircularBufferModule>;
@@ -263,7 +342,7 @@ describe('CameraScreen reliability/battery features', () => {
     // The JS pulse loops would otherwise schedule a frame every 16 ms of the
     // hours of fake time these tests advance through.
     jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
-    useRecordingStore.setState({ phase: 'idle', errorMessage: null, clips: [], bufferHealth: 'healthy' });
+    useRecordingStore.setState({ phase: 'idle', errorMessage: null, noticeMessage: null, clips: [], bufferHealth: 'healthy' });
     useSettingsStore.setState(DEFAULT_SETTINGS);
     mockedUseZoom.mockReturnValue({ zoomFactor: 1, minZoom: 1, maxZoom: 1, hasUltraWide: false, pillLevels: [], setZoom: jest.fn() });
   });
@@ -418,7 +497,7 @@ describe('CameraScreen reliability/battery features', () => {
     useRecordingStore.setState({ bufferHealth: 'recovering' });
     const { getByTestId } = await renderScreen({ phase: 'buffering' });
 
-    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('30s · Recuperando…');
+    expect(getByTestId('buffer-indicator-title').props.children).toBe('Recuperando…');
   });
 
   describe('auto-stop after inactivity', () => {
@@ -565,7 +644,77 @@ describe('CameraScreen reliability/battery features', () => {
           { reason: 'activation_failed' },
         );
       });
-      expect(await findByText(/comando de voz não está disponível/)).toBeTruthy();
+      expect(await findByText(/Voz indisponível/)).toBeTruthy();
+    });
+
+    it('shows a voice-started notice when voice starts a recording and auto-hides after 8 s', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      const { getByTestId, queryByTestId, rerenderWith } = await renderScreen({ phase: 'buffering' });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenCalled());
+
+      await act(async () => {
+        emitVoice();
+      });
+      await rerenderWith({ phase: 'recording' });
+
+      expect(getByTestId('voice-recording-banner')).toHaveTextContent(/Gravando por voz/);
+      expect(getByTestId('voice-recording-discard')).toHaveTextContent('Descartar');
+
+      await act(async () => {
+        jest.advanceTimersByTime(7999);
+      });
+      expect(queryByTestId('voice-recording-banner')).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(queryByTestId('voice-recording-banner')).toBeNull();
+    });
+
+    it('hides the voice-started notice when recording stops and does not show it when voice stops a recording', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      const { queryByTestId, rerenderWith } = await renderScreen({ phase: 'buffering' });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenCalled());
+
+      await act(async () => {
+        emitVoice();
+      });
+      await rerenderWith({ phase: 'recording' });
+      expect(queryByTestId('voice-recording-banner')).toBeTruthy();
+
+      await rerenderWith({ phase: 'saving' });
+      expect(queryByTestId('voice-recording-banner')).toBeNull();
+
+      // Stopping an ongoing recording by voice must not show the notice.
+      await rerenderWith({ phase: 'recording' });
+      await act(async () => {
+        emitVoice();
+      });
+      expect(queryByTestId('voice-recording-banner')).toBeNull();
+    });
+
+    it('stops and discards the clip when "Descartar" is pressed', async () => {
+      useSettingsStore.setState({ voiceCommandEnabled: true });
+      const stopRecording = jest.fn().mockResolvedValue(null);
+      const { getByTestId, queryByTestId, rerenderWith } = await renderScreen({
+        phase: 'buffering',
+        stopRecording,
+      });
+      await waitFor(() => expect(mockedNative.setVoiceCommandEnabled).toHaveBeenCalled());
+
+      await act(async () => {
+        emitVoice();
+      });
+      await rerenderWith({ phase: 'recording' });
+
+      await act(async () => {
+        fireEvent.press(getByTestId('voice-recording-discard'));
+      });
+
+      expect(stopRecording).toHaveBeenCalledTimes(1);
+      expect(stopRecording).toHaveBeenCalledWith({ discard: true });
+      expect(track).toHaveBeenCalledWith('voice_recording_discarded');
+      expect(queryByTestId('voice-recording-banner')).toBeNull();
     });
   });
 });

@@ -7,6 +7,8 @@ interface RecordingState {
   /** Transient, non-error message for the camera screen (e.g. why a recording ended on its own). */
   noticeMessage: string | null;
   clips: SavedClip[];
+  /** Clips saved this session: grows only on a real save, so the "saved" check can't show after a failed one. */
+  savedCount: number;
   /**
    * Lives next to phase (rather than in cameraStore) because it describes
    * the same native buffer lifecycle phase does -- useCircularBuffer owns
@@ -30,6 +32,7 @@ export const useRecordingStore = create<RecordingState>(set => ({
   errorMessage: null,
   noticeMessage: null,
   clips: [],
+  savedCount: 0,
   bufferHealth: 'healthy',
   setBufferHealth: health => set({ bufferHealth: health }),
   setPhase: phase => set({ phase }),
@@ -37,7 +40,7 @@ export const useRecordingStore = create<RecordingState>(set => ({
   clearError: () => set({ errorMessage: null }),
   setNotice: message => set({ noticeMessage: message }),
   clearNotice: () => set({ noticeMessage: null }),
-  addClip: clip => set(state => ({ clips: [clip, ...state.clips] })),
+  addClip: clip => set(state => ({ clips: [clip, ...state.clips], savedCount: state.savedCount + 1 })),
   setClips: clips => set({ clips }),
   removeClip: id => set(state => ({ clips: state.clips.filter(c => c.id !== id) })),
 }));

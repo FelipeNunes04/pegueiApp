@@ -13,9 +13,10 @@ const mockedShare = Share as jest.Mocked<typeof Share>;
 const mockedTrack = track as jest.Mock;
 
 const navigateMock = jest.fn();
+const popToMock = jest.fn();
 const goBackMock = jest.fn();
 const setOptionsMock = jest.fn();
-const fakeNavigation = { navigate: navigateMock, goBack: goBackMock, setOptions: setOptionsMock } as never;
+const fakeNavigation = { navigate: navigateMock, popTo: popToMock, goBack: goBackMock, setOptions: setOptionsMock } as never;
 
 function clipEntry(name: string, mtime: Date) {
   return {
@@ -324,7 +325,8 @@ describe('GalleryScreen', () => {
 
     await fireEvent.press(getByTestId('gallery-empty-cta'));
 
-    expect(navigateMock).toHaveBeenCalledWith('Camera');
+    expect(popToMock).toHaveBeenCalledWith('Camera');
+    expect(navigateMock).not.toHaveBeenCalledWith('Camera');
   });
 
   it('pull-to-refresh re-reads the clips directory and picks up new clips', async () => {

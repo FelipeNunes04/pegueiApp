@@ -88,11 +88,25 @@ export interface AnalyticsEventMap {
   buffer_started: { buffer_s: number; lente: Lente };
   buffer_stopped: { duracao_min: number };
   capture_triggered: { buffer_s: number };
-  capture_failed: { erro: string };
+  /** tipo: falha | camera_ocupada | permissao | uso | armazenamento (see captureFailureKind). */
+  capture_failed: {
+    erro: string;
+    tipo: string;
+    resolucao: string;
+    fps: number;
+    lente: Lente;
+    plataforma: 'ios' | 'android';
+  };
   /** The wake word was heard; `acao` is what it did to the recording. */
   voice_command_detected: { acao: 'iniciar' | 'parar' };
+  /** The user tapped "Descartar" on the voice-started recording notice. */
+  voice_recording_discarded: NoProps;
   /** The wake-word engine couldn't start (model failed to load) or stopped mid-session. */
   voice_command_error: { motivo: string };
+  /** The user tapped the torch button; `gravando` tells before a catch from during one. */
+  torch_toggled: { ligada: boolean; gravando: boolean };
+  /** "Relatar um problema" opened the email app. */
+  problem_report_opened: NoProps;
   video_saved: { duracao_s: number; resolucao: VideoQuality; fps: VideoFps; lente: Lente };
   overlay_added: { especie: string; tem_peso: boolean };
   video_exported: { marca_dagua: boolean; overlay: boolean; sponsor_id: string };
@@ -203,7 +217,10 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   capture_triggered: true,
   capture_failed: true,
   voice_command_detected: true,
+  voice_recording_discarded: true,
   voice_command_error: true,
+  torch_toggled: true,
+  problem_report_opened: true,
   video_saved: true,
   overlay_added: true,
   video_exported: true,
@@ -267,4 +284,6 @@ export interface UserProperties {
   videos_saved_bucket: VideosBucket;
   storage_free_bucket: StorageBucket;
   plano: Plano;
+  /** Developer/test device: exclude from product metrics. */
+  usuario_interno: 'sim' | 'nao';
 }

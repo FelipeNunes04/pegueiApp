@@ -1,31 +1,68 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
+import { MicIcon } from '../../../shared/components/icons';
 import { colors } from '../../../shared/theme/colors';
 import type { BufferHealth, RecordingPhase } from '../../../shared/types';
-import { PHASE_LABEL, visibleHealthLabel } from '../utils/bufferStatus';
+import { useElapsedTime } from '../hooks/useElapsedTime';
+import type { VoiceStatus } from '../hooks/useVoiceCommand';
+import { describeBuffer, visibleHealthLabel, type BadgeMark } from '../utils/bufferStatus';
 import { styles } from './BufferIndicator.styles';
 
 interface Props {
   phase: RecordingPhase;
   bufferSeconds: number;
+  /** Whether native already holds the whole window; null = unknown. */
+  bufferFull?: boolean | null;
   /** Native pipeline health (CircularBufferHealth). Defaults to healthy. */
   health?: BufferHealth;
+  /** The wake word engine; 'off' hides the line. */
+  voice?: VoiceStatus;
   /**
    * True while pocket mode covers the screen -- the pulse is a JS-driven
-   * Animated.loop, and keeping it ticking behind a black overlay would spend
-   * battery on frames nobody sees.
+   * Animated.loop, and keeping it (and the recording clock) ticking behind a
+   * black overlay would spend battery on frames nobody sees.
    */
   paused?: boolean;
 }
 
-/** Compact top-left status badge (scrim + pulsing dot) — communicates "the last N seconds are always being kept" at a glance without a solid top bar. */
-export function BufferIndicator({ phase, bufferSeconds, health = 'healthy', paused = false }: Props) {
+const MARK_COLOR: Record<BadgeMark, string> = {
+  filling: colors.accent,
+  ready: colors.success,
+  recording: colors.error,
+  busy: colors.accent,
+  warning: colors.accent,
+  problem: colors.error,
+  stopped: 'rgba(242,245,245,0.6)',
+};
+
+/** Spoken only: on screen the voice command is just the mic icon. */
+function voiceLine(voice: VoiceStatus, phase: RecordingPhase, health: BufferHealth): string | null {
+  if (phase !== 'buffering' && phase !== 'recording') return null;
+  if (voice === 'error') return 'Voz indisponível';
+  if (voice !== 'listening' || health === 'interrupted' || health === 'recovering') return null;
+  return phase === 'recording' ? '"Peguei!" para parar' : 'Diga "Peguei!"';
+}
+
+/**
+ * Compact top-left status badge: just an amber dot until the configured seconds
+ * are all held, then "Pronto"; the recording clock; and whether "Peguei!" is being heard.
+ */
+export function BufferIndicator({
+  phase,
+  bufferSeconds,
+  bufferFull = null,
+  health = 'healthy',
+  voice = 'off',
+  paused = false,
+}: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
-  const healthLabel = visibleHealthLabel(phase, health);
+  const elapsedMs = useElapsedTime(phase === 'recording', paused);
+  const badge = describeBuffer({ phase, health, bufferSeconds, bufferFull, elapsedMs });
+  const voiceText = voiceLine(voice, phase, health);
 
   // Pulsing means "all good, frames are flowing" -- so it also stops while
   // the pipeline reports anything but healthy.
-  const shouldPulse = phase === 'buffering' && !paused && healthLabel === null;
+  const shouldPulse = phase === 'buffering' && !paused && visibleHealthLabel(phase, health) === null;
 
   useEffect(() => {
     if (!shouldPulse) {
@@ -52,35 +89,43 @@ export function BufferIndicator({ phase, bufferSeconds, health = 'healthy', paus
     return () => loop.stop();
   }, [shouldPulse, pulse]);
 
-  const dotColor =
-    phase === 'error' || (healthLabel !== null && health === 'interrupted')
-      ? colors.error
-      : healthLabel !== null
-      ? colors.accent
-      : colors.success;
-  const subLabel = healthLabel ? `${bufferSeconds}s · ${healthLabel}` : `${bufferSeconds}s`;
+  const color = MARK_COLOR[badge.mark];
+  const markStyle =
+    badge.mark === 'warning' || badge.mark === 'problem'
+      ? [styles.triangle, { borderBottomColor: color }]
+      : [styles.dot, badge.mark === 'recording' && styles.square, { backgroundColor: color }];
 
   return (
     <View
       style={styles.container}
       testID="buffer-indicator"
       accessible
-      accessibilityLabel={`${PHASE_LABEL[phase]}, últimos ${bufferSeconds} segundos${
-        healthLabel ? `. ${healthLabel}` : ''
-      }`}
+      accessibilityLabel={voiceText ? `${badge.spoken}. ${voiceText}` : badge.spoken}
     >
-      <Animated.View
-        style={[
-          styles.dot,
-          { backgroundColor: dotColor, transform: [{ scale: pulse }] },
-        ]}
-        testID="buffer-indicator-ring"
-      />
+      <Animated.View style={[markStyle, { transform: [{ scale: pulse }] }]} testID="buffer-indicator-ring" />
       <View>
-        <Text style={styles.label}>{PHASE_LABEL[phase]}</Text>
-        <Text style={styles.subLabel} testID="buffer-indicator-sublabel">
-          {subLabel}
-        </Text>
+        <View style={styles.line}>
+          {badge.title !== null && (
+            <Text style={[styles.label, phase === 'recording' && styles.clock]} testID="buffer-indicator-title">
+              {badge.title}
+            </Text>
+          )}
+          {voiceText !== null && (
+            <View style={styles.line} testID="voice-status">
+              <MicIcon
+                size={18}
+                color={voice === 'error' ? colors.accentAlt : colors.textDark}
+                crossed={voice === 'error'}
+              />
+              {voice === 'error' && <Text style={styles.voiceError}>Sem voz</Text>}
+            </View>
+          )}
+        </View>
+        {badge.detail !== null && (
+          <Text style={styles.subLabel} testID="buffer-indicator-sublabel">
+            {badge.detail}
+          </Text>
+        )}
       </View>
     </View>
   );

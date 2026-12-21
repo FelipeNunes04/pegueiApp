@@ -37,6 +37,11 @@ export const REMOTE_CONFIG_DEFAULTS = {
    * and only shows in builds that ship the keyword model.
    */
   voice_command_enabled: true,
+  /**
+   * Kill switch for the iPhone's 0.5x lens, in case keeping two lenses ready
+   * drains the battery or heats the phone in the field.
+   */
+  ultra_wide_enabled: true,
 
   // New features that change what users see: off until switched on.
   /** Warns on the camera screen when free space is low. */
@@ -55,6 +60,14 @@ export const REMOTE_CONFIG_DEFAULTS = {
   pro_gate_capture_enabled: false,
   /** Offer the Pro once, when the gallery opens after this many saved videos. 0 turns it off. */
   paywall_after_saves: 2,
+
+  // Growth (1.5.0): every shared video says where it came from. Off until switched on.
+  /** "Gravado com Peguei" mark on exported videos when no sponsor watermark is set. */
+  brand_watermark_enabled: false,
+  brand_watermark_url: 'https://felipenunes04.github.io/pegueiApp/img/marca-peguei.png',
+  /** Text with the download link sent along with every shared video. */
+  share_link_enabled: false,
+  share_link_url: 'https://felipenunes04.github.io/pegueiApp/?utm_source=compartilhar&utm_medium=video&utm_campaign=app',
 } as const;
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;
@@ -170,4 +183,16 @@ export function getConfigString(key: StringConfigKey): string {
 /** Tests only. */
 export function resetRemoteConfigForTests(): void {
   initialized = false;
+}
+
+/** Text sent with a shared video (with the download link), or '' when switched off. */
+export function shareMessage(): string {
+  if (!getFlag('share_link_enabled')) return '';
+  const url = safeHttpsUrl(getConfigString('share_link_url'));
+  return url ? `Gravado com o Peguei, a câmera que pega o momento da fisgada 🎣 ${url}` : '';
+}
+
+/** Our own watermark for exports without a sponsor, or '' when switched off. */
+export function brandWatermarkUrl(): string {
+  return getFlag('brand_watermark_enabled') ? safeHttpsUrl(getConfigString('brand_watermark_url')) : '';
 }

@@ -3,7 +3,6 @@ package com.felipenunes.pegueiapp.circularbuffer
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.media.MediaActionSound
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -20,17 +19,16 @@ import com.facebook.react.bridge.WritableNativeMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.felipenunes.pegueiapp.FeatureFlags
 import com.felipenunes.pegueiapp.voice.WakeWordDetector
-import com.felipenunes.pegueiapp.voice.wakeWordThreshold
+import com.felipenunes.pegueiapp.voice.wakeWordGate
 import java.io.File
 
 class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
 
     override fun getName(): String = "CircularBufferModule"
 
-    // START_VIDEO_RECORDING/STOP_VIDEO_RECORDING are the platform's built-in
-    // recording cues (same ones the stock Camera app uses), so no bundled
-    // audio asset is needed here.
-    private val mediaActionSound by lazy { MediaActionSound() }
+    // Synthesized tones, the same as iOS. MediaActionSound (the stock camera
+    // cue) has no volume control, which the beep volume setting needs.
+    private val recordingBeep = RecordingBeep()
 
     // Must match RNFS.DocumentDirectoryPath + "/PegueiClips" (files.ts CLIPS_DIR),
     // which is what the JS gallery reads from -- mirrors the iOS module's
@@ -107,6 +105,7 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
     override fun invalidate() {
         CameraEncoderController.hardwareTriggerEnabled = false
         stopWakeWord()
+        recordingBeep.release()
         try {
             CameraEncoderController.stop()
         } catch (t: Throwable) {
@@ -230,12 +229,38 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
 
     @ReactMethod
     fun playRecordingStartSound() {
-        mediaActionSound.play(MediaActionSound.START_VIDEO_RECORDING)
+        recordingBeep.playStart()
     }
 
     @ReactMethod
     fun playRecordingStopSound() {
-        mediaActionSound.play(MediaActionSound.STOP_VIDEO_RECORDING)
+        recordingBeep.playStop()
+    }
+
+    /** "low" | "normal" | "high" ("off" never reaches native: JS just doesn't play). */
+    @ReactMethod
+    fun setBeepVolume(level: String) {
+        recordingBeep.setLevel(BeepLevel.fromWire(level))
+    }
+
+    /** `{ bufferedSeconds, torchAvailable, torchOn }`, polled by useBufferStatus.ts. */
+    @ReactMethod
+    fun getBufferStatus(promise: Promise) {
+        val status = CameraEncoderController.bufferStatus()
+        val result = WritableNativeMap()
+        result.putDouble("bufferedSeconds", status.bufferedSeconds)
+        result.putBoolean("torchAvailable", status.torchAvailable)
+        result.putBoolean("torchOn", status.torchOn)
+        promise.resolve(result)
+    }
+
+    @ReactMethod
+    fun setTorch(enabled: Boolean, promise: Promise) {
+        try {
+            promise.resolve(CameraEncoderController.setTorch(enabled))
+        } catch (t: Throwable) {
+            promise.reject(CircularBufferErrorCodes.TORCH_UNAVAILABLE, t.message, t)
+        }
     }
 
     @ReactMethod
@@ -394,7 +419,7 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
             if (enabled) {
                 val detector = WakeWordDetector.create(
                     reactApplicationContext,
-                    wakeWordThreshold(sensitivity),
+                    wakeWordGate(sensitivity),
                     object : WakeWordDetector.Listener {
                         override fun onDetected(keyword: String) = emitVoiceTrigger(keyword)
                         override fun onError(reason: String, message: String?) = emitVoiceError(reason, message)

@@ -21,6 +21,7 @@ import { track } from '../../analytics';
 import { shareDestination } from './utils/shareDestination';
 import { clipAgeDays, isFreshDiscard, playedSummary } from './utils/clipAnalytics';
 import { useRecordingStore } from '../../shared/store/recordingStore';
+import { shareMessage } from '../../config/remoteConfig';
 import { colors } from '../../shared/theme/colors';
 import type { RootStackParamList } from '../../shared/types';
 import { styles } from './ClipPreviewScreen.styles';
@@ -71,7 +72,8 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
   const handleShare = useCallback(() => {
     if (!clip) return;
     track('share_sheet_opened', { formato: 'original', marca_dagua: false, overlay: false });
-    Share.open({ url: toFilePath(clip.path), type: 'video/mp4', failOnCancel: false })
+    const message = shareMessage();
+    Share.open({ url: toFilePath(clip.path), type: 'video/mp4', failOnCancel: false, ...(message && { message }) })
       .then(result =>
         track('video_shared', {
           destino: shareDestination(result),

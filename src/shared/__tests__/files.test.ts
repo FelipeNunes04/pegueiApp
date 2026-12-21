@@ -190,10 +190,10 @@ describe('files utils', () => {
 
     it('still evicts the cached thumbnail when the file is already gone', async () => {
       mockedCreateThumbnail.mockResolvedValue({ path: '/thumb.jpg' });
-      mockedRNFS.exists.mockResolvedValue(false);
       const path = `${CLIPS_DIR}/clip_10_d1000.mp4`;
 
       await getClipThumbnail(path);
+      mockedRNFS.exists.mockResolvedValueOnce(false);
       await deleteClip(path);
       await getClipThumbnail(path);
 

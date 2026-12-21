@@ -6,11 +6,11 @@ describe('bufferStatus', () => {
     expect(HEALTH_LABEL.healthy).toBeNull();
     expect(HEALTH_LABEL.recovering).toBe('Recuperando…');
     expect(HEALTH_LABEL.interrupted).toBe('Interrompido');
-    expect(HEALTH_LABEL.throttled).toBe('Reduzido (calor)');
+    expect(HEALTH_LABEL.throttled).toBe('Celular quente');
   });
 
   it('only surfaces health while the pipeline is supposed to be running', () => {
-    expect(visibleHealthLabel('buffering', 'throttled')).toBe('Reduzido (calor)');
+    expect(visibleHealthLabel('buffering', 'throttled')).toBe('Celular quente');
     expect(visibleHealthLabel('recording', 'recovering')).toBe('Recuperando…');
     expect(visibleHealthLabel('saving', 'interrupted')).toBe('Interrompido');
     expect(visibleHealthLabel('idle', 'interrupted')).toBeNull();

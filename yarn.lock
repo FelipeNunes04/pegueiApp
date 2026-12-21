@@ -2826,6 +2826,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@react-native-clipboard/clipboard@npm:^1.16.3":
+  version: 1.16.3
+  resolution: "@react-native-clipboard/clipboard@npm:1.16.3"
+  peerDependencies:
+    react: ">= 16.9.0"
+    react-native: ">= 0.61.5"
+    react-native-macos: ">= 0.61.0"
+    react-native-windows: ">= 0.61.0"
+  peerDependenciesMeta:
+    react-native-macos:
+      optional: true
+    react-native-windows:
+      optional: true
+  checksum: 3d9944fc2c4acbecf917e752cc36ec92c4dcdb590c94c81c78c24df9ddd4b02448e252eb39e0949000b01046cfdfe2b03e1676c5e3ac0fe7eb3bf6b649970c27
+  languageName: node
+  linkType: hard
+
 "@react-native-community/cli-clean@npm:20.1.0":
   version: 20.1.0
   resolution: "@react-native-community/cli-clean@npm:20.1.0"
@@ -4040,6 +4057,7 @@ __metadata:
     "@babel/runtime": ^7.25.0
     "@config-plugins/detox": ^11.0.0
     "@react-native-async-storage/async-storage": ^3.1.1
+    "@react-native-clipboard/clipboard": ^1.16.3
     "@react-native-community/cli": 20.1.0
     "@react-native-community/cli-platform-android": 20.1.0
     "@react-native-community/cli-platform-ios": 20.1.0
@@ -9952,10 +9970,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-create-thumbnail@npm:^2.2.0":
+"react-native-create-thumbnail@npm:2.2.0":
   version: 2.2.0
   resolution: "react-native-create-thumbnail@npm:2.2.0"
   checksum: e2788191f1c2f055b270f92f9ce1f35d00051cea0a55ca0ef85298f11e2a29b681bd656a1a3df1552b12b4e4932cd33c164f884ea70644a09b709d9315ecec57
+  languageName: node
+  linkType: hard
+
+"react-native-create-thumbnail@patch:react-native-create-thumbnail@npm%3A2.2.0#./.yarn/patches/react-native-create-thumbnail-npm-2.2.0-4bdd606e81.patch::locator=Peguei%40workspace%3A.":
+  version: 2.2.0
+  resolution: "react-native-create-thumbnail@patch:react-native-create-thumbnail@npm%3A2.2.0#./.yarn/patches/react-native-create-thumbnail-npm-2.2.0-4bdd606e81.patch::version=2.2.0&hash=dbfdd1&locator=Peguei%40workspace%3A."
+  checksum: 2a69ad37811f7f60093d398ff662b9a0dabe5291b2c24e3dca0e80bbc0c6574fdab3259ec4daf70aca9e26eb86fed1737c64f0b36b680f7c2e6be16c953f1a4a
   languageName: node
   linkType: hard
 

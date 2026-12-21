@@ -147,3 +147,30 @@ export function ExportIcon({ size = 22, color = '#fff' }: IconProps) {
     </Svg>
   );
 }
+
+/** Hand torch pointing up; `lit` adds the light rays. */
+export function TorchIcon({ size = 26, color = '#fff', lit = false }: IconProps & { lit?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M7.5 8 H16.5 V10.5 L14.5 13 V20 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 V13 L7.5 10.5 Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <Path d="M12 14.5 V16.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      {lit && <Path d="M12 2.5 V5 M6.5 3.5 L8 5.5 M17.5 3.5 L16 5.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />}
+    </Svg>
+  );
+}
+
+export function MicIcon({ size = 14, color = '#fff', crossed = false }: IconProps & { crossed?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Rect x={9} y={3} width={6} height={11} rx={3} stroke={color} strokeWidth={2} fill="none" />
+      <Path d="M5.5 11.5 a6.5 6.5 0 0 0 13 0 M12 18 V21" stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
+      {crossed && <Path d="M4 3.5 L20 20.5" stroke={color} strokeWidth={2.2} strokeLinecap="round" />}
+    </Svg>
+  );
+}

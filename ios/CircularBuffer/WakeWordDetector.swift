@@ -26,8 +26,6 @@ final class WakeWordDetector {
     static let melModel = "melspectrogram.tflite"
     static let embeddingModel = "embedding_model.tflite"
     static let detectionCooldown: TimeInterval = 1.5
-    /// Consecutive 80 ms frames above the threshold before a keyword fires.
-    static let patience = 2
     private static let maxPendingChunks = 64
 
     struct Availability {
@@ -42,7 +40,7 @@ final class WakeWordDetector {
     private let queue = DispatchQueue(label: "com.peguei.wakeword", qos: .userInitiated)
     private let directory: String
     private let keywordFiles: [String]
-    private let threshold: Float
+    private let gateConfig: WakeWordGateConfig
 
     // Owned by `queue`.
     private var models: TFLiteWakeWordModels?
@@ -50,17 +48,18 @@ final class WakeWordDetector {
     private var resampler: PcmResampler?
     private let assembler = FrameAssembler(frameLength: WakeWordPipeline.chunk)
     private var cooldown = DetectionCooldown(cooldown: WakeWordDetector.detectionCooldown)
-    private var gate = PatienceGate(patience: WakeWordDetector.patience)
+    private var gate: PatienceGate
     private var failed = false
 
     private let pendingLock = NSLock()
     private var pendingChunks = 0
     private var released = false
 
-    private init(directory: String, keywordFiles: [String], threshold: Float) {
+    private init(directory: String, keywordFiles: [String], gateConfig: WakeWordGateConfig) {
         self.directory = directory
         self.keywordFiles = keywordFiles
-        self.threshold = threshold
+        self.gateConfig = gateConfig
+        self.gate = PatienceGate(patience: gateConfig.patience)
     }
 
     private static var directoryPath: String? {
@@ -99,9 +98,17 @@ final class WakeWordDetector {
         return Availability(available: reason == "ok", reason: reason, keywords: keywords.map(keywordLabel))
     }
 
-    static func create(threshold: Float) -> WakeWordDetector? {
+    /// The callbacks go in here, before `start()` is queued: set afterwards, a
+    /// fast model-loading failure would find no `onError` and be lost.
+    static func create(
+        gateConfig: WakeWordGateConfig,
+        onDetected: @escaping (String) -> Void,
+        onError: @escaping (String, String?) -> Void
+    ) -> WakeWordDetector? {
         guard availability().available, let directoryPath else { return nil }
-        let detector = WakeWordDetector(directory: directoryPath, keywordFiles: keywordFiles(files(in: directoryPath)), threshold: threshold)
+        let detector = WakeWordDetector(directory: directoryPath, keywordFiles: keywordFiles(files(in: directoryPath)), gateConfig: gateConfig)
+        detector.onDetected = onDetected
+        detector.onError = onError
         detector.queue.async { detector.start() }
         return detector
     }
@@ -164,7 +171,7 @@ final class WakeWordDetector {
             guard !failed else { return }
             do {
                 guard let scores = try pipeline.process(frame),
-                      let fired = gate.update(scores, threshold: threshold) else { return }
+                      let fired = gate.update(scores, threshold: gateConfig.threshold) else { return }
                 if cooldown.accept(now: ProcessInfo.processInfo.systemUptime) {
                     onDetected?(Self.keywordLabel(keywordFiles[fired]))
                 }

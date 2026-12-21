@@ -5,6 +5,11 @@ jest.mock('react-native-share', () => ({
   shareSingle: jest.fn().mockResolvedValue({}),
 }));
 
+jest.mock('@react-native-clipboard/clipboard', () => ({
+  setString: jest.fn(),
+  getString: jest.fn().mockResolvedValue(''),
+}));
+
 // RevenueCat: tests drive it through these mocks (see billing tests).
 jest.mock('react-native-purchases', () => ({
   __esModule: true,

@@ -223,7 +223,7 @@ Three issues from the same review pass, addressed differently since only one was
 - **Pro = 4K + 60 fps.** Everything else stays free: buffer 15-60 s, save, share, export, and the voice command (already shipped free in 1.4.0, so it is not taken away). Existing users who already recorded in 4K or 60 fps are grandfathered on the first 1.5.0 launch.
 - Without Pro the saved 4K/60 choice is kept and only the recorded quality is capped (1080p/30), so it comes back when the user subscribes. A plan change never restarts the buffer mid-recording.
 - Everything is behind Remote Config (`paywall_enabled`, `pro_gate_capture_enabled`, `paywall_after_saves`, all off / harmless by default) and empty RevenueCat keys keep billing off entirely.
-- **Pix donation box removed** (Android). With a store subscription in the app, an outside payment option risks the Google Play Payments policy, and its copy promised the app would stay free. `@react-native-clipboard/clipboard` was only used there and was removed. The `donation_pix_copied` event stays declared for the history but is no longer sent.
+- **Pix donation box removed** (Android). With a store subscription in the app, an outside payment option risks the Google Play Payments policy, and its copy promised the app would stay free. `@react-native-clipboard/clipboard` stays: Settings > "Relatar um problema" uses it to copy the support address when the phone has no email app. The `donation_pix_copied` event stays declared for the history but is no longer sent.
 - Combo with Pesca Certa is **not** in this wave: a store subscription cannot unlock another app without a shared account.
 
 ## Monetization: donation + Firebase Analytics (2026-07-15)
@@ -306,3 +306,44 @@ Supersedes the "Known gaps" and `PegueiDiag` notes in the section above, plus it
 - **`peguei.tflite` is trained locally on synthetic speech** (`tools/wakeword/`, see its README): macOS `say` pt-BR voices, the pt_BR Piper voices, and the 904-speaker English LibriTTS-R Piper model fed pt-BR phonemes for speaker variety; 55 sound-alikes ("cheguei", "paguei", "pegue"...) and 42 everyday phrases as hard negatives; openWakeWord's 2,000 h of precomputed negatives; boat-style augmentation (wind, outboard hum, water, chatter, levels, band limits, reverb). No real voices were recorded.
 - **Patience 2**: a keyword fires only after two consecutive 80 ms frames at or above the threshold (`PatienceGate`). Measured on held-out voices and openWakeWord's 10.7 h validation set, streamed exactly like the app, at the default "Média" (0.5): detects 83% of utterances at 20 dB SNR, 73% at 10 dB, 66% at 5 dB, 56% at 0 dB; ~3.5 false triggers per hour of mixed speech/music/noise (11 without patience); 2-3% of sound-alikes trigger. "Baixa" (0.7): 78% / 67% at 20 / 10 dB, ~2.6 per hour. Real pt-BR held-out voices did worse than the multi-speaker ones (73-81% vs 90% at 10 dB), so expect lower on real people until real recordings are added to training.
 - **Not verified on a device yet**: detection with real voices in real wind and motor noise, false triggers on a boat, battery cost, and the screen-locked path on Android. iOS XCTests ran on macOS (`xctest`) because the simulator test runner fails on this machine; the TensorFlow Lite part only builds there.
+- **2026-12-15 — Sensitivity gate & voice-started notice (real-trip false starts):** on real fishing trips, the wake word fired on unrelated speech ("peeeei", "peixe", "pesquei"...) and started open-ended recordings. Re-measuring the shipped `peguei.tflite` streamed identically to the app (10.7 h openWakeWord validation set + ~5k pt-BR synthetic clips, 10 dB boat noise):
+
+  | threshold, patience | false triggers/h | detection @10 dB |
+  |---|---|---|
+  | 0.5, 2 (previous "Média") | 3.46 | 0.72 |
+  | 0.7, 2 (previous "Baixa") | 2.62 | 0.68 |
+  | 0.3, 2 (previous "Alta") | 5.14 | 0.77 |
+  | 0.7, 3 | 0.84 | 0.58 |
+  | 0.8, 4 | 0.09 | 0.47 |
+
+  At `(0.5, 2)`, `"peeeei"` fired 33%, `"pera aí"` 12%, `"eeei"` 10%, and `"peeee"` / `"olha o peixe"` 8%; a peak-score requirement added nothing and was omitted. Replaced the threshold-only `wakeWordThreshold(level)` with `wakeWordGate(level)` on both platforms (`PcmResampler.kt` / `PcmResampler.swift`), passing both threshold and patience to `WakeWordDetector` / `PatienceGate` (keeping `DetectionCooldown` at 1.5 s): **"low" (Baixa)** = `0.8, 4`, **"medium" (Média, default)** = `0.7, 3`, **"high" (Alta)** = `0.5, 2` (unknown/null -> medium). Updated Settings copy (`SettingsScreen.tsx`) and appended those pt-BR sound-alikes to `tools/wakeword/generate_clips.py`. Added a transient notice banner (`CameraScreen.tsx`, auto-hides after 8 s or when recording stops) whenever `handleVoiceTrigger` starts a recording, with a `"Descartar"` action that stops the recording, deletes the saved clip (`deleteClip` + `removeClip`), and tracks `voice_recording_discarded`.
+- **2026-12-15 — `peguei.tflite` retrained (v2)** with the appended sound-alikes as hard negatives, same recipe as before (`--width 128 --steps 60000`, synthetic voices only). Same streaming evaluation, old -> new, per level (false triggers/h on the validation set | new sound-alikes | old sound-alikes | detection @10 dB all voices | detection @10 dB held-out Flo):
+  - Média `0.7, 3`: 0.84 -> 0.65 | 0.7% -> 0.1% | 0.4% -> 0.6% | 58% -> 62% | 59% -> 65%
+  - Baixa `0.8, 4`: 0.09 -> 0.09 | 0.1% -> 0.0% | 0.2% -> 0.3% | 47% -> 48% | 52% -> 48%
+  - Alta `0.5, 2`: 3.46 -> 2.71 | 2.4% -> 0.7% | 1.2% -> 3.5% | 72% -> 73% | 74% -> 70%
+  Better at the default level; at Alta the old sound-alikes ("cheguei", "paguei"...) fire more. The new sound-alikes were spoken by the same `say` voices used in training, so their drop is optimistic. "peeeei" went from 33% to under 4% at `0.5, 2`. Next step: real recordings (positives, and audio from clips that started by themselves) in `clips/*/train`.
+
+## Buffer badge, torch and beep volume (2026-12-20)
+
+Came out of the competitor analysis in `docs/roadmap.md`.
+
+- **JS polls `getBufferStatus()` instead of native emitting events.** `{ bufferedSeconds, torchAvailable, torchOn }`, every second while the buffer fills and every 5 s after that, only with the camera in front (`useBufferStatus`). The ring buffer restarts and the torch goes off for reasons JS never hears about (save, recovery, preview detach, heat, background), so the badge and the button always show what native reports, never what JS assumes. It also needs no new entry in iOS `supportedEvents()`, which throws on older binaries.
+- **Torch** is device/request configuration, like zoom: it never recreates the session, so it can't cut a recording. Always off after a normal start; kept only across native recovery restarts. JS turns it off when the health is `throttled`, except during a recording.
+- **Settings and Gallery are hidden while recording** (their space stays, so nothing moves). Detaching the preview ends the recording, so a stray tap used to cost the clip. This also covers "changing quality restarts the buffer": those settings can't be reached mid-recording.
+- **"Clipe salvo" follows `recordingStore.savedCount`**, which only `addClip` increments. It used to follow the phase leaving `saving`, which also happens when the save fails.
+- **Beep**: Android moved from `MediaActionSound` (no volume control, muted by the ringer's silent mode) to the tones iOS already synthesized, on the media stream. "Alto" saturates the sine: more gain alone is only ~4 dB over "Normal". "Sem som" is handled in JS and never mutes the vibration.
+- **Support address** is the one already published in the Terms and the Privacy Policy.
+- **Not verified on a device yet**: torch (including heat), real loudness on the water, the iPhone notice after locking the screen.
+- **The badge shows two states, not a count** (an amber dot with no word, then "Pronto"; "Preparando" was dropped because it read as "wait" while recording already works): Felipe questioned the running "8 de 30 s", and nobody acts on the number.
+- **One line of badge** (UI/UX review for screen clutter): state or clock plus a mic icon. A second line only for heat, words only when voice fails. The seconds and the "Peguei!" phrases stay in the accessibility label.
+
+## 0.5x lens back on iOS (2026-12-20)
+
+Reverses the 2026-10-21 wide-only decision, at Felipe's request. That entry said 0.5x "was never usable"; the 2026-07-13 entry above shows it verified on a physical iPhone once the zoom units were converted, so battery is the only real trade-off.
+
+- **`.builtInDualWideCamera`** (wide + ultra-wide), not the triple camera: no telephoto kept in play. Changing lens is only a `videoZoomFactor` change, so it doesn't touch the session, the encoder or a recording.
+- **Falls back to the plain wide camera** with no ultra-wide, or when the pair can't do the exact resolution and fps. Capabilities in Settings still come from the wide camera, so no quality option disappears.
+- **Opens at 1x** natively (a virtual device opens on the ultra-wide), and recovery restarts keep the last zoom, which JS never hears about.
+- **Lens switching is restricted to zoom changes**, so iOS doesn't swap lenses by itself for close focus or low light.
+- **Kill switch**: Remote Config `ultra_wide_enabled` (default true) goes back to the wide camera on the next buffer start.
+- **Not verified on a device yet**: this code path, and its battery and heat cost against wide-only.

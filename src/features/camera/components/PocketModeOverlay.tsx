@@ -1,12 +1,15 @@
 import React from 'react';
 import { Pressable, Text } from 'react-native';
 import type { BufferHealth, RecordingPhase } from '../../../shared/types';
+import type { VoiceStatus } from '../hooks/useVoiceCommand';
 import { PHASE_LABEL, visibleHealthLabel } from '../utils/bufferStatus';
 import { styles } from './PocketModeOverlay.styles';
 
 interface Props {
   phase: RecordingPhase;
   health: BufferHealth;
+  voice?: VoiceStatus;
+  torchOn?: boolean;
   onExit: () => void;
 }
 
@@ -18,9 +21,17 @@ interface Props {
  * without the overlay itself costing re-renders. A single tap anywhere
  * exits.
  */
-export function PocketModeOverlay({ phase, health, onExit }: Props) {
+export function PocketModeOverlay({ phase, health, voice = 'off', torchOn = false, onExit }: Props) {
   const healthLabel = visibleHealthLabel(phase, health);
-  const status = healthLabel ? `${PHASE_LABEL[phase]} · ${healthLabel}` : PHASE_LABEL[phase];
+  const status = [
+    PHASE_LABEL[phase],
+    healthLabel,
+    voice === 'listening' && 'Voz ligada',
+    voice === 'error' && 'Voz indisponível',
+    torchOn && 'Lanterna ligada',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable

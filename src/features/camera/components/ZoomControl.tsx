@@ -10,7 +10,7 @@ interface Props {
 }
 
 function formatZoomLabel(level: number): string {
-  const trimmed = level % 1 === 0 ? level.toString() : level.toFixed(1);
+  const trimmed = level % 1 === 0 ? level.toString() : level.toFixed(1).replace('.', ',');
   return `${trimmed}x`;
 }
 

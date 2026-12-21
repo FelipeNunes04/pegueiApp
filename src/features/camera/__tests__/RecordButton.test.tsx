@@ -24,16 +24,6 @@ describe('RecordButton', () => {
     );
   });
 
-  it('shows a live elapsed-time readout while recording, but not otherwise', async () => {
-    const { getByText, queryByText, rerender } = await render(
-      <RecordButton phase="idle" onPress={jest.fn()} />,
-    );
-    expect(queryByText('0:00')).toBeNull();
-
-    await rerender(<RecordButton phase="recording" onPress={jest.fn()} />);
-    expect(getByText('0:00')).toBeTruthy();
-  });
-
   it('respects an explicit disabled prop while idle', async () => {
     const { getByTestId } = await render(
       <RecordButton phase="idle" onPress={jest.fn()} disabled />,
@@ -58,38 +48,47 @@ describe('RecordButton while paused (pocket mode)', () => {
     jest.restoreAllMocks();
   });
 
-  it('stops the pulse loop and the elapsed-time ticking, then resumes with the real elapsed time', async () => {
+  it('stops the pulse loop, then resumes it', async () => {
     const loopSpy = jest.spyOn(Animated, 'loop');
-    const { getByText, rerender } = await render(
-      <RecordButton phase="recording" onPress={jest.fn()} />,
-    );
+    const { rerender } = await render(<RecordButton phase="recording" onPress={jest.fn()} />);
     expect(loopSpy).toHaveBeenCalledTimes(1);
 
     loopSpy.mockClear();
     await rerender(<RecordButton phase="recording" onPress={jest.fn()} paused />);
     expect(loopSpy).not.toHaveBeenCalled();
 
-    await act(async () => {
-      jest.advanceTimersByTime(65_000);
-    });
-    // Frozen while paused -- nothing re-renders behind the black overlay.
-    expect(getByText('0:00')).toBeTruthy();
-
     await rerender(<RecordButton phase="recording" onPress={jest.fn()} />);
-    expect(getByText('1:05')).toBeTruthy();
     expect(loopSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('briefly flashes a "Clipe salvo" confirmation after saving finishes', async () => {
+  it('briefly flashes a "Clipe salvo" confirmation once the clip is really saved', async () => {
     const { getByTestId, rerender } = await render(
-      <RecordButton phase="saving" onPress={jest.fn()} />,
+      <RecordButton phase="saving" onPress={jest.fn()} savedCount={2} />,
     );
-    await rerender(<RecordButton phase="buffering" onPress={jest.fn()} />);
+    await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={3} />);
     expect(getByTestId('record-button').props.accessibilityLabel).toBe('Clipe salvo');
 
     await act(async () => {
       jest.advanceTimersByTime(700);
     });
     expect(getByTestId('record-button').props.accessibilityLabel).toBe('Iniciar gravação');
+  });
+
+  it('never says "Clipe salvo" when the save failed', async () => {
+    const { getByTestId, rerender } = await render(
+      <RecordButton phase="saving" onPress={jest.fn()} savedCount={2} />,
+    );
+    await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={2} />);
+    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Iniciar gravação');
+  });
+
+  it('shows the new recording, not the saved check, when recording again right after a save', async () => {
+    const { getByTestId, rerender } = await render(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={0} />);
+    await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={1} />);
+    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Clipe salvo');
+
+    await rerender(<RecordButton phase="recording" onPress={jest.fn()} savedCount={1} />);
+
+    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Parar gravação');
   });
 });
