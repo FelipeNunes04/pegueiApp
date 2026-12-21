@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import RNFS from 'react-native-fs';
 import { createThumbnail } from 'react-native-create-thumbnail';
 import { clearClipThumbnailCache, getClipThumbnail } from '../utils/thumbnails';
 
@@ -93,5 +94,13 @@ describe('getClipThumbnail result normalisation', () => {
     expect(a).toBe('file:///thumb.jpg');
     expect(b).toBe('file:///thumb.jpg');
     expect(mockedCreateThumbnail).toHaveBeenCalledTimes(1);
+  });
+
+  it('never asks the native extractor for a file that no longer exists (it crashed Android)', async () => {
+    (RNFS.exists as jest.Mock).mockResolvedValueOnce(false);
+
+    await expect(getClipThumbnail('/clips/gone.mp4')).resolves.toBeNull();
+
+    expect(mockedCreateThumbnail).not.toHaveBeenCalled();
   });
 });

@@ -24,6 +24,14 @@ describe('PocketModeOverlay', () => {
       <PocketModeOverlay phase="buffering" health="throttled" onExit={jest.fn()} />,
     );
 
-    expect(getByTestId('pocket-mode-status').props.children).toBe('Sempre gravando · Reduzido (calor)');
+    expect(getByTestId('pocket-mode-status').props.children).toBe('Sempre gravando · Celular quente');
+  });
+
+  it('says when the voice command and the torch are on', async () => {
+    const { getByTestId } = await render(
+      <PocketModeOverlay phase="recording" health="healthy" voice="listening" torchOn onExit={jest.fn()} />,
+    );
+
+    expect(getByTestId('pocket-mode-status').props.children).toBe('Gravando · Voz ligada · Lanterna ligada');
   });
 });

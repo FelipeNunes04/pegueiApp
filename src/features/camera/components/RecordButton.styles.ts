@@ -1,11 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { colors } from '../../../shared/theme/colors';
-import { typography } from '../../../shared/theme/typography';
 
 const SIZE = 84;
 
 export const styles = StyleSheet.create({
-  wrapper: { alignItems: 'center' },
   button: {
     width: SIZE,
     height: SIZE,
@@ -25,5 +23,4 @@ export const styles = StyleSheet.create({
   iconWrapper: { alignItems: 'center', justifyContent: 'center' },
   recordIcon: { width: 56, height: 56, borderRadius: 28 },
   recordingIcon: { width: 30, height: 30, borderRadius: 8, backgroundColor: colors.error },
-  timer: { ...typography.caption, color: 'white', marginTop: 8 },
 });

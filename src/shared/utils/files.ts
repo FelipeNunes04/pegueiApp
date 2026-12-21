@@ -47,6 +47,15 @@ export async function listSavedClips(): Promise<SavedClip[]> {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** How many videos the app keeps on the phone and how much space they take. */
+export async function getClipsUsage(): Promise<{ count: number; bytes: number }> {
+  await ensureClipsDirExists();
+  const videos = (await RNFS.readDir(CLIPS_DIR)).filter(
+    entry => entry.isFile() && /\.(mp4|mov)$/i.test(entry.name),
+  );
+  return { count: videos.length, bytes: videos.reduce((sum, entry) => sum + Number(entry.size), 0) };
+}
+
 export async function deleteClip(path: string): Promise<void> {
   const exists = await RNFS.exists(path);
   if (exists) {

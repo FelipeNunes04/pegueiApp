@@ -1,15 +1,64 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { BufferIndicator } from '../components/BufferIndicator';
 
 describe('BufferIndicator', () => {
-  it('shows the buffer seconds and a phase label', async () => {
-    const { getByText } = await render(
-      <BufferIndicator phase="buffering" bufferSeconds={20} />,
+  it('shows only the dot while filling, then ready with the seconds set in Settings', async () => {
+    const { getByText, getByTestId, queryByTestId, rerender } = await render(
+      <BufferIndicator phase="buffering" bufferSeconds={45} bufferFull={false} />,
+    );
+    expect(getByTestId('buffer-indicator-ring')).toBeTruthy();
+    expect(queryByTestId('buffer-indicator-title')).toBeNull();
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe(
+      'Já pode gravar. Os últimos 45 segundos ainda não estão completos',
     );
 
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={45} bufferFull />);
+    expect(getByText('Pronto')).toBeTruthy();
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Pronto, guardando os últimos 45 segundos');
+  });
+
+  it('never claims to be ready when native reports none', async () => {
+    const { getByText } = await render(<BufferIndicator phase="buffering" bufferSeconds={20} />);
+
     expect(getByText('Sempre gravando')).toBeTruthy();
-    expect(getByText('20s')).toBeTruthy();
+  });
+
+  it('shows the voice command as an icon, with the words for screen readers', async () => {
+    const { getByTestId, getByText, queryByText, queryByTestId, rerender } = await render(
+      <BufferIndicator phase="buffering" bufferSeconds={30} voice="listening" />,
+    );
+    expect(getByTestId('voice-status')).toBeTruthy();
+    expect(queryByText(/Peguei/)).toBeNull();
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toContain('Diga "Peguei!"');
+
+    await rerender(<BufferIndicator phase="recording" bufferSeconds={30} voice="listening" />);
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Gravando. "Peguei!" para parar');
+
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} voice="error" />);
+    expect(getByText('Sem voz')).toBeTruthy();
+
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} voice="listening" health="interrupted" />);
+    expect(queryByTestId('voice-status')).toBeNull();
+
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} />);
+    expect(queryByTestId('voice-status')).toBeNull();
+  });
+
+  it('runs the recording clock, frozen in pocket mode and right again afterwards', async () => {
+    jest.useFakeTimers();
+    const { getByText, rerender } = await render(<BufferIndicator phase="recording" bufferSeconds={30} />);
+    expect(getByText('0:00')).toBeTruthy();
+
+    await rerender(<BufferIndicator phase="recording" bufferSeconds={30} paused />);
+    await act(async () => {
+      jest.advanceTimersByTime(65_000);
+    });
+    expect(getByText('0:00')).toBeTruthy();
+
+    await rerender(<BufferIndicator phase="recording" bufferSeconds={30} />);
+    expect(getByText('1:05')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   it('shows a distinct label per phase', async () => {
@@ -19,10 +68,10 @@ describe('BufferIndicator', () => {
     expect(getByText('Parado')).toBeTruthy();
 
     await rerender(<BufferIndicator phase="recording" bufferSeconds={20} />);
-    expect(getByText('Gravando')).toBeTruthy();
+    expect(getByText('0:00')).toBeTruthy();
 
     await rerender(<BufferIndicator phase="error" bufferSeconds={20} />);
-    expect(getByText('Erro')).toBeTruthy();
+    expect(getByText('Sem gravar')).toBeTruthy();
   });
 });
 
@@ -38,28 +87,26 @@ describe('BufferIndicator health and pause', () => {
     loopSpy.mockRestore();
   });
 
-  it('shows the health state next to the buffer length, with an accessible label', async () => {
-    const { getByTestId, rerender } = await render(
-      <BufferIndicator phase="buffering" bufferSeconds={30} health="recovering" />,
+  it('replaces the state when nothing is being recorded, and adds a line when it only slows down', async () => {
+    const { getByTestId, getByText, queryByTestId, rerender } = await render(
+      <BufferIndicator phase="buffering" bufferSeconds={30} bufferFull={false} health="recovering" />,
     );
-    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('30s · Recuperando…');
-    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe(
-      'Sempre gravando, últimos 30 segundos. Recuperando…',
-    );
+    expect(getByText('Recuperando…')).toBeTruthy();
 
     await rerender(<BufferIndicator phase="recording" bufferSeconds={30} health="interrupted" />);
-    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('30s · Interrompido');
+    expect(getByText('Sem gravar')).toBeTruthy();
+    expect(queryByTestId('buffer-indicator-sublabel')).toBeNull();
 
-    await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} health="throttled" />);
-    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('30s · Reduzido (calor)');
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} bufferFull health="throttled" />);
+    expect(getByText('Pronto')).toBeTruthy();
+    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('Celular quente');
   });
 
   it('hides a stale health state once the buffer is stopped', async () => {
     const { getByTestId } = await render(
       <BufferIndicator phase="idle" bufferSeconds={30} health="interrupted" />,
     );
-    expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('30s');
-    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Parado, últimos 30 segundos');
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Parado, sem gravar agora');
   });
 
   it('pulses only while buffering, healthy and not paused (pocket mode)', async () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, Platform, Vibration } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { requestNotifications } from 'react-native-permissions';
 import {
@@ -9,14 +9,16 @@ import {
   type CircularBufferHealthEvent,
   type CircularBufferRecordingFinalizedEvent,
 } from '../native/CircularBufferModule';
+import { getFlag } from '../../../config/remoteConfig';
 import { useCameraStore } from '../store/cameraStore';
 import { useRecordingStore } from '../../../shared/store/recordingStore';
 import { useSettingsStore } from '../../settings/store/settingsStore';
-import { encodeClipFilename } from '../../../shared/utils/files';
+import { deleteClip, encodeClipFilename } from '../../../shared/utils/files';
 import { setUserProperties, startTrace, track, type TraceHandle } from '../../../analytics';
 import { noteBufferStarted, noteBufferStopped, noteCaptureSaved } from '../../../analytics/fishingSession';
 import { recordVideoSaved } from '../../review/reviewPrompt';
 import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince, trackCaptureFailure } from '../utils/captureAnalytics';
+import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
 
@@ -36,28 +38,6 @@ import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../.
  * config instead of silently continuing with whatever was configured at the
  * very first mount.
  */
-// Distinct vibration patterns (single short pulse vs. two short pulses) so
-// start/stop are also distinguishable by feel, on top of the distinct start/
-// stop sounds (see CircularBufferModule.playRecordingStartSound/StopSound --
-// Android plays a MediaActionSound, iOS a synthesized AVAudioPlayer tone).
-function playStartFeedback() {
-  Vibration.vibrate(40);
-  try {
-    CircularBufferModule.playRecordingStartSound();
-  } catch {
-    // Non-fatal: an unlinked/unavailable native module must not block recording.
-  }
-}
-
-function playStopFeedback() {
-  Vibration.vibrate([0, 40, 80, 40]);
-  try {
-    CircularBufferModule.playRecordingStopSound();
-  } catch {
-    // Non-fatal: see playStartFeedback.
-  }
-}
-
 // Asked once per app session: start() also runs for every automatic restart
 // (settings change, foreground return, retried setup), none of which should
 // re-prompt the user.
@@ -85,6 +65,12 @@ async function renameClipWithDuration(path: string, createdAt: number, durationS
     return path;
   }
 }
+
+// Finalized events already turned into a clip (or an error). Every mounted copy
+// of this hook gets the same event object, and only one may handle it: the
+// first moves the file, so a second one would add a clip whose file is gone,
+// which crashed the thumbnail extractor on Android (Crashlytics, 1.4.0/1.4.1).
+const handledFinalizedEvents = new WeakSet<CircularBufferRecordingFinalizedEvent>();
 
 const FINALIZED_REASON_TEXT: Record<CircularBufferRecordingFinalizedEvent['reason'], string> = {
   stopped: 'o buffer foi desligado',
@@ -156,7 +142,21 @@ export function resetCameraColdStartForTests(): void {
   coldStartDone = false;
 }
 
-export function useCircularBuffer() {
+// How long to keep "Salvando..." for a recording native ended on its own,
+// in case its finalized event never comes.
+const FINALIZED_WAIT_MS = 20000;
+// The preview reopens the camera by itself when this screen comes back, and
+// starting it from here at the same time would open it twice.
+const REFOCUS_CHECK_MS = 2000;
+
+// The id listSavedClips() gives the same file, so refreshing the list doesn't
+// swap the id under an open clip.
+function clipIdFor(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
+/** `isFocused`: the camera is the screen in front, not just mounted under another one. */
+export function useCircularBuffer(isFocused = true) {
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const videoQuality = useSettingsStore(s => s.videoQuality);
   const fps = useSettingsStore(s => s.fps);
@@ -171,8 +171,12 @@ export function useCircularBuffer() {
   const setNotice = useRecordingStore(s => s.setNotice);
 
   const isMountedRef = useRef(true);
+  // The FINALIZED_WAIT_MS fallback of stopRecording(). Cancelled by whatever
+  // settles that recording, or it could end the "Salvando..." of a later one.
+  const finalizedWaitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => {
     isMountedRef.current = false;
+    clearTimeout(finalizedWaitRef.current);
   }, []);
 
   // Bumped by every start()/stop(): only the latest call may touch the phase.
@@ -277,6 +281,14 @@ export function useCircularBuffer() {
         return;
       }
       recordingActiveRef.current = false;
+      clearTimeout(finalizedWaitRef.current);
+      // Before the duplicate check: the copy whose stopManualRecording() is in
+      // flight may not be the one that handles the event.
+      finalizedPathRef.current = event.path ?? null;
+      if (handledFinalizedEvents.has(event)) {
+        return;
+      }
+      handledFinalizedEvents.add(event);
       playStopFeedback();
 
       if (event.error || !event.path) {
@@ -288,7 +300,6 @@ export function useCircularBuffer() {
         return;
       }
 
-      finalizedPathRef.current = event.path;
       const createdAt = Date.now();
       const durationSeconds = event.durationSeconds ?? 0;
       const finalPath =
@@ -296,7 +307,7 @@ export function useCircularBuffer() {
           ? event.path
           : await renameClipWithDuration(event.path, createdAt, durationSeconds);
       if (isMountedRef.current) {
-        addClip({ id: `${createdAt}`, path: finalPath, createdAt, durationSeconds, triggeredBy: 'manual' });
+        addClip({ id: clipIdFor(finalPath), path: finalPath, createdAt, durationSeconds, triggeredBy: 'manual' });
         setNotice(finalizedMessage(event.reason, 'O vídeo foi salvo.'));
         setPhase(phaseAfterFinalized(useRecordingStore.getState().phase, event.reason));
       }
@@ -365,11 +376,15 @@ export function useCircularBuffer() {
         width: preset.width,
         height: preset.height,
         fps: resolvedFps,
+        ultraWide: getFlag('ultra_wide_enabled'),
       });
       startTraceRef.current?.stop();
       startTraceRef.current = null;
       finishColdStart();
       if (generation === lifecycleGenerationRef.current) {
+        // A fresh native start opens at 1x: makes useZoom apply the chosen
+        // level again, or the 0,5x pill would stay lit over a 1x image.
+        useCameraStore.getState().invalidateZoomRange();
         logBufferStopped();
         bufferStartedAtRef.current = Date.now();
         const lente = lensForZoom(useCameraStore.getState().zoomFactor);
@@ -408,6 +423,29 @@ export function useCircularBuffer() {
   // ever leaving the screen, and restarting then would undo the inactivity
   // auto-stop. A flag rather than the previous state, so a return that passes
   // through 'inactive' on its way back still counts.
+  //
+  // Under Gallery or Settings the camera is off anyway, so the restart waits
+  // until this screen is back in front.
+  const isFocusedRef = useRef(isFocused);
+  const restartOnFocusRef = useRef(false);
+  const restartIfStopped = useCallback(() => {
+    CircularBufferModule.isBuffering()
+      .then(stillBuffering => {
+        if (!stillBuffering && isMountedRef.current) {
+          start();
+        }
+      })
+      .catch(() => undefined);
+  }, [start]);
+  useEffect(() => {
+    isFocusedRef.current = isFocused;
+    if (!isFocused || !restartOnFocusRef.current) return undefined;
+    const timer = setTimeout(() => {
+      restartOnFocusRef.current = false;
+      restartIfStopped();
+    }, REFOCUS_CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [isFocused, restartIfStopped]);
   useEffect(() => {
     let wasBackgrounded = AppState.currentState === 'background';
     const subscription = AppState.addEventListener('change', nextState => {
@@ -417,16 +455,14 @@ export function useCircularBuffer() {
       }
       if (nextState !== 'active' || !wasBackgrounded) return;
       wasBackgrounded = false;
-      CircularBufferModule.isBuffering()
-        .then(stillBuffering => {
-          if (!stillBuffering && isMountedRef.current) {
-            start();
-          }
-        })
-        .catch(() => undefined);
+      if (isFocusedRef.current) {
+        restartIfStopped();
+      } else {
+        restartOnFocusRef.current = true;
+      }
     });
     return () => subscription.remove();
-  }, [start]);
+  }, [restartIfStopped]);
 
   const stop = useCallback(async () => {
     const generation = ++lifecycleGenerationRef.current;
@@ -493,7 +529,8 @@ export function useCircularBuffer() {
     }
   }, [setPhase, setError]);
 
-  const stopRecording = useCallback(async (): Promise<SavedClip | null> => {
+  /** `discard`: throws the recording away. Nothing is announced or counted as saved. */
+  const stopRecording = useCallback(async ({ discard = false } = {}): Promise<SavedClip | null> => {
     const tappedAt = Date.now();
     const saveTrace = startTrace('capture_save');
     setPhase('saving');
@@ -506,11 +543,17 @@ export function useCircularBuffer() {
       if (isMountedRef.current) {
         playStopFeedback();
       }
+      if (discard) {
+        // Still on 'saving': leaving it refreshes the clip list, which must not find the file.
+        await deleteClip(result.path).catch(() => undefined);
+        if (isMountedRef.current) setPhase('buffering');
+        return null;
+      }
       const createdAt = Date.now();
       const finalPath = await renameClipWithDuration(result.path, createdAt, result.durationSeconds);
 
       const clip: SavedClip = {
-        id: `${createdAt}`,
+        id: clipIdFor(finalPath),
         path: finalPath,
         createdAt,
         durationSeconds: result.durationSeconds,
@@ -533,9 +576,24 @@ export function useCircularBuffer() {
       // recordingActiveRef stays set for it) reports the outcome; all that's
       // left here is not staying stuck on 'saving'.
       if (isNoRecordingInProgress(err)) {
-        const stillBuffering = await CircularBufferModule.isBuffering().catch(() => true);
-        if (isMountedRef.current && useRecordingStore.getState().phase === 'saving') {
-          setPhase(stillBuffering ? 'buffering' : 'idle');
+        const settle = async () => {
+          const stillBuffering = await CircularBufferModule.isBuffering().catch(() => true);
+          if (isMountedRef.current && useRecordingStore.getState().phase === 'saving') {
+            setPhase(stillBuffering ? 'buffering' : 'idle');
+          }
+        };
+        if (recordingActiveRef.current) {
+          // Still being written: stay on 'saving' until the event. Going back to
+          // 'buffering' would let a new recording start, and the event of this
+          // one would then end it on screen while native kept recording.
+          clearTimeout(finalizedWaitRef.current);
+          finalizedWaitRef.current = setTimeout(async () => {
+            // Cleared last: an event arriving meanwhile is still this recording's.
+            await settle();
+            recordingActiveRef.current = false;
+          }, FINALIZED_WAIT_MS);
+        } else {
+          await settle();
         }
         return null;
       }
@@ -544,10 +602,11 @@ export function useCircularBuffer() {
       track('capture_discarded', { motivo: 'erro_salvar' });
       if (isMountedRef.current) {
         setError(err instanceof Error ? err.message : 'Não foi possível salvar o clipe.');
-        // The native buffer keeps running regardless of whether this one
-        // save failed -- leaving phase stuck at 'saving' would read as
-        // "the buffer stopped working" even though it's still buffering.
-        setPhase('buffering');
+        // The native buffer normally keeps running when one save fails, and
+        // staying on 'error' would read as if it had stopped.
+        if (await CircularBufferModule.isBuffering().catch(() => true)) {
+          setPhase('buffering');
+        }
       }
       return null;
     }

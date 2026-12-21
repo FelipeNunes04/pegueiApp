@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import RNFS from 'react-native-fs';
 import { createThumbnail } from 'react-native-create-thumbnail';
 
 /**
@@ -32,6 +33,10 @@ export async function getClipThumbnail(clipPath: string): Promise<string | null>
   const promise = (async () => {
     try {
       const bare = clipPath.replace(/^file:\/\//, '');
+      // The file may be gone by now (deleted, or renamed after the save).
+      if (!(await RNFS.exists(bare))) {
+        return null;
+      }
       const url = Platform.OS === 'android' ? `file://${bare}` : bare;
       const { path } = await createThumbnail({ url, timeStamp: 0 });
       return path.startsWith('file://') ? path : `file://${path}`;

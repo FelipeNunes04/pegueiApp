@@ -1,5 +1,6 @@
 import { NativeEventEmitter, NativeModules, Platform, requireNativeComponent, type ViewProps } from 'react-native';
 import type {
+  BeepVolume,
   BufferConfig,
   BufferHealth,
   CaptureCapabilities,
@@ -58,6 +59,12 @@ interface CircularBufferNativeInterface {
   setVoiceCommandEnabled(enabled: boolean, sensitivity: VoiceSensitivity): Promise<boolean>;
   /** Android: PowerManager.isIgnoringBatteryOptimizations. iOS: always true. */
   isIgnoringBatteryOptimizations(): Promise<boolean>;
+  /** Real buffered footage and torch state. Null on a binary older than this method. */
+  getBufferStatus(): Promise<NativeBufferStatus | null>;
+  /** Resolves the applied state; rejects when there is no torch or the phone refuses (too hot). */
+  setTorch(enabled: boolean): Promise<boolean>;
+  /** Level of the next record start/stop beeps. */
+  setBeepVolume(level: Exclude<BeepVolume, 'off'>): void;
   /** Android: opens the system battery-optimization list (never the direct REQUEST_ dialog -- Play policy). iOS: no-op. */
   openBatteryOptimizationSettings(): Promise<void>;
 }
@@ -118,11 +125,18 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
     callOptional('isIgnoringBatteryOptimizations', m => m.isIgnoringBatteryOptimizations(), true),
   openBatteryOptimizationSettings: () =>
     callOptional('openBatteryOptimizationSettings', m => m.openBatteryOptimizationSettings(), undefined),
+  getBufferStatus: () => callOptional('getBufferStatus', m => m.getBufferStatus(), null),
+  setTorch: enabled => callOptional('setTorch', m => m.setTorch(enabled), false),
+  setBeepVolume: level => {
+    if (typeof NativeCircularBuffer?.setBeepVolume === 'function') NativeCircularBuffer.setBeepVolume(level);
+  },
 };
 
 export const circularBufferEvents = NativeCircularBuffer
   ? new NativeEventEmitter(NativeModules.CircularBufferModule)
   : undefined;
+
+export type NativeBufferStatus = { bufferedSeconds: number; torchAvailable: boolean; torchOn: boolean };
 
 export type CircularBufferErrorEvent = { code: string; message: string };
 

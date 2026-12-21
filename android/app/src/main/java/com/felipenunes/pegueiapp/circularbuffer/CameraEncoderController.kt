@@ -51,6 +51,9 @@ private val QUALITY_PRESET_SIZES = listOf(
 /** Mirrors VIDEO_FPS_OPTIONS in shared/types/index.ts. */
 private val CANDIDATE_FPS_OPTIONS = listOf(24, 30, 60)
 
+/** What JS polls while the camera is in front, see [CameraEncoderController.bufferStatus]. */
+data class BufferStatus(val bufferedSeconds: Double, val torchAvailable: Boolean, val torchOn: Boolean)
+
 data class ZoomInfo(val minZoom: Double, val maxZoom: Double, val hasUltraWide: Boolean)
 
 interface CameraEncoderCallback {
@@ -157,6 +160,10 @@ object CameraEncoderController {
      *  handles reapplying the user's chosen zoom after a full cold restart; *kept* across the
      *  native-initiated recovery restarts (keepZoom = true), which JS never hears about. */
     private var appliedZoom: Float? = null
+    /** Same life cycle as [appliedZoom]: reapplied to every fresh builder, kept across a
+     *  native-initiated reopen, off again after a real stop. */
+    @Volatile private var torchOn = false
+    @Volatile private var torchAvailable = false
 
     /** True while the app is backgrounded/screen-off -- see [enterBackgroundMode]. Unlike
      *  the fields above, this is NOT reset in [stopInternal]: an explicit stopBuffering()
@@ -216,7 +223,7 @@ object CameraEncoderController {
     private var deviceGen = 0
     private var sessionGen = 0
 
-    private var ringBuffer: FrameRingBuffer? = null
+    @Volatile private var ringBuffer: FrameRingBuffer? = null
 
     // Continuously-running mic capture + AAC encoder, parallel to the video
     // encoder/drain thread above. isAudioRunning is separate from isRunning:
@@ -691,7 +698,7 @@ object CameraEncoderController {
                 cameraHandler,
             )
         } catch (e: SecurityException) {
-            stopInternal(keepZoom = recovery)
+            stopInternal()
             releaseForegroundAfterFailure()
             callback?.onError(CircularBufferErrorCodes.CAMERA_PERMISSION, "Permissão de câmera não concedida.")
         } catch (t: Throwable) {
@@ -715,6 +722,7 @@ object CameraEncoderController {
         }
         maxDigitalZoom = characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
         sensorActiveArraySize = characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+        torchAvailable = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
         availableFpsRanges = characteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
             ?.map { FpsRange(it.lower, it.upper) } ?: emptyList()
         targetFpsRange = fpsRangeFor(config.fps, effectiveFps(config.fps, thermalStatus))
@@ -822,7 +830,7 @@ object CameraEncoderController {
      *   is left at the template default (plan decision).
      * - AE fps range = [targetFpsRange], which already includes any thermal
      *   step-down (see [applyThermalFps]).
-     * - the last zoom, see [reapplyZoom].
+     * - the last zoom, see [reapplyZoom], and the torch, see [applyTorch].
      */
     private fun buildRepeatingRequest(device: CameraDevice, preview: Surface?, encInputSurface: Surface): CaptureRequest.Builder =
         device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
@@ -832,6 +840,7 @@ object CameraEncoderController {
             set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
             targetFpsRange?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
             reapplyZoom(this)
+            applyTorch(this)
         }
 
     /** isRunning is still false while the INITIAL session is being built, so evaluate the
@@ -977,6 +986,7 @@ object CameraEncoderController {
 
         if (!wasEstablished && kind != CameraLossKind.DISCONNECTED) {
             appliedZoom = null
+            torchOn = false
             releaseForegroundAfterFailure()
             val message = "Câmera indisponível (código ${errorCode ?: -1}). Verifique se outro app não está usando a câmera."
             callback?.onError(errorCodeFor(kind), message)
@@ -997,6 +1007,9 @@ object CameraEncoderController {
             // isBuffering() == false restarts it from scratch.
             Log.e(TAG, "Giving up reopening the camera after $reopenAttempt attempts ($kind)")
             reopenAttempt = 0
+            // The next start is a new session: it must not light the torch by itself.
+            torchOn = false
+            appliedZoom = null
             healthRecovering = false
             healthInterrupted = true
             updateHealth("reopenGaveUp")
@@ -1757,7 +1770,15 @@ object CameraEncoderController {
                 // transient AudioRecord/encoder failure), the clip still
                 // saves successfully as video-only rather than failing the
                 // whole save.
-                val audioTrackIndex = if (audioFormat != null && allAudioFrames.isNotEmpty()) {
+                //
+                // Audio capture starts on its own (separate AudioRecord), so a
+                // frame can predate the video: MediaMuxer rejects a negative
+                // time, so those few milliseconds are dropped. Done before
+                // adding the track, because one with no samples can make
+                // stop() fail and lose the clip.
+                val startUs = allVideoFrames.first().presentationTimeUs
+                val audioFrames = allAudioFrames.filter { it.presentationTimeUs >= startUs }
+                val audioTrackIndex = if (audioFormat != null && audioFrames.isNotEmpty()) {
                     muxer.addTrack(audioFormat)
                 } else {
                     -1
@@ -1765,18 +1786,10 @@ object CameraEncoderController {
 
                 muxer.start()
 
-                val startUs = allVideoFrames.first().presentationTimeUs
-
                 data class MuxItem(val frame: EncodedFrame, val trackIndex: Int)
-                // Audio capture starts independently of video (separate
-                // AudioRecord + System.nanoTime()-seeded clock), so an
-                // audio frame can predate the video's own start. Rebasing
-                // those to a negative presentationTimeUs against startUs
-                // is rejected by MediaMuxer -- drop them, a few
-                // milliseconds of lost pre-roll audio at most.
                 val items = allVideoFrames.map { MuxItem(it, videoTrackIndex) } +
                     if (audioTrackIndex >= 0) {
-                        allAudioFrames.filter { it.presentationTimeUs >= startUs }.map { MuxItem(it, audioTrackIndex) }
+                        audioFrames.map { MuxItem(it, audioTrackIndex) }
                     } else {
                         emptyList()
                     }
@@ -1898,6 +1911,41 @@ object CameraEncoderController {
             ?: available.maxByOrNull { it.upper }
     }
 
+    /** FLASH_MODE only applies with AE_MODE_ON (the auto-flash AE modes override it). */
+    private fun applyTorch(builder: CaptureRequest.Builder) {
+        builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+        builder.set(
+            CaptureRequest.FLASH_MODE,
+            if (torchOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF,
+        )
+    }
+
+    /** Same mutate-the-builder pattern as [setZoom]: never restarts the session or a recording. */
+    @Synchronized
+    fun setTorch(enabled: Boolean): Boolean {
+        val session = captureSession ?: throw IllegalStateException("O buffer não está ativo.")
+        val builder = requestBuilder ?: throw IllegalStateException("O buffer não está ativo.")
+        check(torchAvailable) { "Não foi possível ligar a lanterna." }
+        val previous = torchOn
+        torchOn = enabled
+        try {
+            applyTorch(builder)
+            session.setRepeatingRequest(builder.build(), null, cameraHandler)
+        } catch (t: Throwable) {
+            torchOn = previous
+            applyTorch(builder)
+            throw t
+        }
+        return enabled
+    }
+
+    /** Lock-free on purpose: polled every second, and must not wait for an open/stop in progress. */
+    fun bufferStatus() = BufferStatus(
+        bufferedSeconds = (ringBuffer?.durationUs ?: 0L) / 1_000_000.0,
+        torchAvailable = torchAvailable && isRunning.get(),
+        torchOn = torchOn && isRunning.get(),
+    )
+
     private fun cropRegionForZoom(activeArray: Rect, zoom: Float): Rect {
         val centerX = activeArray.width() / 2
         val centerY = activeArray.height() / 2
@@ -1930,7 +1978,7 @@ object CameraEncoderController {
      * in the foreground) is saved rather than dropped; recovery paths have
      * already finalized theirs by now.
      *
-     * @param keepZoom keep [appliedZoom] for a native-initiated reopen (JS
+     * @param keepZoom keep [appliedZoom] and [torchOn] for a native-initiated reopen (JS
      *   doesn't know one happened, so nothing else would restore the zoom).
      */
     private fun stopInternal(keepZoom: Boolean = false) {
@@ -1947,7 +1995,11 @@ object CameraEncoderController {
         sensorActiveArraySize = null
         targetFpsRange = null
         availableFpsRanges = emptyList()
-        if (!keepZoom) appliedZoom = null
+        torchAvailable = false
+        if (!keepZoom) {
+            appliedZoom = null
+            torchOn = false
+        }
 
         try {
             captureSession?.stopRepeating()

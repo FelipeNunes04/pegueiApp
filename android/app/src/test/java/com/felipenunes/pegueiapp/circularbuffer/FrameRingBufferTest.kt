@@ -18,6 +18,18 @@ class FrameRingBufferTest {
     }
 
     @Test
+    fun `reports how much footage is held, capped at the window`() {
+        val buffer = FrameRingBuffer(windowUs = 5_000_000L)
+        assertEquals(0L, buffer.durationUs)
+        for (i in 0..60) buffer.add(syntheticFrame(i))
+        assertEquals(60 * frameIntervalUs, buffer.durationUs)
+        for (i in 61..600) buffer.add(syntheticFrame(i))
+        assertTrue(buffer.durationUs in 4_900_000L..5_000_000L)
+        buffer.clear()
+        assertEquals(0L, buffer.durationUs)
+    }
+
+    @Test
     fun `preserves insertion order for frames within the window`() {
         val buffer = FrameRingBuffer(windowUs = 10_000_000L)
         for (i in 0 until 60) {

@@ -195,20 +195,14 @@ describe('App', () => {
       pushSpy.mockRestore();
     });
 
-    it('uses dark status-bar content in light mode', async () => {
-      const { findByTestId } = await render(<App />);
-      await findByTestId('onboarding-screen');
-
-      expect(pushSpy).toHaveBeenCalledWith(expect.objectContaining({ barStyle: 'dark-content' }));
-    });
-
-    it('uses light status-bar content in dark mode', async () => {
-      mockedUseColorScheme.mockReturnValue('dark');
+    it.each(['light', 'dark'] as const)('is light on the dark screens when the system theme is %s', async theme => {
+      mockedUseColorScheme.mockReturnValue(theme);
 
       const { findByTestId } = await render(<App />);
       await findByTestId('onboarding-screen');
 
       expect(pushSpy).toHaveBeenCalledWith(expect.objectContaining({ barStyle: 'light-content' }));
+      expect(pushSpy).not.toHaveBeenCalledWith(expect.objectContaining({ barStyle: 'dark-content' }));
     });
   });
 });

@@ -1,3 +1,5 @@
-• Pesca Certa can now open Peguei's camera on iPhone too.
-• Crash and performance reports so we can fix problems faster. You can turn them off in Settings → Privacy.
-• The back button on the export screen now says "Vídeo".
+• Simpler badge: shows when the seconds before your tap are ready and whether "Peguei!" is being heard.
+• Torch on the camera screen, before and while recording.
+• Choose the beep volume in Settings.
+• A stray tap no longer ends your recording.
+• Fixed crashes that closed the app.

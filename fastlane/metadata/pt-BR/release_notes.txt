@@ -1,1 +1,5 @@
-• Comando de voz: diga "Peguei!" e o app salva o vídeo, sem tocar na tela. Ligue em Configurações. Funciona sem internet, e o áudio não sai do celular.
+• Lente 0,5x nos iPhones com câmera ultra-angular.
+• Selo mais simples: mostra quando os segundos de antes estão prontos e se o "Peguei!" está sendo ouvido.
+• Lanterna na câmera, antes e durante a gravação.
+• Escolha o volume do bipe em Configurações.
+• Um toque errado não encerra mais a gravação.

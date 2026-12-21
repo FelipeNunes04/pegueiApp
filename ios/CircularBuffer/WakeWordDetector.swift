@@ -98,9 +98,17 @@ final class WakeWordDetector {
         return Availability(available: reason == "ok", reason: reason, keywords: keywords.map(keywordLabel))
     }
 
-    static func create(gateConfig: WakeWordGateConfig) -> WakeWordDetector? {
+    /// The callbacks go in here, before `start()` is queued: set afterwards, a
+    /// fast model-loading failure would find no `onError` and be lost.
+    static func create(
+        gateConfig: WakeWordGateConfig,
+        onDetected: @escaping (String) -> Void,
+        onError: @escaping (String, String?) -> Void
+    ) -> WakeWordDetector? {
         guard availability().available, let directoryPath else { return nil }
         let detector = WakeWordDetector(directory: directoryPath, keywordFiles: keywordFiles(files(in: directoryPath)), gateConfig: gateConfig)
+        detector.onDetected = onDetected
+        detector.onError = onError
         detector.queue.async { detector.start() }
         return detector
     }

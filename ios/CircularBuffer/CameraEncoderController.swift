@@ -9,6 +9,8 @@ struct BufferConfig {
     let width: Int
     let height: Int
     let fps: Int
+    /// Whether 0.5x may be offered (Remote Config `ultra_wide_enabled`).
+    let ultraWide: Bool
 }
 
 /// The (width, height) pixel dimensions for each quality preset, mirrored
@@ -199,7 +201,7 @@ final class CameraEncoderController: NSObject {
     private var isRunning = false
 
     // The physical/virtual capture device currently feeding the session, set
-    // once `openCameraAndStart()` successfully adds it as an input and
+    // once `openCameraAndStartOnSessionQueue()` successfully adds it as an input and
     // cleared on teardown. Zoom reads/writes `videoZoomFactor` directly on
     // this device via `lockForConfiguration()`, which only locks device
     // *configuration*, not the `AVCaptureSession` itself -- it doesn't call
@@ -210,7 +212,7 @@ final class CameraEncoderController: NSObject {
     private let deviceLock = NSLock()
 
     // The fps actually applied to the current session (set alongside
-    // activeFormat in openCameraAndStart), snapshotted into PendingSave at
+    // activeFormat in openCameraAndStartOnSessionQueue), snapshotted into PendingSave at
     // startManualRecording time so finalizeSave stamps the clip's per-frame
     // duration metadata with the real capture rate instead of an assumed
     // constant.
@@ -289,6 +291,14 @@ final class CameraEncoderController: NSObject {
 
     private var pressureObservation: NSKeyValueObservation?
 
+    /// sessionQueue-confined. What the user last asked for, so a recovery
+    /// restart (which JS never hears about) can light the torch again. An
+    /// ordinary start always begins with it off.
+    private var torchWanted = false
+    /// sessionQueue-confined. Last zoom applied, in display units, kept
+    /// across recovery restarts for the same reason.
+    private var displayZoom: Double = 1
+
     private override init() {
         super.init()
         Self.removeLeftoverDiagnosticsLog()
@@ -358,7 +368,7 @@ final class CameraEncoderController: NSObject {
         stateLock.unlock()
 
         // The actual "should I start" decision is deferred onto sessionQueue
-        // -- the same serial queue stopInternal()/openCameraAndStart() run
+        // -- the same serial queue stopInternal()/openCameraAndStartOnSessionQueue() run
         // on -- instead of being decided synchronously here. Deciding here
         // against a stateLock snapshot would race a *pending, already
         // dispatched but not yet executed* stopInternal(): this method could
@@ -376,7 +386,7 @@ final class CameraEncoderController: NSObject {
             let shouldStart = self.previewLayer != nil && !self.isRunning
             self.stateLock.unlock()
             if shouldStart {
-                self.openCameraAndStart()
+                self.openCameraAndStartOnSessionQueue()
             }
         }
     }
@@ -398,7 +408,7 @@ final class CameraEncoderController: NSObject {
             let shouldStart = self.pendingConfig != nil && !self.isRunning
             self.stateLock.unlock()
             if shouldStart {
-                self.openCameraAndStart()
+                self.openCameraAndStartOnSessionQueue()
             } else {
                 // Already running (e.g. the view re-entered the window):
                 // a re-attached layer still needs pocket mode's state.
@@ -427,17 +437,11 @@ final class CameraEncoderController: NSObject {
         stopInternal(clearPendingConfig: false)
     }
 
-    private func openCameraAndStart() {
-        sessionQueue.async { [weak self] in
-            self?.openCameraAndStartOnSessionQueue()
-        }
-    }
-
-    /// The actual pipeline bring-up. Must run on `sessionQueue` -- split out
-    /// of `openCameraAndStart()` so the recovery paths (`restartPipeline`),
-    /// which already run on that queue, can tear down and reopen
-    /// synchronously in one block instead of queueing two separate blocks
-    /// that other work could interleave with.
+    /// The actual pipeline bring-up. Must run on `sessionQueue`, inside the
+    /// same block that checked `isRunning`: queued as a second block,
+    /// configureAndArm() and attachPreviewLayer() could both pass the check
+    /// and open the camera twice, leaking the first encoder session. Recovery
+    /// (`restartPipeline`) also relies on it to tear down and reopen in one block.
     private func openCameraAndStartOnSessionQueue() {
         // Consumed up front so every early-return failure path below also
         // clears it -- a stale `true` would make the *next* ordinary start
@@ -492,7 +496,7 @@ final class CameraEncoderController: NSObject {
         try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker, .allowBluetooth])
         try? AVAudioSession.sharedInstance().setActive(true)
 
-        guard let device = Self.pickBackCameraDevice() else {
+        guard let device = Self.pickBackCameraDevice(for: config) else {
             self.delegate?.cameraEncoderController(self, didFailWithCode: CircularBufferErrorCode.encoderInitFailed, message: "Nenhuma câmera traseira disponível.")
             return
         }
@@ -557,6 +561,8 @@ final class CameraEncoderController: NSObject {
                 device.automaticallyAdjustsVideoHDREnabled = false
                 device.isVideoHDREnabled = false
             }
+            if !isRecoveryRestart { self.displayZoom = 1 }
+            Self.applyInitialZoom(self.displayZoom, to: device)
             device.unlockForConfiguration()
             self.stateLock.lock()
             self.activeFps = config.fps
@@ -664,36 +670,59 @@ final class CameraEncoderController: NSObject {
             self.publishHealth(reason: "interruptedAtStart")
         }
 
+        if !isRecoveryRestart {
+            torchWanted = false
+        } else if torchWanted, let device = activeDevice {
+            // Best-effort: the button reads the real state back.
+            try? applyTorch(true, on: device)
+        }
+
         // Inputs/outputs were just removed and re-added, which gives the
         // preview layer a brand-new connection (enabled by default) -- pocket
         // mode's "preview off" has to be re-applied to it.
         self.applyPreviewSuppression()
     }
 
-    /// The plain single-lens back **wide** camera, and only that (user
-    /// decision 2026-10-21, battery/reliability pass). This used to prefer a
-    /// virtual multi-lens device (`.builtInTripleCamera`, then
-    /// `.builtInDualWideCamera`) so `videoZoomFactor` could sweep across
-    /// physical lenses -- but:
-    ///
-    /// - the ultra-wide half of that never worked anyway: confirmed on a
-    ///   physical triple-camera iPhone that `minAvailableVideoZoomFactor`
-    ///   stays clamped to the wide lens for every format a plain
-    ///   (non-multicam) `AVCaptureSession` offers, and forcing
-    ///   `videoZoomFactor` below it crashes with `NSRangeException` (see
-    ///   DECISIONS.md "Camera zoom (0.5x correction)");
-    /// - a virtual device keeps the constituent-lens switching machinery
-    ///   (and, depending on zoom/light, a second sensor) powered for as
-    ///   long as the camera is open, which for an always-on pre-roll app is
-    ///   the whole session -- measurable draw for a feature (optical
-    ///   telephoto at 2x/3x+) the user decided wasn't worth it. Zoom above
-    ///   1x is digital (sensor crop) on the wide lens now.
-    ///
-    /// `AVCaptureDevice.default(_:for:position:)` returns nil (not a crash)
-    /// when there's no such camera (e.g. a Simulator), which callers already
-    /// handle.
-    private static func pickBackCameraDevice() -> AVCaptureDevice? {
+    private static func wideCamera() -> AVCaptureDevice? {
         AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+    }
+
+    /// The camera to open. With an ultra-wide lens (0.5x) that's the virtual
+    /// wide + ultra-wide device, whose `videoZoomFactor` moves between both
+    /// lenses without touching the session -- so 0.5x can be picked during a
+    /// recording. The telephoto isn't included: the triple-camera device would
+    /// keep one more sensor in play for a zoom this app doesn't need.
+    ///
+    /// Falls back to the plain wide camera when the phone has no ultra-wide,
+    /// when Remote Config turned it off (`ultra_wide_enabled`; the virtual
+    /// device may cost battery), or when the pair can't deliver the exact
+    /// resolution and fps asked for: 0.5x must never lower the quality.
+    ///
+    /// Returns nil (not a crash) when there's no camera, e.g. a Simulator.
+    private static func pickBackCameraDevice(for config: BufferConfig) -> AVCaptureDevice? {
+        if config.ultraWide,
+           let dual = AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back),
+           !dual.virtualDeviceSwitchOverVideoZoomFactors.isEmpty,
+           let format = pickFormat(for: dual, width: config.width, height: config.height, fps: config.fps),
+           format.videoSupportedFrameRateRanges.contains(where: { Double(config.fps) >= $0.minFrameRate && Double(config.fps) <= $0.maxFrameRate }) {
+            return dual
+        }
+        return wideCamera()
+    }
+
+    /// Must be called inside `lockForConfiguration()`, after `activeFormat` is
+    /// set (which resets the zoom). A virtual device opens on its ultra-wide
+    /// lens, so without this every start would put 0.5x frames in the pre-roll
+    /// until JS corrects it, and a recovery restart (which JS never hears
+    /// about) would stay there.
+    private static func applyInitialZoom(_ displayZoom: Double, to device: AVCaptureDevice) {
+        let zoom = CGFloat(displayZoom) * wideLensReferenceZoom(for: device)
+        device.videoZoomFactor = min(max(zoom, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+        // Change lens only when the zoom changes: by default iOS also swaps on
+        // its own for close focus or low light, a visible jump mid-video.
+        if device.primaryConstituentDeviceSwitchingBehavior != .unsupported {
+            device.setPrimaryConstituentDeviceSwitchingBehavior(.restricted, restrictedSwitchingBehaviorConditions: .videoZoomChanged)
+        }
     }
 
     /// Finds a device format whose pixel dimensions match the requested
@@ -741,7 +770,7 @@ final class CameraEncoderController: NSObject {
     /// capabilities response as "couldn't determine, don't restrict
     /// anything" (see cameraStore.ts).
     func captureCapabilities() -> CaptureCapabilities {
-        guard let device = Self.pickBackCameraDevice() else {
+        guard let device = Self.wideCamera() else {
             return CaptureCapabilities(supportedQualities: [], fpsByQuality: [:])
         }
 
@@ -774,14 +803,9 @@ final class CameraEncoderController: NSObject {
     /// Pro: switch-overs `[2, 6]`, so `2.0` = wide/"1x"; see DECISIONS.md
     /// "Camera zoom").
     ///
-    /// Since `pickBackCameraDevice()` now only ever returns the plain
-    /// `.builtInWideAngleCamera` (2026-10-21), the switch-over array is
-    /// always empty in practice and this takes the fallback branch:
-    /// `minAvailableVideoZoomFactor` (1.0 on the wide lens) *is* the wide
-    /// lens, so display and internal units coincide and there's no
-    /// ultra-wide below it. The virtual-device branch is kept anyway so
-    /// re-enabling a multi-lens device later can't silently reintroduce the
-    /// "1x is actually 0.5x" unit bug this function exists to prevent.
+    /// A plain wide camera has no switch-over factors: there
+    /// `minAvailableVideoZoomFactor` (1.0) *is* the wide lens, so display and
+    /// internal units coincide.
     private static func wideLensReferenceZoom(for device: AVCaptureDevice) -> CGFloat {
         if let wideLensFactor = device.virtualDeviceSwitchOverVideoZoomFactors.first {
             return CGFloat(wideLensFactor.doubleValue)
@@ -795,8 +819,7 @@ final class CameraEncoderController: NSObject {
     /// `beginConfiguration()`/`commitConfiguration()`, so it cannot restart
     /// the capture session or interrupt an in-flight manual recording.
     /// `factor` and the returned applied value are both **display** units
-    /// (1.0 = wide lens; with the wide-only device everything above that is
-    /// digital zoom) -- see `wideLensReferenceZoom`.
+    /// (1.0 = wide lens; below it the ultra-wide, above it digital zoom) -- see `wideLensReferenceZoom`.
     func setZoom(factor: Double, onSet: @escaping (Double) -> Void, onFailed: @escaping (String, String) -> Void) {
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -814,7 +837,8 @@ final class CameraEncoderController: NSObject {
                 try device.lockForConfiguration()
                 device.videoZoomFactor = clampedInternal
                 device.unlockForConfiguration()
-                onSet(Double(clampedInternal / referenceZoom))
+                self.displayZoom = Double(clampedInternal / referenceZoom)
+                onSet(self.displayZoom)
             } catch {
                 onFailed(CircularBufferErrorCode.saveFailed, "Falha ao ajustar o zoom: \(error.localizedDescription)")
             }
@@ -827,9 +851,7 @@ final class CameraEncoderController: NSObject {
     /// is below some hardcoded threshold, which is what made 0.5x invisible
     /// on every triple/dual-wide-camera device (their internal minimum is
     /// always exactly `1.0`, by definition of it being *a* minimum, whether
-    /// or not that minimum happens to be the ultra-wide lens). With the
-    /// wide-only back camera (2026-10-21) `hasUltraWide` is always `false`
-    /// and `minZoom` is `1.0`; JS already hides the 0.5x pill in that case.
+    /// or not that minimum happens to be the ultra-wide lens).
     func zoomInfo(onResult: @escaping (Double, Double, Bool) -> Void, onFailed: @escaping (String, String) -> Void) {
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -1466,6 +1488,60 @@ final class CameraEncoderController: NSObject {
     /// when the JS side actually stops buffering (CameraScreen unmounting).
     /// Clears `pendingConfig` too, unlike `detachPreviewLayer`'s internal-only
     /// teardown above.
+    // MARK: Torch and status
+
+    /// Lights/turns off the torch on the running device. Device-level
+    /// configuration, like zoom: never touches the session or a recording.
+    func setTorch(enabled: Bool, onSet: @escaping (Bool) -> Void, onFailed: @escaping (String, String) -> Void) {
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            self.deviceLock.lock()
+            let device = self.activeDevice
+            self.deviceLock.unlock()
+            guard let device else {
+                onFailed(CircularBufferErrorCode.notBuffering, "O buffer não está ativo.")
+                return
+            }
+            do {
+                try self.applyTorch(enabled, on: device)
+                self.torchWanted = enabled
+                onSet(enabled)
+            } catch {
+                onFailed(CircularBufferErrorCode.torchUnavailable, "Não foi possível ligar a lanterna.")
+            }
+        }
+    }
+
+    private struct TorchUnavailableError: Error {}
+
+    private func applyTorch(_ enabled: Bool, on device: AVCaptureDevice) throws {
+        // isTorchAvailable goes false while the phone is too hot.
+        guard device.hasTorch, !enabled || device.isTorchAvailable else { throw TorchUnavailableError() }
+        try device.lockForConfiguration()
+        defer { device.unlockForConfiguration() }
+        if enabled {
+            try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+        } else {
+            device.torchMode = .off
+        }
+    }
+
+    /// Cheap snapshot JS polls: real buffered footage, and the torch as the
+    /// hardware reports it (iOS turns it off by itself on heat or background).
+    func bufferStatus() -> (bufferedSeconds: Double, torchAvailable: Bool, torchOn: Bool) {
+        stateLock.lock()
+        let buffer = ringBuffer
+        stateLock.unlock()
+        deviceLock.lock()
+        let device = activeDevice
+        deviceLock.unlock()
+        return (
+            Double(buffer?.durationUs ?? 0) / 1_000_000,
+            device?.hasTorch ?? false,
+            device?.isTorchActive ?? false
+        )
+    }
+
     func stop() {
         stopInternal(clearPendingConfig: true)
     }
@@ -1697,6 +1773,9 @@ extension CameraEncoderController {
             // OS then), the pipeline gets a full fresh window to resume on
             // its own before the watchdog judges it.
             self.watchdog.restartWindow(now: Self.uptime)
+            // iOS turns the torch off in the background; don't let a later
+            // recovery restart light it by surprise.
+            self.torchWanted = self.torchWanted && self.bufferStatus().torchOn
             if self.needsSessionRestartOnActive {
                 self.needsSessionRestartOnActive = false
                 self.startSessionRetryChain()

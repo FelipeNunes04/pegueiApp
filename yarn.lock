@@ -9946,10 +9946,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-create-thumbnail@npm:^2.2.0":
+"react-native-create-thumbnail@npm:2.2.0":
   version: 2.2.0
   resolution: "react-native-create-thumbnail@npm:2.2.0"
   checksum: e2788191f1c2f055b270f92f9ce1f35d00051cea0a55ca0ef85298f11e2a29b681bd656a1a3df1552b12b4e4932cd33c164f884ea70644a09b709d9315ecec57
+  languageName: node
+  linkType: hard
+
+"react-native-create-thumbnail@patch:react-native-create-thumbnail@npm%3A2.2.0#./.yarn/patches/react-native-create-thumbnail-npm-2.2.0-4bdd606e81.patch::locator=Peguei%40workspace%3A.":
+  version: 2.2.0
+  resolution: "react-native-create-thumbnail@patch:react-native-create-thumbnail@npm%3A2.2.0#./.yarn/patches/react-native-create-thumbnail-npm-2.2.0-4bdd606e81.patch::version=2.2.0&hash=dbfdd1&locator=Peguei%40workspace%3A."
+  checksum: 2a69ad37811f7f60093d398ff662b9a0dabe5291b2c24e3dca0e80bbc0c6574fdab3259ec4daf70aca9e26eb86fed1737c64f0b36b680f7c2e6be16c953f1a4a
   languageName: node
   linkType: hard
 

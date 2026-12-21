@@ -62,7 +62,12 @@ export interface AppSettings {
   /** "Peguei!" wake word toggles recording (only offered when the build ships the keyword model). */
   voiceCommandEnabled: boolean;
   voiceSensitivity: VoiceSensitivity;
+  /** The record start/stop beep. The vibration doesn't depend on it. */
+  beepVolume: BeepVolume;
 }
+
+export type BeepVolume = 'off' | 'low' | 'normal' | 'high';
+export const BEEP_VOLUME_OPTIONS: readonly BeepVolume[] = ['off', 'low', 'normal', 'high'];
 
 /** Wake-word sensitivity (score threshold 0.7 / 0.5 / 0.3): low = fewer false triggers in noise, high = hears quieter/farther speech. */
 export type VoiceSensitivity = 'low' | 'medium' | 'high';
@@ -111,6 +116,8 @@ export interface BufferConfig {
   width: number;
   height: number;
   fps: number;
+  /** iOS: open the wide + ultra-wide pair so 0.5x is available. Android always offers it where the phone does. */
+  ultraWide: boolean;
 }
 
 export interface SaveClipResult {
