@@ -185,35 +185,32 @@ export const styles = StyleSheet.create({
     ...typography.bodyStrong,
     color: colors.accent,
   },
-  proCta: {
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    marginTop: 12,
-  },
-  proCtaLabel: {
-    ...typography.bodyStrong,
-    color: colors.textLight,
-    textAlign: 'center',
-  },
-  restoreRow: {
-    padding: 16,
-    minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  restoreLabel: {
-    ...typography.bodyStrong,
-    color: colors.accent,
-  },
-  restoreMessage: {
+  pixDescription: {
     fontSize: 13,
     lineHeight: 18,
     color: 'rgba(242,245,245,0.72)',
-    textAlign: 'center',
+  },
+  pixCopyRow: {
+    padding: 16,
+    minHeight: 56,
+  },
+  pixLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(242,245,245,0.72)',
+    marginBottom: 4,
+  },
+  pixKey: {
+    ...typography.bodyStrong,
+    fontSize: 16,
+    color: colors.textDark,
+    letterSpacing: 0.3,
+  },
+  pixCopyHint: {
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+    color: colors.accent,
     marginTop: 6,
   },
   versionLabel: {
