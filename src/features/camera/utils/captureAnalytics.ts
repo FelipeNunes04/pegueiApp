@@ -2,8 +2,6 @@ import { recordError, track, type Lente } from '../../../analytics';
 import { Platform } from 'react-native';
 import { useSettingsStore } from '../../settings/store/settingsStore';
 import { useCameraStore } from '../store/cameraStore';
-import { hasProCaptureNow } from '../../billing/entitlementsStore';
-import { effectiveFps, effectiveQuality } from '../../billing/planLimits';
 import type { VideoFps, VideoQuality } from '../../../shared/types';
 
 /** Below 1x the ultra-wide (0.5x) lens is the one capturing. */
@@ -18,18 +16,13 @@ export interface CaptureContext {
   lente: Lente;
 }
 
-/**
- * The settings in effect right now, read from the stores (no render needed).
- * Quality and fps are what the camera really records: a free user with 4K
- * or 60 fps saved records 1080p/30 (see billing/planLimits.ts).
- */
+/** The settings in effect right now, read from the stores (no render needed). */
 export function currentCaptureContext(): CaptureContext {
   const settings = useSettingsStore.getState();
-  const hasProCapture = hasProCaptureNow();
   return {
     buffer_s: settings.bufferSeconds,
-    resolucao: effectiveQuality(settings.videoQuality, hasProCapture),
-    fps: effectiveFps(settings.fps, hasProCapture),
+    resolucao: settings.videoQuality,
+    fps: settings.fps,
     lente: lensForZoom(useCameraStore.getState().zoomFactor),
   };
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import Clipboard from '@react-native-clipboard/clipboard';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,15 +29,6 @@ import { useVoiceCommandAvailability } from '../camera/hooks/useVoiceCommand';
 import { playStartFeedback, playStopFeedback } from '../camera/utils/recordingFeedback';
 import { getClipsUsage } from '../../shared/utils/files';
 import { SUPPORT_EMAIL, openProblemReport } from './support';
-import {
-  currentPlan,
-  isPaywallEnabled,
-  useEntitlementsStore,
-  useIsPro,
-  useProCapture,
-} from '../billing/entitlementsStore';
-import { openManageSubscription, restorePurchases } from '../billing/billing';
-import { isFpsPro, isQualityPro, type ProFeature } from '../billing/planLimits';
 import { SettingsGroup } from './components/SettingsGroup';
 import { SettingLinkRow, SettingRow, SettingSwitchRow } from './components/SettingRow';
 import { SegmentedControl, type SegmentedOption } from './components/SegmentedControl';
@@ -297,95 +288,42 @@ function PrivacyGroup() {
   );
 }
 
-const PLAN_LABEL = { gratis: 'Grátis', pro_mensal: 'Pro mensal', pro_anual: 'Pro anual', pro: 'Pro' } as const;
+// Pix key (e-mail) for optional donations -- e-mail keys don't expose a
+// government ID, unlike a CPF key (see conversation 2026-07-15).
+const PIX_KEY = 'felipennunes04@icloud.com';
 
-const RESTORE_MESSAGE = {
-  restored: 'Assinatura encontrada. O Pro está liberado.',
-  none: 'Não achamos assinatura ativa nessa conta da loja.',
-  error: 'Não deu para falar com a loja agora. Tente de novo.',
-} as const;
+function DonationGroup() {
+  const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-function formatDate(ms: number): string {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
 
-function ProGroup({ onOpenPaywall }: { onOpenPaywall: (feature: ProFeature) => void }) {
-  const isPro = useIsPro();
-  const snapshot = useEntitlementsStore(s => s.snapshot);
-  const [restoring, setRestoring] = useState(false);
-  const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
-
-  const handleRestore = async () => {
-    setRestoring(true);
-    setRestoreMessage(null);
-    const outcome = await restorePurchases();
-    setRestoring(false);
-    setRestoreMessage(
-      outcome === 'restored' || outcome === 'none' ? RESTORE_MESSAGE[outcome] : RESTORE_MESSAGE.error,
-    );
+  const handleCopy = () => {
+    Clipboard.setString(PIX_KEY);
+    track('donation_pix_copied');
+    setCopied(true);
+    clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  if (isPro) {
-    const expiresAt = snapshot?.expiresAt ?? null;
-    return (
-      <View testID="settings-pro-section">
-        <SettingsGroup title="Peguei Pro">
-          <SettingRow
-            title="Seu plano"
-            helper={PLAN_LABEL[currentPlan(snapshot)]}
-            helperTestID="settings-pro-status"
-          >
-            {expiresAt !== null && (
-              <Text style={styles.inlineHint}>
-                {`${snapshot?.willRenew ? 'Renova em' : 'Acesso até'} ${formatDate(expiresAt)}.`}
-              </Text>
-            )}
-          </SettingRow>
-          <SettingLinkRow
-            title="Gerenciar ou cancelar assinatura"
-            onPress={() => openManageSubscription()}
-            testID="settings-manage-subscription"
-          />
-        </SettingsGroup>
-      </View>
-    );
-  }
-
   return (
-    <View testID="settings-pro-section">
-      <SettingsGroup title="Peguei Pro">
-        <SettingRow
-          title="Grave em 4K e a 60 quadros por segundo"
-          helper="Salvar e compartilhar continuam grátis, sempre."
-        >
-          <Pressable
-            onPress={() => onOpenPaywall('generic')}
-            style={styles.proCta}
-            accessibilityRole="button"
-            testID="settings-open-paywall"
-          >
-            <Text style={styles.proCtaLabel}>Conhecer o Peguei Pro</Text>
-          </Pressable>
-        </SettingRow>
-        <Pressable
-          onPress={handleRestore}
-          disabled={restoring}
-          style={styles.restoreRow}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: restoring, busy: restoring }}
-          testID="settings-restore"
-        >
-          {restoring ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : (
-            <Text style={styles.restoreLabel}>Restaurar compra</Text>
-          )}
-          {restoreMessage && <Text style={styles.restoreMessage}>{restoreMessage}</Text>}
-        </Pressable>
-      </SettingsGroup>
-    </View>
+    <SettingsGroup title="Apoie o Peguei">
+      <View style={styles.row}>
+        <Text style={styles.pixDescription}>
+          O app é gratuito. Se ele te ajudou, um Pix ajuda a manter o projeto.
+        </Text>
+      </View>
+      <Pressable
+        onPress={handleCopy}
+        style={styles.pixCopyRow}
+        accessibilityRole="button"
+        testID="settings-copy-pix"
+      >
+        <Text style={styles.pixLabel}>Chave Pix (e-mail)</Text>
+        <Text style={styles.pixKey}>{PIX_KEY}</Text>
+        <Text style={styles.pixCopyHint}>{copied ? 'Copiado!' : 'Toque para copiar'}</Text>
+      </Pressable>
+    </SettingsGroup>
   );
 }
 
@@ -409,13 +347,6 @@ export function SettingsScreen({ navigation }: Props) {
   const setVoiceCommandEnabled = useSettingsStore(s => s.setVoiceCommandEnabled);
   const setVoiceSensitivity = useSettingsStore(s => s.setVoiceSensitivity);
   const voiceAvailability = useVoiceCommandAvailability();
-  const isPro = useIsPro();
-  const hasProCapture = useProCapture();
-  const showPro = isPaywallEnabled() || isPro;
-  const openPaywall = useCallback(
-    (feature: ProFeature) => navigation.navigate('Paywall', { feature, origem: 'configuracoes' }),
-    [navigation],
-  );
 
   const captureCapabilities = useCameraStore(s => s.captureCapabilities);
   const loadCaptureCapabilities = useCameraStore(s => s.loadCaptureCapabilities);
@@ -458,43 +389,25 @@ export function SettingsScreen({ navigation }: Props) {
 
   const qualityOptions = useMemo<SegmentedOption<VideoQuality>[]>(
     () =>
-      QUALITY_OPTIONS.map(option => {
-        const locked = !hasProCapture && isQualityPro(option);
-        return {
-          value: option,
-          label: QUALITY_LABEL[option] + (locked ? ' · PRO' : ''),
-          testID: `quality-${option}`,
-          disabled: !isQualitySupported(captureCapabilities, option),
-          accessibilityHint: locked ? 'Recurso do Peguei Pro' : undefined,
-        };
-      }),
-    [captureCapabilities, hasProCapture],
+      QUALITY_OPTIONS.map(option => ({
+        value: option,
+        label: QUALITY_LABEL[option],
+        testID: `quality-${option}`,
+        disabled: !isQualitySupported(captureCapabilities, option),
+      })),
+    [captureCapabilities],
   );
 
   const fpsOptions = useMemo<SegmentedOption<number>[]>(
     () =>
-      VIDEO_FPS_OPTIONS.map(option => {
-        const locked = !hasProCapture && isFpsPro(option);
-        return {
-          value: option,
-          label: String(option) + (locked ? ' · PRO' : ''),
-          testID: `fps-${option}`,
-          disabled: !isFpsSupported(captureCapabilities, videoQuality, option),
-          accessibilityHint: locked ? 'Recurso do Peguei Pro' : undefined,
-        };
-      }),
-    [captureCapabilities, videoQuality, hasProCapture],
+      VIDEO_FPS_OPTIONS.map(option => ({
+        value: option,
+        label: String(option),
+        testID: `fps-${option}`,
+        disabled: !isFpsSupported(captureCapabilities, videoQuality, option),
+      })),
+    [captureCapabilities, videoQuality],
   );
-
-  const handleQualityChange = (option: VideoQuality) => {
-    if (!hasProCapture && isQualityPro(option)) openPaywall('quality_4k');
-    else setVideoQuality(option);
-  };
-  const handleFpsChange = (value: number) => {
-    const option = value as (typeof VIDEO_FPS_OPTIONS)[number];
-    if (!hasProCapture && isFpsPro(option)) openPaywall('fps_60');
-    else setFps(option);
-  };
 
   const renderBackButton = useCallback(
     () => <SettingsBackButton onPress={() => navigation.goBack()} />,
@@ -511,8 +424,6 @@ export function SettingsScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
       testID="settings-screen"
     >
-      {showPro && <ProGroup onOpenPaywall={openPaywall} />}
-
       <SettingsGroup title="Gravação">
         <SettingRow
           title="Tempo antes do toque"
@@ -541,7 +452,7 @@ export function SettingsScreen({ navigation }: Props) {
           <SegmentedControl
             options={qualityOptions}
             value={videoQuality}
-            onChange={handleQualityChange}
+            onChange={setVideoQuality}
           />
           {unsupportedQualities.length > 0 && (
             <Text style={styles.inlineHint} testID="quality-unsupported-hint">
@@ -555,18 +466,12 @@ export function SettingsScreen({ navigation }: Props) {
           <SegmentedControl
             options={fpsOptions}
             value={fps}
-            onChange={handleFpsChange}
+            onChange={value => setFps(value as (typeof VIDEO_FPS_OPTIONS)[number])}
           />
           {unsupportedFps.length > 0 && (
             <Text style={styles.inlineHint} testID="fps-unsupported-hint">
               Indisponível em {QUALITY_LABEL[videoQuality]} neste aparelho:{' '}
               {unsupportedFps.join(', ')}.
-            </Text>
-          )}
-          {!hasProCapture && (isQualityPro(videoQuality) || isFpsPro(fps)) && (
-            <Text style={styles.inlineHint} testID="pro-capture-downgrade-hint">
-              No plano grátis o Peguei grava em até 1080p a 30 quadros. Sua escolha fica guardada e
-              volta quando você assinar o Pro.
             </Text>
           )}
         </SettingRow>
@@ -677,6 +582,13 @@ export function SettingsScreen({ navigation }: Props) {
       />
 
       <PrivacyGroup />
+
+      {/* Apple rejected the App Store submission (guideline 3.1.1) over this
+          box: any in-app monetary transaction, even an optional donation,
+          must go through In-App Purchase. Google Play has no equivalent
+          restriction, so this stays visible on Android -- see DECISIONS.md
+          "Monetization" for the full rejection/decision. */}
+      {Platform.OS !== 'ios' && <DonationGroup />}
 
       <VersionLabel />
     </ScrollView>
