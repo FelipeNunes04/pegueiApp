@@ -63,6 +63,7 @@ yarn tsc --noEmit
 
 - Android native buffer logic: `cd android && ./gradlew testDebugUnitTest`
 - iOS native buffer logic: `xcodebuild test -workspace ios/Peguei.xcworkspace -scheme Peguei -only-testing:PegueiTests -destination 'platform=iOS Simulator,name=<a simulator you have>'`
+- CI (`.github/workflows/ci.yml`): every PR and every push to `main` runs typecheck, lint, Jest, the preflight checks and the store text limits; the Android and iOS native builds and tests run only when native code or dependencies change. It uses no secrets (Firebase files are stubs, `scripts/ci-firebase-stubs.sh`) and publishes nothing: store builds stay on EAS (`docs/release.md`).
 - Detox E2E smoke test (requires a Metro server running in another terminal via `yarn start`, plus `brew install applesimutils` on macOS the first time):
   ```sh
   yarn e2e:build:ios
