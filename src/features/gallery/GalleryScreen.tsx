@@ -226,7 +226,9 @@ export function GalleryScreen({ navigation }: Props) {
     <View style={styles.container} testID="gallery-screen">
       {!loading && clips.length === 0 ? (
         <GalleryEmptyState
-          onBackToCamera={() => navigation.navigate('Camera')}
+          // popTo, not navigate: navigate would push a second camera screen on
+          // top of the one already open, and both would handle the recording.
+          onBackToCamera={() => navigation.popTo('Camera')}
         />
       ) : (
         <FlatList

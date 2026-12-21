@@ -13,6 +13,17 @@ final class FrameRingBufferTests: XCTestCase {
         )
     }
 
+    func testReportsHowMuchFootageIsHeldCappedAtTheWindow() {
+        let buffer = FrameRingBuffer(windowUs: 5_000_000)
+        XCTAssertEqual(buffer.durationUs, 0)
+        for i in 0...60 { buffer.add(syntheticFrame(Int64(i))) }
+        XCTAssertEqual(buffer.durationUs, 60 * frameIntervalUs)
+        for i in 61...600 { buffer.add(syntheticFrame(Int64(i))) }
+        XCTAssertTrue((4_900_000...5_000_000).contains(buffer.durationUs))
+        buffer.clear()
+        XCTAssertEqual(buffer.durationUs, 0)
+    }
+
     func testPreservesInsertionOrderForFramesWithinTheWindow() {
         let buffer = FrameRingBuffer(windowUs: 10_000_000)
         for i in 0..<60 {

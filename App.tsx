@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { StatusBar, View, useColorScheme } from 'react-native';
+import { StatusBar, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   NavigationContainer,
@@ -45,7 +45,6 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 markAppStartForCameraTrace();
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
   const hydrated = useOnboardingStore(s => s.hydrated);
   const hasCompletedOnboarding = useOnboardingStore(
     s => s.hasCompletedOnboarding,
@@ -96,7 +95,8 @@ function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+      {/* Every screen is dark, whatever the system theme. */}
+      <StatusBar barStyle="light-content" />
       <NavigationContainer
         ref={navigationRef}
         onReady={() => {

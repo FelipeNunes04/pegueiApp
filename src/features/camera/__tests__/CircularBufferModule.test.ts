@@ -63,7 +63,7 @@ describe('CircularBufferModule wrappers', () => {
       removeListeners: jest.fn(),
     };
     const { CircularBufferModule, circularBufferEvents } = loadWith(native);
-    const config = { bufferSeconds: 30, width: 1920, height: 1080, fps: 30 };
+    const config = { bufferSeconds: 30, width: 1920, height: 1080, fps: 30, ultraWide: true };
 
     await CircularBufferModule.startBuffering(config);
     await CircularBufferModule.stopBuffering();

@@ -4,7 +4,6 @@ import {
   Animated,
   Easing,
   Pressable,
-  Text,
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -18,21 +17,14 @@ interface Props {
   disabled?: boolean;
   /**
    * True while pocket mode covers the screen: stops the JS-driven pulse
-   * loop and the 250 ms elapsed-time interval (both invisible behind the
-   * black overlay). The recording start time is kept, so the readout is
-   * correct again the moment pocket mode exits.
+   * loop, invisible behind the black overlay.
    */
   paused?: boolean;
+  /** recordingStore.savedCount: the "saved" check flashes when it grows, never after a failed save. */
+  savedCount?: number;
 }
 
 const CONFIRM_FLASH_MS = 700;
-
-function formatElapsed(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
 
 /**
  * The buffer is always recording in the background (see
@@ -41,19 +33,25 @@ function formatElapsed(ms: number): string {
  * duration), tap again to stop and save. The saved clip concatenates the
  * pre-roll buffer with whatever was recorded between the two taps. Icon
  * states follow the universal record (idle) -> recording (pulsing square)
- * -> brief checkmark (saved) convention from native camera apps, with no
- * text label beyond a live elapsed-time readout while recording.
+ * -> brief checkmark (saved) convention from native camera apps. The
+ * recording clock lives in BufferIndicator, so nothing here changes size.
  */
-export function RecordButton({ phase, onPress, disabled, paused = false }: Props) {
+export function RecordButton({
+  phase,
+  onPress,
+  disabled,
+  paused = false,
+  savedCount = 0,
+}: Props) {
   const isRecording = phase === 'recording';
   const isSaving = phase === 'saving';
   const isDisabled = Boolean(disabled) || isSaving;
 
   const pulse = useRef(new Animated.Value(1)).current;
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const prevPhaseRef = useRef(phase);
-  const recordingStartRef = useRef<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  // A new recording or save always wins over the "saved" check.
+  const showConfirm = confirming && !isRecording && !isSaving;
+  const prevSavedCountRef = useRef(savedCount);
 
   const shouldAnimate = isRecording && !paused;
 
@@ -82,34 +80,14 @@ export function RecordButton({ phase, onPress, disabled, paused = false }: Props
     return () => loop.stop();
   }, [shouldAnimate, pulse]);
 
-  // Start time and the ticking interval are separate effects so pausing
-  // (pocket mode) only stops the ticking, never resets the start time.
   useEffect(() => {
-    recordingStartRef.current = isRecording ? Date.now() : null;
-    setElapsedMs(0);
-  }, [isRecording]);
-
-  useEffect(() => {
-    if (!shouldAnimate) {
-      return undefined;
-    }
-    const tick = () =>
-      setElapsedMs(Date.now() - (recordingStartRef.current ?? Date.now()));
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
-  }, [shouldAnimate]);
-
-  useEffect(() => {
-    const wasSaving = prevPhaseRef.current === 'saving';
-    prevPhaseRef.current = phase;
-    if (wasSaving && phase !== 'saving') {
-      setShowConfirm(true);
-      const timeout = setTimeout(() => setShowConfirm(false), CONFIRM_FLASH_MS);
-      return () => clearTimeout(timeout);
-    }
-    return undefined;
-  }, [phase]);
+    const saved = savedCount > prevSavedCountRef.current;
+    prevSavedCountRef.current = savedCount;
+    if (!saved) return undefined;
+    setConfirming(true);
+    const timeout = setTimeout(() => setConfirming(false), CONFIRM_FLASH_MS);
+    return () => clearTimeout(timeout);
+  }, [savedCount]);
 
   const accessibilityLabel = showConfirm
     ? 'Clipe salvo'
@@ -124,47 +102,42 @@ export function RecordButton({ phase, onPress, disabled, paused = false }: Props
       : colors.error;
 
   return (
-    <View style={styles.wrapper}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        testID="record-button"
-        onPress={onPress}
-        disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && !isDisabled && styles.pressed,
-        ]}
-      >
-        <View style={styles.ring} />
-        <View style={styles.iconWrapper}>
-          {showConfirm ? (
-            <Svg width={32} height={32} viewBox="0 0 24 24">
-              <Path
-                d="M4 12.5 L9.5 18 L20 6"
-                stroke={colors.success}
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </Svg>
-          ) : isSaving ? (
-            <ActivityIndicator color="white" />
-          ) : isRecording ? (
-            <Animated.View
-              style={[styles.recordingIcon, { transform: [{ scale: pulse }] }]}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      testID="record-button"
+      onPress={onPress}
+      disabled={isDisabled}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && !isDisabled && styles.pressed,
+      ]}
+    >
+      <View style={styles.ring} />
+      <View style={styles.iconWrapper}>
+        {showConfirm ? (
+          <Svg width={32} height={32} viewBox="0 0 24 24">
+            <Path
+              d="M4 12.5 L9.5 18 L20 6"
+              stroke={colors.success}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
             />
-          ) : (
-            <View
-              style={[styles.recordIcon, { backgroundColor: recordIconColor }]}
-            />
-          )}
-        </View>
-      </Pressable>
-      {isRecording && (
-        <Text style={styles.timer}>{formatElapsed(elapsedMs)}</Text>
-      )}
-    </View>
+          </Svg>
+        ) : isSaving ? (
+          <ActivityIndicator color="white" />
+        ) : isRecording ? (
+          <Animated.View
+            style={[styles.recordingIcon, { transform: [{ scale: pulse }] }]}
+          />
+        ) : (
+          <View
+            style={[styles.recordIcon, { backgroundColor: recordIconColor }]}
+          />
+        )}
+      </View>
+    </Pressable>
   );
 }

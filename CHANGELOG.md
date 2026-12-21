@@ -2,23 +2,56 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
-## [1.4.2] - 2026-12-17
+## [1.4.2] - 2026-12-21
 
 ### O que testar (TestFlight / teste fechado)
 
+- Abra a câmera e olhe o selo no canto: só um ponto amarelo e depois "Pronto", quando os segundos escolhidos nas Configurações estão completos. Já dá para gravar com o ponto amarelo, só com menos segundos de antes.
+- Escolha 0,5x ou 2x, espere a câmera desligar por falta de uso e toque em "Retomar": a imagem tem que voltar com o mesmo zoom do botão.
+- iPhone com lente ultra-angular (11 ou mais novo, menos os modelos de uma câmera só): alterne 0,5x e 1x antes e durante uma gravação. A troca não pode travar nem cortar o vídeo. Compare a bateria e o calor com a versão anterior em uma pescaria longa.
+- Toque na lanterna, à direita do botão de gravar, antes e durante uma gravação. O vídeo não pode ser cortado.
+- Com o comando de voz ligado, aparece um microfone no selo. Se a voz falhar, ele fica riscado com "Sem voz".
+- Em Configurações, "Som": teste Baixo, Normal e Alto com "Testar". Faça isso com vento e motor.
+- Em Configurações, "Relatar um problema": tem que abrir um email com a versão do app e o modelo do celular.
+- Android: com a galeria vazia, abra a Galeria, volte pelo botão da tela vazia, comece a gravar e saia do app. Volte: o app não pode fechar, e o vídeo tem que aparecer uma vez só.
+- iPhone: bloqueie a tela com a câmera aberta e volte. Aparece um aviso explicando que a câmera parou.
 - Android: abra o app, deixe-o em segundo plano por um bom tempo (ou feche pelo "Forçar parada" depois de abrir outros apps pesados) e volte: não pode fechar sozinho.
 - Compartilhe um vídeo da galeria pelo WhatsApp: com `share_link_enabled` ligado no Remote Config, a mensagem vem com "Gravado com o Peguei" e o link.
 - Exporte um vídeo na vertical ou com o cartão de espécie: com `brand_watermark_enabled` ligado, aparece a marca "Gravado com Peguei" no canto.
 - Em Configurações, toque 7 vezes em "Versão": aparece o aviso "Aparelho de teste". Toque 7 vezes de novo para voltar.
 
-
 ### Novo
 
+- Lente 0,5x no iPhone, nos aparelhos com ultra-angular. Se ela não suportar a qualidade e o FPS escolhidos, o botão não aparece.
+- O selo da câmera mostra se os segundos de antes já estão completos e se o "Peguei!" está sendo ouvido.
+- Lanterna na câmera, antes e durante a gravação. Ela desliga sozinha se o celular esquentar, menos no meio de uma gravação.
+- Volume do bipe (Sem som, Baixo, Normal, Alto) com botão de teste.
+- Espaço usado pelos vídeos e "Relatar um problema" nas Configurações.
+- iPhone: aviso de que a câmera para quando a tela bloqueia ou o app sai da frente.
 - Vídeo compartilhado leva o texto "Gravado com o Peguei" com link para baixar o app, e o vídeo exportado (vertical ou com cartão) leva a marca "Gravado com Peguei" quando não há patrocinador. As duas coisas ficam desligadas até ligar no Remote Config (`share_link_enabled`, `brand_watermark_enabled`).
 
 ### Corrigido
 
+- Android: o app fechava ao salvar um vídeo depois de abrir a Galeria vazia e tocar em voltar para a câmera (`CreateThumbnailModule.getBitmapAtTime`, Crashlytics na 1.4.0 e 1.4.1). Esse botão abria uma segunda câmera por cima da primeira, e as duas registravam o mesmo vídeo.
+- Vídeo repetido na galeria e contado mais de uma vez nas métricas (`video_saved`), pela mesma causa.
+- Android: um vídeo corrompido não derruba mais o app ao gerar a miniatura (patch na `react-native-create-thumbnail`).
+- Tocar em Configurações ou Galeria durante a gravação encerrava o vídeo. Agora os dois botões somem enquanto grava e salva.
+- Depois de "Retomar", a imagem voltava em 1x com o botão marcando 0,5x ou 2x.
+- Começar outra gravação enquanto o app ainda salvava uma que ele encerrou sozinho podia deixar a nova presa, sem botão de parar.
+- Android: um vídeo sem nenhum som gravado podia falhar ao salvar, e a lanterna podia acender sozinha depois de a câmera ser perdida para outro app.
+- iPhone: uma falha ao carregar o comando de voz podia não ser avisada.
+- Voltar ao app com a Galeria ou as Configurações abertas não liga mais a câmera por trás.
+- Descartar uma gravação iniciada pela voz não mostra mais "Clipe salvo" nem conta como vídeo salvo.
+- O botão de gravar mostrava "Clipe salvo" mesmo quando salvar falhava.
+- O botão de gravar mudava de lugar ao começar a gravação.
+- Hora e bateria do celular ficavam escuras sobre fundo escuro com o sistema no tema claro.
 - Android: o app fechava ao voltar depois de o sistema encerrá-lo em segundo plano ("Screen fragments should never be restored", Crashlytics na 1.4.0).
+
+### Mudado
+
+- Configurações reorganizadas em grupos, com textos mais curtos, botões maiores e a seta de voltar centralizada.
+- Tela da câmera mais limpa: o selo tem uma linha só, e os avisos somem sozinhos ou com um toque.
+- Android: o bipe agora é o mesmo do iPhone e segue o volume de mídia. Antes ele ficava mudo com o celular no silencioso.
 
 ### Interno
 

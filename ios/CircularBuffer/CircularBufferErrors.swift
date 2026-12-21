@@ -7,6 +7,7 @@ enum CircularBufferErrorCode {
     static let microphonePermission = "E_MICROPHONE_PERMISSION"
     static let encoderInitFailed = "E_ENCODER_INIT_FAILED"
     static let notBuffering = "E_NOT_BUFFERING"
+    static let torchUnavailable = "E_TORCH_UNAVAILABLE"
     static let alreadyBuffering = "E_ALREADY_BUFFERING"
     static let storageFull = "E_STORAGE_FULL"
     static let saveFailed = "E_SAVE_FAILED"

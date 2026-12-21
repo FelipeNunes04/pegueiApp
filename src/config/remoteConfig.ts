@@ -37,6 +37,11 @@ export const REMOTE_CONFIG_DEFAULTS = {
    * and only shows in builds that ship the keyword model.
    */
   voice_command_enabled: true,
+  /**
+   * Kill switch for the iPhone's 0.5x lens, in case keeping two lenses ready
+   * drains the battery or heats the phone in the field.
+   */
+  ultra_wide_enabled: true,
 
   // New features that change what users see: off until switched on.
   /** Warns on the camera screen when free space is low. */

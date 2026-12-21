@@ -19,6 +19,7 @@ jest.mock('../native/CircularBufferModule', () => {
       stopBuffering: jest.fn().mockResolvedValue(undefined),
       startManualRecording: jest.fn().mockResolvedValue(undefined),
       stopManualRecording: jest.fn().mockResolvedValue({ path: '/clips/clip_1.mp4', durationSeconds: 12 }),
+      setBeepVolume: jest.fn(),
       playRecordingStartSound: jest.fn(),
       playRecordingStopSound: jest.fn(),
       isBuffering: jest.fn().mockResolvedValue(true),
@@ -75,6 +76,17 @@ describe('useCircularBuffer', () => {
     Platform.OS = 'ios';
   });
 
+  it('start() makes the zoom be applied again, since native reopens at 1x', async () => {
+    useCameraStore.setState({ minZoom: 0.5, maxZoom: 4, zoomFactor: 0.5 });
+    const { result } = await renderHook(() => useCircularBuffer());
+
+    await act(async () => {
+      await result.current.start();
+    });
+
+    expect(useCameraStore.getState()).toMatchObject({ minZoom: null, maxZoom: null, zoomFactor: 0.5 });
+  });
+
   it('start() moves phase to "buffering" on success', async () => {
     const { result } = await renderHook(() => useCircularBuffer());
 
@@ -99,6 +111,7 @@ describe('useCircularBuffer', () => {
       width: 3840,
       height: 2160,
       fps: 60,
+      ultraWide: true,
     });
   });
 
@@ -396,6 +409,33 @@ describe('useCircularBuffer', () => {
       });
 
       await waitFor(() => expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1));
+    });
+
+    it('waits for the camera to be in front again when the return lands on Gallery', async () => {
+      const { rerender } = await renderHook(({ focused }: { focused: boolean }) => useCircularBuffer(focused), {
+        initialProps: { focused: false },
+      });
+      await act(async () => {
+        handler?.('background');
+      });
+      await act(async () => {
+        handler?.('active');
+      });
+      expect(mockedModule.startBuffering).not.toHaveBeenCalled();
+
+      mockedModule.isBuffering.mockResolvedValueOnce(false);
+      jest.useFakeTimers();
+      try {
+        await rerender({ focused: true });
+        // The preview is reopening the camera on its own: give it time first.
+        expect(mockedModule.startBuffering).not.toHaveBeenCalled();
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(2000);
+        });
+        expect(mockedModule.startBuffering).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     // iOS Control Center / call alert: active -> inactive -> active with the
@@ -881,6 +921,22 @@ describe('useCircularBuffer', () => {
     describe('a stopManualRecording() rejected with "no recording in progress"', () => {
       const noRecording = () => Object.assign(new Error('Nenhuma gravação em andamento.'), { code: 'E_SAVE_FAILED' });
 
+      // The event never comes: the screen must not stay on "Salvando..." forever.
+      async function stopAndWaitForTheEvent(result: { current: ReturnType<typeof useCircularBuffer> }) {
+        jest.useFakeTimers();
+        try {
+          await act(async () => {
+            await result.current.stopRecording();
+          });
+          expect(useRecordingStore.getState().phase).toBe('saving');
+          await act(async () => {
+            await jest.advanceTimersByTimeAsync(20000);
+          });
+        } finally {
+          jest.useRealTimers();
+        }
+      }
+
       it('shows no error when the event arrived first', async () => {
         const { result } = await recording();
         await finalize({ reason: 'memoryLimit', path: '/clips/clip_9.mp4', durationSeconds: 7 });
@@ -904,12 +960,34 @@ describe('useCircularBuffer', () => {
           await result.current.stopRecording();
         });
         expect(useRecordingStore.getState().errorMessage).toBeNull();
-        expect(useRecordingStore.getState().phase).toBe('buffering');
+        // Not 'buffering' yet: a new recording would be ended by this one's event.
+        expect(useRecordingStore.getState().phase).toBe('saving');
 
         await finalize({ reason: 'memoryLimit', path: '/clips/clip_9.mp4', durationSeconds: 7 });
 
+        expect(useRecordingStore.getState().phase).toBe('buffering');
         expect(useRecordingStore.getState().clips).toHaveLength(1);
         expect(useRecordingStore.getState().noticeMessage).toContain('O vídeo foi salvo.');
+      });
+
+      it('the fallback of one recording never ends the save of the next', async () => {
+        const { result } = await recording();
+        mockedModule.stopManualRecording.mockRejectedValueOnce(noRecording());
+        jest.useFakeTimers();
+        try {
+          await act(async () => {
+            await result.current.stopRecording();
+          });
+          await finalize({ reason: 'memoryLimit', path: '/clips/clip_9.mp4', durationSeconds: 7 });
+          await act(async () => {
+            useRecordingStore.setState({ phase: 'saving' });
+            await jest.advanceTimersByTimeAsync(20000);
+          });
+        } finally {
+          jest.useRealTimers();
+        }
+
+        expect(useRecordingStore.getState().phase).toBe('saving');
       });
 
       it('lands on idle when the buffer turned out to be stopped too', async () => {
@@ -917,9 +995,7 @@ describe('useCircularBuffer', () => {
         mockedModule.stopManualRecording.mockRejectedValueOnce(noRecording());
         mockedModule.isBuffering.mockResolvedValueOnce(false);
 
-        await act(async () => {
-          await result.current.stopRecording();
-        });
+        await stopAndWaitForTheEvent(result);
 
         expect(useRecordingStore.getState().phase).toBe('idle');
       });
@@ -929,9 +1005,7 @@ describe('useCircularBuffer', () => {
         mockedModule.stopManualRecording.mockRejectedValueOnce(new Error('no recording in progress'));
         mockedModule.isBuffering.mockRejectedValueOnce(new Error('bridge gone'));
 
-        await act(async () => {
-          await result.current.stopRecording();
-        });
+        await stopAndWaitForTheEvent(result);
 
         expect(useRecordingStore.getState().errorMessage).toBeNull();
         expect(useRecordingStore.getState().phase).toBe('buffering');
@@ -945,9 +1019,7 @@ describe('useCircularBuffer', () => {
           return true;
         });
 
-        await act(async () => {
-          await result.current.stopRecording();
-        });
+        await stopAndWaitForTheEvent(result);
 
         expect(useRecordingStore.getState().phase).toBe('idle');
       });
@@ -963,6 +1035,45 @@ describe('useCircularBuffer', () => {
         expect(useRecordingStore.getState().errorMessage).toBe('Armazenamento insuficiente');
         expect(useRecordingStore.getState().phase).toBe('buffering');
       });
+    });
+
+    it('stays on the error when the save failed because the buffer stopped', async () => {
+      const { result } = await recording();
+      mockedModule.stopManualRecording.mockRejectedValueOnce(new Error('writer failed'));
+      mockedModule.isBuffering.mockResolvedValueOnce(false);
+
+      await act(async () => {
+        await result.current.stopRecording();
+      });
+
+      expect(useRecordingStore.getState().phase).toBe('error');
+    });
+
+    it('a discarded recording is not announced or counted as saved', async () => {
+      const { result } = await recording();
+      mockedTrack.mockClear();
+
+      let clip;
+      await act(async () => {
+        clip = await result.current.stopRecording({ discard: true });
+      });
+
+      expect(clip).toBeNull();
+      expect(RNFS.unlink).toHaveBeenCalledWith('/clips/clip_1.mp4');
+      expect(useRecordingStore.getState().phase).toBe('buffering');
+      expect(useRecordingStore.getState().clips).toHaveLength(0);
+      expect(mockedTrack).not.toHaveBeenCalledWith('video_saved', expect.anything());
+    });
+
+    it('gives the new clip the same id the gallery list will give it', async () => {
+      const { result } = await recording();
+
+      await act(async () => {
+        await result.current.stopRecording();
+      });
+
+      const [clip] = useRecordingStore.getState().clips;
+      expect(clip.path.endsWith(`/${clip.id}`)).toBe(true);
     });
 
     it('does not add the clip twice when the in-flight stop also resolves with it', async () => {

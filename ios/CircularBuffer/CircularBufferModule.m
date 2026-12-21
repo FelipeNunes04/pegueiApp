@@ -19,6 +19,15 @@ RCT_EXTERN_METHOD(playRecordingStartSound)
 
 RCT_EXTERN_METHOD(playRecordingStopSound)
 
+RCT_EXTERN_METHOD(setBeepVolume:(NSString *)level)
+
+RCT_EXTERN_METHOD(getBufferStatus:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(setTorch:(BOOL)enabled
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
 RCT_EXTERN_METHOD(isBuffering:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 

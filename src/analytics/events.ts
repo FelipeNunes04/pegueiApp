@@ -94,6 +94,10 @@ export interface AnalyticsEventMap {
   voice_recording_discarded: NoProps;
   /** The wake-word engine couldn't start (model failed to load) or stopped mid-session. */
   voice_command_error: { motivo: string };
+  /** The user tapped the torch button; `gravando` tells before a catch from during one. */
+  torch_toggled: { ligada: boolean; gravando: boolean };
+  /** "Relatar um problema" opened the email app. */
+  problem_report_opened: NoProps;
   video_saved: { duracao_s: number; resolucao: VideoQuality; fps: VideoFps; lente: Lente };
   overlay_added: { especie: string; tem_peso: boolean };
   video_exported: { marca_dagua: boolean; overlay: boolean; sponsor_id: string };
@@ -195,6 +199,8 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   voice_command_detected: true,
   voice_recording_discarded: true,
   voice_command_error: true,
+  torch_toggled: true,
+  problem_report_opened: true,
   video_saved: true,
   overlay_added: true,
   video_exported: true,

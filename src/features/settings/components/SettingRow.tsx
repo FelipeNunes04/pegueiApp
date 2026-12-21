@@ -1,0 +1,126 @@
+import React from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
+import { colors } from '../../../shared/theme/colors';
+import { styles } from '../SettingsScreen.styles';
+import { ChevronRightIcon } from './ChevronRightIcon';
+
+const SWITCH_TRACK = { false: colors.backgroundDark, true: colors.accent };
+
+interface SettingRowProps {
+  title: string;
+  helper?: string;
+  helperTestID?: string;
+  headerRight?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+export function SettingRow({
+  title,
+  helper,
+  helperTestID,
+  headerRight,
+  children,
+}: SettingRowProps) {
+  return (
+    <View style={styles.row}>
+      <View style={styles.rowHeader}>
+        <Text style={[styles.rowTitle, headerRight ? styles.rowHeaderTitle : undefined]}>
+          {title}
+        </Text>
+        {headerRight}
+      </View>
+      {helper ? (
+        <Text style={styles.rowHelper} testID={helperTestID}>
+          {helper}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+interface SettingSwitchRowProps {
+  title: string;
+  helper?: string;
+  helperTestID?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  testID: string;
+  footer?: React.ReactNode;
+}
+
+export function SettingSwitchRow({
+  title,
+  helper,
+  helperTestID,
+  value,
+  onValueChange,
+  testID,
+  footer,
+}: SettingSwitchRowProps) {
+  return (
+    <View style={styles.row}>
+      <View style={styles.switchRow}>
+        <View style={styles.rowTextColumn}>
+          <Text style={styles.rowTitle}>{title}</Text>
+          {helper ? (
+            <Text style={styles.rowHelper} testID={helperTestID}>
+              {helper}
+            </Text>
+          ) : null}
+        </View>
+        <Switch
+          testID={testID}
+          value={value}
+          onValueChange={onValueChange}
+          trackColor={SWITCH_TRACK}
+          accessibilityLabel={title}
+        />
+      </View>
+      {footer}
+    </View>
+  );
+}
+
+interface SettingLinkRowProps {
+  title: string;
+  helper?: string;
+  helperTestID?: string;
+  onPress: () => void;
+  testID: string;
+  accessibilityHint?: string;
+  footer?: React.ReactNode;
+}
+
+export function SettingLinkRow({
+  title,
+  helper,
+  helperTestID,
+  onPress,
+  testID,
+  accessibilityHint,
+  footer,
+}: SettingLinkRowProps) {
+  return (
+    <View>
+      <Pressable
+        onPress={onPress}
+        style={styles.linkRow}
+        accessibilityRole="button"
+        accessibilityHint={accessibilityHint}
+        testID={testID}
+      >
+        <View style={styles.rowTextColumn}>
+          <Text style={styles.rowTitle}>{title}</Text>
+          {helper ? (
+            <Text style={styles.rowHelper} testID={helperTestID}>
+              {helper}
+            </Text>
+          ) : null}
+        </View>
+        <ChevronRightIcon />
+      </Pressable>
+      {footer}
+    </View>
+  );
+}

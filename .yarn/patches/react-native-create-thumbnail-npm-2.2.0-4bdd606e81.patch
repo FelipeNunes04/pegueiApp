@@ -1,0 +1,13 @@
+diff --git a/android/src/main/java/com/createthumbnail/CreateThumbnailModule.java b/android/src/main/java/com/createthumbnail/CreateThumbnailModule.java
+index ecc91d9e1646916cd9e0fbfe9196e01865aca6e1..9d7bbf501269d20656efdca0d888a9c165ad850c 100644
+--- a/android/src/main/java/com/createthumbnail/CreateThumbnailModule.java
++++ b/android/src/main/java/com/createthumbnail/CreateThumbnailModule.java
+@@ -58,7 +58,7 @@ public class CreateThumbnailModule extends ReactContextBaseJavaModule {
+                 handler.post(() -> {
+                     promise.resolve(data);
+                 });
+-            } catch (IOException | IllegalStateException e) {
++            } catch (Exception e) {
+                 handler.post(() -> {
+                     promise.reject("CreateThumbnail_ERROR", e);
+                 });

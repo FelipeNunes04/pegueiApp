@@ -6,6 +6,7 @@ import {
   BUFFER_SECONDS_MIN,
   type AppSettings,
   type AutoStopMinutes,
+  type BeepVolume,
   type VideoFps,
   type VideoQuality,
   type VoiceSensitivity,
@@ -23,6 +24,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   // Opt-in: it keeps a speech model running on the mic while buffering.
   voiceCommandEnabled: false,
   voiceSensitivity: 'medium',
+  beepVolume: 'normal',
 };
 
 // Bounds for the pocket-mode delay -- below ~5 s it would kick in while the
@@ -41,6 +43,7 @@ interface SettingsState extends AppSettings {
   setAutoStopMinutes: (minutes: AutoStopMinutes) => void;
   setVoiceCommandEnabled: (enabled: boolean) => void;
   setVoiceSensitivity: (sensitivity: VoiceSensitivity) => void;
+  setBeepVolume: (volume: BeepVolume) => void;
   reset: () => void;
 }
 
@@ -62,6 +65,7 @@ export const useSettingsStore = create<SettingsState>()(
       setAutoStopMinutes: minutes => set({ autoStopMinutes: minutes }),
       setVoiceCommandEnabled: enabled => set({ voiceCommandEnabled: enabled }),
       setVoiceSensitivity: sensitivity => set({ voiceSensitivity: sensitivity }),
+      setBeepVolume: volume => set({ beepVolume: volume }),
       reset: () => set(DEFAULT_SETTINGS),
     }),
     {

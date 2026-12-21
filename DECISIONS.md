@@ -312,3 +312,28 @@ Supersedes the "Known gaps" and `PegueiDiag` notes in the section above, plus it
   - Baixa `0.8, 4`: 0.09 -> 0.09 | 0.1% -> 0.0% | 0.2% -> 0.3% | 47% -> 48% | 52% -> 48%
   - Alta `0.5, 2`: 3.46 -> 2.71 | 2.4% -> 0.7% | 1.2% -> 3.5% | 72% -> 73% | 74% -> 70%
   Better at the default level; at Alta the old sound-alikes ("cheguei", "paguei"...) fire more. The new sound-alikes were spoken by the same `say` voices used in training, so their drop is optimistic. "peeeei" went from 33% to under 4% at `0.5, 2`. Next step: real recordings (positives, and audio from clips that started by themselves) in `clips/*/train`.
+
+## Buffer badge, torch and beep volume (2026-12-20)
+
+Came out of the competitor analysis in `docs/roadmap.md`.
+
+- **JS polls `getBufferStatus()` instead of native emitting events.** `{ bufferedSeconds, torchAvailable, torchOn }`, every second while the buffer fills and every 5 s after that, only with the camera in front (`useBufferStatus`). The ring buffer restarts and the torch goes off for reasons JS never hears about (save, recovery, preview detach, heat, background), so the badge and the button always show what native reports, never what JS assumes. It also needs no new entry in iOS `supportedEvents()`, which throws on older binaries.
+- **Torch** is device/request configuration, like zoom: it never recreates the session, so it can't cut a recording. Always off after a normal start; kept only across native recovery restarts. JS turns it off when the health is `throttled`, except during a recording.
+- **Settings and Gallery are hidden while recording** (their space stays, so nothing moves). Detaching the preview ends the recording, so a stray tap used to cost the clip. This also covers "changing quality restarts the buffer": those settings can't be reached mid-recording.
+- **"Clipe salvo" follows `recordingStore.savedCount`**, which only `addClip` increments. It used to follow the phase leaving `saving`, which also happens when the save fails.
+- **Beep**: Android moved from `MediaActionSound` (no volume control, muted by the ringer's silent mode) to the tones iOS already synthesized, on the media stream. "Alto" saturates the sine: more gain alone is only ~4 dB over "Normal". "Sem som" is handled in JS and never mutes the vibration.
+- **Support address** is the one already published in the Terms and the Privacy Policy.
+- **Not verified on a device yet**: torch (including heat), real loudness on the water, the iPhone notice after locking the screen.
+- **The badge shows two states, not a count** (an amber dot with no word, then "Pronto"; "Preparando" was dropped because it read as "wait" while recording already works): Felipe questioned the running "8 de 30 s", and nobody acts on the number.
+- **One line of badge** (UI/UX review for screen clutter): state or clock plus a mic icon. A second line only for heat, words only when voice fails. The seconds and the "Peguei!" phrases stay in the accessibility label.
+
+## 0.5x lens back on iOS (2026-12-20)
+
+Reverses the 2026-10-21 wide-only decision, at Felipe's request. That entry said 0.5x "was never usable"; the 2026-07-13 entry above shows it verified on a physical iPhone once the zoom units were converted, so battery is the only real trade-off.
+
+- **`.builtInDualWideCamera`** (wide + ultra-wide), not the triple camera: no telephoto kept in play. Changing lens is only a `videoZoomFactor` change, so it doesn't touch the session, the encoder or a recording.
+- **Falls back to the plain wide camera** with no ultra-wide, or when the pair can't do the exact resolution and fps. Capabilities in Settings still come from the wide camera, so no quality option disappears.
+- **Opens at 1x** natively (a virtual device opens on the ultra-wide), and recovery restarts keep the last zoom, which JS never hears about.
+- **Lens switching is restricted to zoom changes**, so iOS doesn't swap lenses by itself for close focus or low light.
+- **Kill switch**: Remote Config `ultra_wide_enabled` (default true) goes back to the wide camera on the next buffer start.
+- **Not verified on a device yet**: this code path, and its battery and heat cost against wide-only.

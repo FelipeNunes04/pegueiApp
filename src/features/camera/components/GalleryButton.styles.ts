@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-const SIZE = 44;
+const SIZE = 56;
 
 export const styles = StyleSheet.create({
   wrapper: {

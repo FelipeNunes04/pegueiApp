@@ -53,6 +53,8 @@ O mesmo módulo também:
 | `capture_failed` | `erro` (`etapa:código`) | erros de início e fim da gravação, `CircularBufferError`, gravação encerrada pelo nativo com erro | O que faz perder um vídeo? |
 | `voice_command_detected` | `acao` (`iniciar`/`parar`) | `CameraScreen`, quando o "Peguei!" é reconhecido | O comando de voz é usado? Quantos disparos viram vídeo salvo? |
 | `voice_command_error` | `motivo` | `useVoiceCommand`, quando o detector não inicia (modelo não carrega) ou para no meio da sessão | O modelo de voz está falhando em campo? |
+| `torch_toggled` | `ligada`, `gravando` | `CameraScreen`, no toque no botão da lanterna | A lanterna é usada? Antes ou durante a gravação? |
+| `problem_report_opened` | nenhum | `SettingsScreen`, quando "Relatar um problema" abre o email | As pessoas pedem ajuda pelo app? |
 | `video_saved` | `duracao_s`, `resolucao`, `fps`, `lente` | `useCircularBuffer.stopRecording` e `CircularBufferRecordingFinalized` | Quantos vídeos são salvos e em que qualidade? |
 | `clip_deleted` | `count` | Galeria e prévia do clipe | Quantos vídeos são descartados? |
 | `video_shared` | `destino`, `quantidade` | Galeria, prévia e export | Para onde vão os vídeos (base do media kit)? |

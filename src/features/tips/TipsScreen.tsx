@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { styles } from './TipsScreen.styles';
 
 interface Tip {
@@ -12,8 +12,17 @@ const TIPS: Tip[] = [
   {
     key: 'app',
     title: 'Deixe o app rodando',
-    body: 'O Peguei já grava em segundo plano assim que a câmera abre -- não precisa apertar nada antes de o momento acontecer.',
+    body: 'O Peguei já guarda os últimos segundos assim que a câmera abre. Não precisa apertar nada antes de o momento acontecer.',
   },
+  ...(Platform.OS === 'ios'
+    ? [
+        {
+          key: 'ios-screen',
+          title: 'Não bloqueie a tela',
+          body: 'No iPhone, não bloqueie a tela nem saia do app: a câmera para. Para poupar bateria, use o modo bolso, que deixa a tela preta e continua gravando.',
+        },
+      ]
+    : []),
   {
     key: 'battery',
     title: 'Leve uma bateria extra',
