@@ -1,0 +1,169 @@
+# Checagens de cada PR e de cada push na main. Não publica nada: os builds de loja
+# continuam no EAS (docs/release.md). Não usa segredos: o repositório é público, e os
+# arquivos do Firebase são trocados por modelos sem valor (scripts/ci-firebase-stubs.sh).
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Na main cada commit termina a sua checagem; no PR só interessa o último.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.diff.outputs.android }}
+      ios: ${{ steps.diff.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Sem um commit de base (execução manual, primeiro push) roda tudo.
+          if ! files=$(git diff --name-only "$BASE...HEAD" 2>/dev/null); then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$files"
+          shared='^(package\.json|yarn\.lock|\.yarnrc\.yml|\.yarn/|react-native\.config\.js|firebase\.json|scripts/ci-|\.github/workflows/ci\.yml)'
+          for platform in android ios; do
+            if grep -qE "$shared|^$platform/" <<< "$files"; then value=true; else value=false; fi
+            echo "$platform=$value" >> "$GITHUB_OUTPUT"
+          done
+
+  js:
+    name: TypeScript, lint e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn typecheck
+      - run: yarn lint
+        if: ${{ !cancelled() }}
+      - run: yarn test --ci
+        if: ${{ !cancelled() }}
+
+  preflight:
+    name: Segredos, permissões e textos das lojas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --immutable
+      # tsc, lint e testes já rodam no outro job.
+      - run: yarn preflight
+        env:
+          SKIP_TESTS: '1'
+      - run: node scripts/validate-store-text.mjs
+        if: ${{ !cancelled() }}
+
+  android:
+    name: Android (compilação e testes nativos)
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: yarn install --immutable
+      - run: bash scripts/ci-firebase-stubs.sh
+      - run: ./gradlew :app:testDebugUnitTest --console=plain
+        working-directory: android
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-testes
+          path: android/app/build/reports/tests
+          if-no-files-found: ignore
+
+  ios:
+    name: iOS (compilação e testes nativos)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --immutable
+      - run: bash scripts/ci-firebase-stubs.sh
+      - uses: actions/cache@v6
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-xcode26.5-${{ hashFiles('ios/Podfile.lock', 'yarn.lock') }}
+      - run: pod install
+        working-directory: ios
+      - name: Compila o app e os testes
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -workspace ios/Peguei.xcworkspace -scheme Peguei -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES \
+            > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E 'error:|FAILED' "$RUNNER_TEMP/build.log" | sort -u | head -50; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      # PegueiTests não depende do app, então roda direto no simulador: pelo
+      # "xcodebuild test" o executor já travou sem rodar nenhum teste.
+      - name: Roda os testes nativos
+        timeout-minutes: 10
+        run: |
+          udid=$(xcrun simctl create ci "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          xcrun simctl bootstatus "$udid" -b
+          bundle=$(find "$RUNNER_TEMP/dd/Build/Products" -name 'PegueiTests.xctest' -type d | head -1)
+          test -n "$bundle"
+          agent="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/xctest"
+          set -o pipefail
+          xcrun simctl spawn "$udid" "$agent" "$bundle" 2>&1 | tee "$RUNNER_TEMP/tests.log" | grep -vE "^Test (Case|Suite).*started"
+          # Sem nenhum teste executado o comando também termina bem.
+          grep -qE 'Executed [1-9][0-9]* tests?, with 0 failures' "$RUNNER_TEMP/tests.log"
+
+  # Um único resultado para exigir na proteção da branch: os jobs nativos são
+  # pulados quando nada nativo mudou, e um job pulado não pode travar o PR.
+  ci-ok:
+    name: CI ok
+    if: always()
+    needs: [changes, js, preflight, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          if grep -qE 'failure|cancelled' <<< "$RESULTS"; then exit 1; fi
