@@ -8,6 +8,7 @@ export interface SegmentedOption<T extends string | number> {
   testID: string;
   disabled?: boolean;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 interface SegmentedControlProps<T extends string | number> {
@@ -43,6 +44,7 @@ export function SegmentedControl<T extends string | number>({
             disabled={disabled}
             accessibilityRole={role}
             accessibilityLabel={option.accessibilityLabel}
+            accessibilityHint={option.accessibilityHint}
             accessibilityState={accessibilityState}
             style={[
               styles.segment,

@@ -66,6 +66,11 @@ export function recordVideoSaved(): Promise<void> {
   });
 }
 
+/** Videos saved since install (counted since 1.2.0), also used by the Pro offer. */
+export function getSavedVideosCount(): Promise<number> {
+  return serial(async () => (await load()).savedVideos);
+}
+
 /** Asks the OS for the review dialog when due. Resolves true when it was asked for. */
 export function maybePromptReview(now: number = Date.now()): Promise<boolean> {
   return serial(async () => {

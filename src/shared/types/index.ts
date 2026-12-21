@@ -135,4 +135,8 @@ export type RootStackParamList = {
   ClipPreview: { clipId: string };
   ExportClip: { clipId: string };
   Tips: undefined;
+  Paywall: {
+    feature: 'quality_4k' | 'fps_60' | 'generic';
+    origem: 'configuracoes' | 'galeria_salvos';
+  };
 };
