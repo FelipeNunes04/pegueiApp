@@ -22,6 +22,17 @@ import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback'
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
 
+type BackgroundStopReason = 'idle' | 'bateria_baixa';
+
+const BACKGROUND_STOP_NOTICE: Record<BackgroundStopReason, string> = {
+  idle: 'O Peguei ficou fora da tela por um tempo sem gravar e pausou para poupar bateria. Já voltou a gravar.',
+  bateria_baixa: 'Bateria baixa: o Peguei pausou fora da tela. Já voltou a gravar; carregue quando puder.',
+};
+
+function backgroundStopReason(reason: unknown): BackgroundStopReason | null {
+  return reason === 'idle' || reason === 'bateria_baixa' ? reason : null;
+}
+
 /**
  * Owns the lifecycle of the native circular buffer: start on mount (once
  * permissions are granted), stop on unmount, and exposes imperative
@@ -238,15 +249,23 @@ export function useCircularBuffer(isFocused = true) {
     }
     const subscription = circularBufferEvents.addListener(
       'CircularBufferStoppedExternally',
-      () => {
+      (event?: { reason?: string } | null) => {
         logBufferStopped();
+        // The background guard (CircularBufferForegroundService) ended an idle
+        // background buffer to save battery. Returning to the app restarts it;
+        // the notice says why it was off.
+        const reason = backgroundStopReason(event?.reason);
+        if (reason) {
+          track('buffer_background_stopped', { motivo: reason });
+          setNotice(BACKGROUND_STOP_NOTICE[reason]);
+        }
         if (isMountedRef.current) {
           setPhase('idle');
         }
       },
     );
     return () => subscription.remove();
-  }, [setPhase, logBufferStopped]);
+  }, [setPhase, logBufferStopped, setNotice]);
 
   // Native watchdog/thermal/interruption state (see the bridge contract in
   // docs/plans/2026-10-21-reliability-battery-triggers.md). Emitted only on

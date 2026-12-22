@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import Clipboard from '@react-native-clipboard/clipboard';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -35,6 +35,11 @@ import { BackArrowIcon } from '../../shared/components/icons';
 import { BatteryOptimizationCard } from '../permissions/components/BatteryOptimizationCard';
 import { useVoiceCommandAvailability } from '../camera/hooks/useVoiceCommand';
 import { playStartFeedback, playStopFeedback } from '../camera/utils/recordingFeedback';
+import { CircularBufferModule } from '../camera/native/CircularBufferModule';
+import { useHintsStore } from '../hints/hintsStore';
+import { useHint } from '../hints/useHint';
+import { HintBubble } from '../hints/components/HintBubble';
+import { settingsTourSteps } from '../hints/hintCopy';
 import { getClipsUsage } from '../../shared/utils/files';
 import { SUPPORT_EMAIL, openProblemReport } from './support';
 import { SettingsGroup } from './components/SettingsGroup';
@@ -64,6 +69,15 @@ const BEEP_VOLUME_LABEL: Record<BeepVolume, string> = {
   low: 'Baixo',
   normal: 'Normal',
   high: 'Alto',
+  max: 'Máximo',
+};
+
+const BEEP_VOLUME_SHORT_LABEL: Record<BeepVolume, string> = {
+  off: 'Mudo',
+  low: 'Baixo',
+  normal: 'Normal',
+  high: 'Alto',
+  max: 'Máx.',
 };
 
 const VOICE_SENSITIVITY_LABEL: Record<VoiceSensitivity, string> = {
@@ -73,6 +87,9 @@ const VOICE_SENSITIVITY_LABEL: Record<VoiceSensitivity, string> = {
 };
 
 const BEEP_TEST_GAP_MS = 1000;
+
+/** Below this the beep is easy to miss outdoors: the media volume row turns into a warning. */
+export const LOW_MEDIA_VOLUME = 0.5;
 
 const POCKET_DELAY_OPTIONS: readonly SegmentedOption<number>[] = POCKET_MODE_DELAY_OPTIONS.map(
   option => ({
@@ -94,7 +111,9 @@ const AUTO_STOP_SEGMENT_OPTIONS: readonly SegmentedOption<AutoStopMinutes>[] = A
 const BEEP_SEGMENT_OPTIONS: readonly SegmentedOption<BeepVolume>[] = BEEP_VOLUME_OPTIONS.map(
   option => ({
     value: option,
-    label: BEEP_VOLUME_LABEL[option],
+    // Five segments must fit a 360 dp phone: short labels, full names for screen readers.
+    label: BEEP_VOLUME_SHORT_LABEL[option],
+    accessibilityLabel: BEEP_VOLUME_LABEL[option],
     testID: `beep-volume-${option}`,
   }),
 );
@@ -134,6 +153,69 @@ export function voiceKeywordPhrase(keywords: string[]): string {
   return (keywords.length > 0 ? keywords : ['Peguei']).join('!" ou "');
 }
 
+/**
+ * Android only: the beep follows the media volume, and on the camera the
+ * volume keys are record triggers, so this is the one place to raise it.
+ * Re-read when the app comes back (the user may have changed it outside).
+ */
+function MediaVolumeRow() {
+  const [volume, setVolume] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const read = () => {
+      CircularBufferModule.getMediaVolume()
+        .then(v => alive && setVolume(v))
+        .catch(() => undefined);
+    };
+    read();
+    const sub = AppState.addEventListener('change', state => state === 'active' && read());
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+
+  if (volume === null) return null;
+  const percent = Math.round(volume * 100);
+  const low = volume < LOW_MEDIA_VOLUME;
+
+  const handleRaise = () => {
+    CircularBufferModule.raiseMediaVolume()
+      .then(v => v !== null && setVolume(v))
+      .catch(() => undefined);
+    track('media_volume_raised', { from_pct: percent });
+  };
+
+  return (
+    <SettingRow
+      title="Volume de mídia"
+      helper={
+        low
+          ? `Está em ${percent}%: o bipe pode passar despercebido com barulho. Na câmera as teclas de volume gravam, então aumente aqui.`
+          : `Está em ${percent}%. O bipe segue o volume de mídia do celular.`
+      }
+      helperTestID="media-volume-helper"
+      headerRight={
+        <Pressable
+          onPress={handleRaise}
+          disabled={volume >= 1}
+          accessibilityRole="button"
+          accessibilityLabel={`Aumentar o volume de mídia, agora em ${percent}%`}
+          accessibilityState={{ disabled: volume >= 1 }}
+          hitSlop={8}
+          style={[styles.testButton, volume >= 1 && styles.testButtonDisabled]}
+          testID="media-volume-raise"
+        >
+          <Text style={styles.testButtonLabel} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit>
+            Aumentar
+          </Text>
+        </Pressable>
+      }
+    />
+  );
+}
+
 function SoundGroup() {
   const beepVolume = useSettingsStore(s => s.beepVolume);
   const setBeepVolume = useSettingsStore(s => s.setBeepVolume);
@@ -155,7 +237,7 @@ function SoundGroup() {
     <SettingsGroup title="Som">
       <SettingRow
         title="Volume do bipe"
-        helper="Toca ao começar e ao terminar. A vibração continua mesmo sem som."
+        helper="Toca ao começar e ao terminar. Com motor ou água, use Máximo. A vibração continua mesmo sem som."
         headerRight={
           <Pressable
             onPress={handleTest}
@@ -181,6 +263,7 @@ function SoundGroup() {
           groupAccessibilityRole="radiogroup"
         />
       </SettingRow>
+      {Platform.OS === 'android' && beepVolume !== 'off' ? <MediaVolumeRow /> : null}
     </SettingsGroup>
   );
 }
@@ -205,6 +288,8 @@ function VideosAndHelpGroup({
   onOpenTips: () => void;
 }) {
   const [usage, setUsage] = useState('Calculando...');
+  const resetHints = useHintsStore(s => s.reset);
+  const [hintsReset, setHintsReset] = useState(false);
   const [noEmailApp, setNoEmailApp] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -251,6 +336,21 @@ function VideosAndHelpGroup({
         title="Dicas de uso"
         onPress={onOpenTips}
         testID="settings-open-tips"
+      />
+      <SettingLinkRow
+        title="Rever dicas na tela"
+        helper={
+          hintsReset
+            ? 'Pronto: as dicas vão aparecer de novo, uma de cada vez.'
+            : 'Mostra de novo os avisos curtos da câmera, da galeria e da prévia.'
+        }
+        helperTestID="settings-reset-hints-helper"
+        onPress={() => {
+          resetHints();
+          setHintsReset(true);
+          track('hints_reset');
+        }}
+        testID="settings-reset-hints"
       />
       <SettingLinkRow
         title="Relatar um problema"
@@ -373,6 +473,65 @@ function TipJarGroup({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+/**
+ * The Settings tour: on the first visit, one bubble at a time above each main
+ * group ("1 de 4", "Próxima", "Pular"), scrolled into view. Settings is the one
+ * calm screen where a short sequence fits (see hintsStore).
+ */
+function useSettingsTour(scrollRef: React.RefObject<ScrollView | null>) {
+  const steps = useMemo(() => settingsTourSteps(), []);
+  const tour = useHint('settings_tour', 'settings', true, steps[0]);
+  const [step, setStep] = useState(0);
+  const scrolledStepRef = useRef(-1);
+
+  // "Rever dicas" pressed here starts it over from the first step.
+  useEffect(() => {
+    if (!tour.visible) {
+      setStep(0);
+      scrolledStepRef.current = -1;
+    }
+  }, [tour.visible]);
+
+  useEffect(() => {
+    if (tour.visible) {
+      track('settings_tour_step', { passo: step + 1 });
+    }
+  }, [tour.visible, step]);
+
+  const next = useCallback(() => {
+    if (step >= steps.length - 1) {
+      tour.dismiss();
+      return;
+    }
+    setStep(step + 1);
+    AccessibilityInfo.announceForAccessibility(`Dica ${step + 2} de ${steps.length}: ${steps[step + 1]}`);
+  }, [step, steps, tour]);
+
+  const bubble = (index: number) =>
+    tour.visible && step === index ? (
+      <View
+        onLayout={e => {
+          if (scrolledStepRef.current === index) return;
+          scrolledStepRef.current = index;
+          scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 24), animated: true });
+        }}
+      >
+        <HintBubble
+          text={steps[index]}
+          step={`${index + 1} de ${steps.length}`}
+          actionLabel={index === steps.length - 1 ? 'Entendi' : 'Próxima'}
+          onDismiss={next}
+          onSkip={index === steps.length - 1 ? undefined : () => tour.dismiss('pular')}
+          arrow="down-start"
+          testID={`hint-settings-tour-${index + 1}`}
+          style={styles.tourBubble}
+        />
+      </View>
+    ) : null;
+
+  return { bubble };
+}
+
 export function SettingsScreen({ navigation }: Props) {
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const videoQuality = useSettingsStore(s => s.videoQuality);
@@ -388,6 +547,8 @@ export function SettingsScreen({ navigation }: Props) {
   const setPocketModeDelaySeconds = useSettingsStore(s => s.setPocketModeDelaySeconds);
   const setHardwareTriggersEnabled = useSettingsStore(s => s.setHardwareTriggersEnabled);
   const setAutoStopMinutes = useSettingsStore(s => s.setAutoStopMinutes);
+  const backgroundSaverEnabled = useSettingsStore(s => s.backgroundSaverEnabled);
+  const setBackgroundSaverEnabled = useSettingsStore(s => s.setBackgroundSaverEnabled);
   const voiceCommandEnabled = useSettingsStore(s => s.voiceCommandEnabled);
   const voiceSensitivity = useSettingsStore(s => s.voiceSensitivity);
   const setVoiceCommandEnabled = useSettingsStore(s => s.setVoiceCommandEnabled);
@@ -464,12 +625,17 @@ export function SettingsScreen({ navigation }: Props) {
     navigation.setOptions({ headerLeft: renderBackButton });
   }, [navigation, renderBackButton]);
 
+  const scrollRef = useRef<ScrollView>(null);
+  const tour = useSettingsTour(scrollRef);
+
   return (
     <ScrollView
+      ref={scrollRef}
       style={styles.container}
       contentContainerStyle={styles.content}
       testID="settings-screen"
     >
+      {tour.bubble(0)}
       <SettingsGroup title="Gravação">
         <SettingRow
           title="Tempo antes do toque"
@@ -523,6 +689,7 @@ export function SettingsScreen({ navigation }: Props) {
         </SettingRow>
       </SettingsGroup>
 
+      {tour.bubble(1)}
       <SettingsGroup title="Gravar sem tocar na tela">
         <SettingSwitchRow
           title="Botões de volume e Bluetooth"
@@ -577,8 +744,10 @@ export function SettingsScreen({ navigation }: Props) {
         )}
       </SettingsGroup>
 
+      {tour.bubble(2)}
       <SoundGroup />
 
+      {tour.bubble(3)}
       <SettingsGroup title="Tela e bateria">
         <SettingSwitchRow
           title="Modo bolso automático"
@@ -613,6 +782,20 @@ export function SettingsScreen({ navigation }: Props) {
             onChange={setAutoStopMinutes}
           />
         </SettingRow>
+
+        {Platform.OS === 'android' && (
+          <SettingSwitchRow
+            title="Pausar fora da tela"
+            helper={
+              backgroundSaverEnabled
+                ? 'Com a tela bloqueada ou em outro app, pausa após 1 h sem gravar (15 min na economia de bateria) ou com bateria em 15%. Um peixe nesse intervalo não fica no vídeo.'
+                : 'Desligado: continua guardando o vídeo com a tela bloqueada, até você voltar. Ligue para poupar bateria quando não estiver pescando.'
+            }
+            value={backgroundSaverEnabled}
+            onValueChange={setBackgroundSaverEnabled}
+            testID="background-saver-switch"
+          />
+        )}
       </SettingsGroup>
 
       {Platform.OS === 'android' && (

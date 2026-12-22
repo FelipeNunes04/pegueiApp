@@ -213,6 +213,19 @@ export interface AnalyticsEventMap {
   apoio_cancelado: { produto: ProdutoApoio; plataforma: Plataforma };
   /** `codigo` is a short label (e.g. `rede`, `indisponivel`, `pagamento_bloqueado`), never a raw message. */
   apoio_erro: { produto: ProdutoApoio | 'nenhum'; plataforma: Plataforma; codigo: string };
+
+  /** Android: the background guard ended an idle background buffer (`idle`: 1 h, 15 min in battery saver). */
+  buffer_background_stopped: { motivo: 'idle' | 'bateria_baixa' };
+  /** Android Sound settings: "Aumentar" on the media volume the beep follows. */
+  media_volume_raised: { from_pct: number };
+
+  // Contextual hints (one balloon, once each). `hint_id` is a HintId from features/hints.
+  hint_shown: { hint_id: string };
+  /** `via`: `entendi` (finished it), `pular` (skipped the Settings tour) or `uso` (used the feature the hint teaches). */
+  hint_dismissed: { hint_id: string; via: 'entendi' | 'pular' | 'uso' };
+  /** A step of the Settings tour came on screen (1-based). */
+  settings_tour_step: { passo: number };
+  hints_reset: NoProps;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
@@ -277,6 +290,12 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   apoio_concluido: true,
   apoio_cancelado: true,
   apoio_erro: true,
+  buffer_background_stopped: true,
+  media_volume_raised: true,
+  hint_shown: true,
+  hint_dismissed: true,
+  hints_reset: true,
+  settings_tour_step: true,
 };
 
 /** Runtime check for names that arrive untyped (from native code). */

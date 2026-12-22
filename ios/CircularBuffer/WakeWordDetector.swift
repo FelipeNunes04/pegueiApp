@@ -149,7 +149,9 @@ final class WakeWordDetector {
         do {
             let models = try TFLiteWakeWordModels(directory: directory, keywordFiles: keywordFiles)
             self.models = models
-            pipeline = WakeWordPipeline(models: models)
+            // No QuietGate yet: it saves ~0.3% of power and was only tested on
+            // synthetic audio; a missed "Peguei!" costs a catch. On after field tests.
+            pipeline = WakeWordPipeline(models: models, quietGate: nil)
         } catch {
             failed = true
             NSLog("[WakeWordDetector] models failed to load: \(error)")

@@ -414,3 +414,45 @@ internal class HardwareKeyTracker {
         return if (keyCode in claimedKeys) KeyDecision.CONSUME else KeyDecision.PASS_THROUGH
     }
 }
+
+// --- Background guard -------------------------------------------------------
+
+/** Background buffering with no recording stops after this long (it used to run until the battery died). */
+internal const val BACKGROUND_IDLE_LIMIT_MS = 60 * 60_000L
+
+/** Shorter in the system's battery saver: the user already asked the phone to save power. */
+internal const val BACKGROUND_IDLE_LIMIT_POWER_SAVE_MS = 15 * 60_000L
+
+/** At or below this (and not charging), background buffering stops right away. */
+internal const val BACKGROUND_LOW_BATTERY_PCT = 15
+
+/** How often CircularBufferForegroundService checks [backgroundStopReason]. */
+internal const val BACKGROUND_GUARD_INTERVAL_MS = 60_000L
+
+enum class BackgroundStopReason(val wire: String) {
+    IDLE("idle"),
+    LOW_BATTERY("bateria_baixa"),
+}
+
+/**
+ * Whether background buffering should stop now. Only when the user turned it
+ * on (`enabled`, "Pausar fora da tela"): stopping can lose the moment before
+ * the phone is unlocked, so by default buffering runs on. `idleMs` is how long the app
+ * has been in the background with no recording started or ended, or null in
+ * the foreground: the guard never acts on a visible app. A recording in
+ * progress is never cut, and a charging phone is left alone (battery isn't
+ * the concern there). `batteryPct` is null when unknown.
+ */
+internal fun backgroundStopReason(
+    enabled: Boolean,
+    idleMs: Long?,
+    recording: Boolean,
+    batteryPct: Int?,
+    charging: Boolean,
+    powerSave: Boolean,
+): BackgroundStopReason? {
+    if (!enabled || idleMs == null || recording || charging) return null
+    if (batteryPct != null && batteryPct in 0..BACKGROUND_LOW_BATTERY_PCT) return BackgroundStopReason.LOW_BATTERY
+    val limit = if (powerSave) BACKGROUND_IDLE_LIMIT_POWER_SAVE_MS else BACKGROUND_IDLE_LIMIT_MS
+    return if (idleMs >= limit) BackgroundStopReason.IDLE else null
+}

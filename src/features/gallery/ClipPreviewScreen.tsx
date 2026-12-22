@@ -27,6 +27,10 @@ import type { RootStackParamList } from '../../shared/types';
 import { CatchTagStrip } from '../catchTags/CatchTagStrip';
 import { removeClipTags } from '../catchTags/catchTags';
 import { styles } from './ClipPreviewScreen.styles';
+import { markHintUsed, useHint } from '../hints/useHint';
+import { useHintsStore } from '../hints/hintsStore';
+import { HintBubble } from '../hints/components/HintBubble';
+import { PREVIEW_EXPORT_HINT, PREVIEW_TAG_HINT } from '../hints/hintCopy';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClipPreview'>;
 
@@ -35,6 +39,11 @@ function toFilePath(path: string): string {
 }
 
 /** Full-screen video player for a single saved clip: play/pause, draggable seek bar, and the share/delete actions. */
+/** Lines the export hint's pointer up with the export button (first of the three on the right). */
+const HINT_EXPORT_ARROW_INSET = 107;
+
+const markTagHintUsed = () => markHintUsed('preview_tag');
+
 export function ClipPreviewScreen({ route, navigation }: Props) {
   const { clipId } = route.params;
   const clip = useRecordingStore(s => s.clips.find(c => c.id === clipId));
@@ -118,6 +127,16 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
     leave();
   }, [clip, removeClip, leave]);
 
+  // Tagging first (the 1.5.0 feature), exporting on a later visit: one per session here.
+  const tagHintSeen = useHintsStore(s => Boolean(s.seen.preview_tag));
+  const tagHint = useHint('preview_tag', 'preview', Boolean(clip) && !pendingDelete, PREVIEW_TAG_HINT);
+  const exportHint = useHint(
+    'preview_export',
+    'preview',
+    Boolean(clip) && !pendingDelete && tagHintSeen && !tagHint.visible,
+    PREVIEW_EXPORT_HINT,
+  );
+
   if (!clip) {
     return <View style={styles.container} testID="clip-preview-screen" />;
   }
@@ -171,6 +190,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
           <ScrimIconButton
             onPress={() => {
               setPaused(true);
+              markHintUsed('preview_export');
               navigation.navigate('ExportClip', { clipId });
             }}
             accessibilityLabel="Exportar para redes sociais"
@@ -195,16 +215,32 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
         </View>
       </SafeAreaView>
 
+      {exportHint.visible && (
+        <SafeAreaView edges={['top']} style={styles.hintTop} pointerEvents="box-none">
+          <HintBubble
+            text={PREVIEW_EXPORT_HINT}
+            onDismiss={exportHint.dismiss}
+            arrow="up-end"
+            arrowInset={HINT_EXPORT_ARROW_INSET}
+            testID="hint-preview-export"
+          />
+        </SafeAreaView>
+      )}
+
       <SafeAreaView
         edges={['bottom']}
         style={styles.bottomBar}
         pointerEvents="box-none"
       >
-        <CatchTagStrip key={clip.id} clipId={clip.id} />
+        {tagHint.visible && (
+          <HintBubble text={PREVIEW_TAG_HINT} onDismiss={tagHint.dismiss} arrow="down-center" testID="hint-preview-tag" />
+        )}
+        <CatchTagStrip key={clip.id} clipId={clip.id} onPick={markTagHintUsed} />
         <View style={styles.controlsRow}>
         <Pressable
           onPress={togglePlayback}
           accessibilityRole="button"
+          accessibilityLabel={paused ? 'Reproduzir' : 'Pausar'}
           testID="preview-play-pause"
           style={styles.playPauseButton}
         >
@@ -213,6 +249,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
         <Text style={styles.time}>{formatDuration(currentTime)}</Text>
         <Slider
           testID="preview-seek-slider"
+          accessibilityLabel="Posição do vídeo"
           style={styles.slider}
           minimumValue={0}
           maximumValue={Math.max(duration, 0.1)}

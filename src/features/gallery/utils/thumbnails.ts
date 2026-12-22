@@ -24,6 +24,48 @@ import { createThumbnail } from 'react-native-create-thumbnail';
 // frame out of the same video file on every mount/scroll-back-into-view.
 const thumbnailCache = new Map<string, Promise<string | null>>();
 
+/** Grid cells are ~1/3 of the screen width: 360 px is enough at 3x, and less to decode and store than the 512 default. */
+const THUMBNAIL_MAX_PX = 360;
+
+/**
+ * Frames are decoded at most two at a time. Opening a full gallery used to
+ * start one decoder per visible clip at once (CPU and battery spike, and the
+ * first thumbnails arrived later, not sooner).
+ */
+const MAX_CONCURRENT = 2;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT) {
+    // The finishing job hands its slot over (running stays the same), so a
+    // newcomer can't slip in between the hand-over and the waiter resuming.
+    await new Promise<void>(resolve => waiting.push(resolve));
+  } else {
+    running += 1;
+  }
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) {
+      next();
+    } else {
+      running -= 1;
+    }
+  }
+}
+
+/**
+ * The native library's disk cache key: the clip's file name, which is unique
+ * and never reused (timestamped). With it, a thumbnail made in an earlier
+ * session is read back instead of decoding the video again on every launch.
+ */
+export function thumbnailCacheName(bare: string): string {
+  const file = bare.split('/').pop() ?? bare;
+  return file.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
 export async function getClipThumbnail(clipPath: string): Promise<string | null> {
   const cached = thumbnailCache.get(clipPath);
   if (cached) {
@@ -38,7 +80,15 @@ export async function getClipThumbnail(clipPath: string): Promise<string | null>
         return null;
       }
       const url = Platform.OS === 'android' ? `file://${bare}` : bare;
-      const { path } = await createThumbnail({ url, timeStamp: 0 });
+      const { path } = await withSlot(() =>
+        createThumbnail({
+          url,
+          timeStamp: 0,
+          maxWidth: THUMBNAIL_MAX_PX,
+          maxHeight: THUMBNAIL_MAX_PX,
+          cacheName: thumbnailCacheName(bare),
+        }),
+      );
       return path.startsWith('file://') ? path : `file://${path}`;
     } catch {
       return null;

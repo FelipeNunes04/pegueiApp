@@ -14,6 +14,8 @@ import { styles } from './CatchTagStrip.styles';
 
 interface Props {
   clipId: string;
+  /** Called when a species is picked (the user found the strip). */
+  onPick?: () => void;
 }
 
 type Step = 'especie' | 'isca' | 'pronto';
@@ -23,7 +25,7 @@ type Step = 'especie' | 'isca' | 'pronto';
  * summary that can be edited. Never blocks playing, sharing or exporting,
  * and the user can simply ignore it.
  */
-export function CatchTagStrip({ clipId }: Props) {
+export function CatchTagStrip({ clipId, onPick }: Props) {
   const tag = useCatchTags(s => s.tags[clipId]);
   const [editing, setEditing] = useState(false);
   const [species, setSpecies] = useState<EspecieMarcada | null>(null);
@@ -52,7 +54,10 @@ export function CatchTagStrip({ clipId }: Props) {
     );
   }
 
-  const onPickSpecies = (value: EspecieMarcada) => setSpecies(value);
+  const onPickSpecies = (value: EspecieMarcada) => {
+    onPick?.();
+    setSpecies(value);
+  };
   const onPickBait = (value: (typeof BAIT_OPTIONS)[number]['value']) => {
     if (!species) return;
     tagClip(clipId, species, value);

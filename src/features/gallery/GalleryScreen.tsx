@@ -35,6 +35,9 @@ import { maybePromptReview } from '../review/reviewPrompt';
 import { useRecordingStore } from '../../shared/store/recordingStore';
 import type { RootStackParamList, SavedClip } from '../../shared/types';
 import { styles } from './GalleryScreen.styles';
+import { markHintUsed, useHint } from '../hints/useHint';
+import { HintBubble } from '../hints/components/HintBubble';
+import { GALLERY_MULTISELECT_HINT } from '../hints/hintCopy';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Gallery'>;
 
@@ -133,6 +136,7 @@ export function GalleryScreen({ navigation }: Props) {
   ]);
 
   const handleLongPress = useCallback((clip: SavedClip) => {
+    markHintUsed('gallery_multiselect');
     setSelectedIds(prev => new Set(prev).add(clip.id));
   }, []);
 
@@ -242,8 +246,23 @@ export function GalleryScreen({ navigation }: Props) {
     [cellSize, selectionMode, selectedIds, handlePress, handleLongPress],
   );
 
+  const multiselectHint = useHint(
+    'gallery_multiselect',
+    'gallery',
+    !loading && clips.length >= 2 && !selectionMode && pendingDeleteIds === null,
+    GALLERY_MULTISELECT_HINT,
+  );
+
   return (
     <View style={styles.container} testID="gallery-screen">
+      {multiselectHint.visible && (
+        <HintBubble
+          text={GALLERY_MULTISELECT_HINT}
+          onDismiss={multiselectHint.dismiss}
+          arrow="down-start"
+          testID="hint-gallery-multiselect"
+        />
+      )}
       {!loading && clips.length === 0 ? (
         <GalleryEmptyState
           // popTo, not navigate: navigate would push a second camera screen on

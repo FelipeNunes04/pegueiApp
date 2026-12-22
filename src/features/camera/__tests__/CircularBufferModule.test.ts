@@ -56,6 +56,7 @@ describe('CircularBufferModule wrappers', () => {
       getZoomInfo: jest.fn().mockResolvedValue({ minZoom: 1, maxZoom: 5, hasUltraWide: false }),
       getCaptureCapabilities: jest.fn().mockResolvedValue({ supportedQualities: [], fpsByQuality: {} }),
       setPocketMode: jest.fn().mockResolvedValue(undefined),
+      setBackgroundSaverEnabled: jest.fn().mockResolvedValue(undefined),
       setHardwareTriggerEnabled: jest.fn().mockResolvedValue(undefined),
       isIgnoringBatteryOptimizations: jest.fn().mockResolvedValue(false),
       openBatteryOptimizationSettings: jest.fn().mockResolvedValue(undefined),

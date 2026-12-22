@@ -1,3 +1,3 @@
-• Tag the fish and bait of each video in 2 taps, right from the gallery.
-• Support Peguei, if you want, in Settings. The app stays free and complete, and supporting unlocks nothing.
-• New Privacy option to choose whether species and bait are shared.
+• New "Max" beep, louder and higher, to hear it over an engine or running water (Settings → Sound).
+• Quick on-screen tips and a Settings tour show the features few people find.
+• A warning 5 minutes before, if you choose to turn the camera off when idle. The default stays "Never", so no bite is missed.

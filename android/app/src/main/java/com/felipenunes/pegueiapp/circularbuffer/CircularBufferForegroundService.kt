@@ -9,14 +9,19 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.facebook.react.ReactApplication
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.felipenunes.pegueiapp.R
 
@@ -44,7 +49,8 @@ class CircularBufferForegroundService : Service() {
      * non-reference-counted so repeated onStartCommand calls can't stack it,
      * and held for exactly the service's lifetime, which is already exactly
      * the buffer's lifetime (started/stopped in lockstep with
-     * startBuffering()/stopBuffering()) -- hence no timeout.
+     * startBuffering()/stopBuffering()) -- hence no timeout. What bounds it in
+     * the background is the guard below ([backgroundStopReason]).
      */
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -72,7 +78,105 @@ class CircularBufferForegroundService : Service() {
         wakeLock = null
     }
 
+    /**
+     * Background guard: with the app in the background and nothing being
+     * recorded, buffering used to run (camera, encoder, mic, this wake lock)
+     * until the battery died. Checked once a minute; the decision is
+     * [backgroundStopReason] (unit-tested). Coming back to the app restarts
+     * the buffer (useCircularBuffer's AppState handler), so nothing is lost
+     * but the idle footage nobody was going to save.
+     */
+    private val guardHandler = Handler(Looper.getMainLooper())
+    private val guardCheck = object : Runnable {
+        override fun run() {
+            // In the foreground there's nothing to decide: skip the system calls.
+            val idleMs = CameraEncoderController.backgroundIdleMs()
+            val reason = if (idleMs == null) null else try {
+                backgroundStopReason(
+                    enabled = backgroundSaverEnabled,
+                    idleMs = idleMs,
+                    recording = CameraEncoderController.isRecording(),
+                    batteryPct = batteryPct(),
+                    charging = isCharging(),
+                    powerSave = (getSystemService(POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true,
+                )
+            } catch (t: Throwable) {
+                Log.e(TAG, "Background guard check failed", t)
+                null
+            }
+            if (reason != null) {
+                Log.i(TAG, "Stopping background buffering: ${reason.wire}")
+                stopFromService(reason.wire)
+            } else {
+                guardHandler.postDelayed(this, BACKGROUND_GUARD_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun startGuard() {
+        guardHandler.removeCallbacks(guardCheck)
+        guardHandler.postDelayed(guardCheck, BACKGROUND_GUARD_INTERVAL_MS)
+    }
+
+    private fun stopGuard() {
+        guardHandler.removeCallbacks(guardCheck)
+    }
+
+    private fun batteryManager(): BatteryManager? = getSystemService(BATTERY_SERVICE) as? BatteryManager
+
+    /** 0..100, or null when the phone doesn't report it. */
+    private fun batteryPct(): Int? = batteryManager()
+        ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        ?.takeIf { it in 0..100 }
+
+    private fun isCharging(): Boolean = batteryManager()?.isCharging == true
+
+    /** The notification's "Parar" and the background guard end buffering the same way. */
+    private fun stopFromService(reason: String?) {
+        synchronized(lock) { wantRunning = false }
+        stopGuard()
+        CameraEncoderController.stop()
+        releaseWakeLock()
+        emitStoppedExternally(reason)
+        if (reason != null) notifyPaused(reason)
+        stopSelf()
+    }
+
+    /**
+     * The guard stopped buffering with the app out of sight: say so where the
+     * user will look (the ongoing notification goes away with the service).
+     * Silent (the recording channel is low importance) and gone on tap.
+     */
+    private fun notifyPaused(reason: String) {
+        val manager = NotificationManagerCompat.from(this)
+        if (!manager.areNotificationsEnabled()) return
+        val text = getString(
+            if (reason == BackgroundStopReason.LOW_BATTERY.wire) R.string.paused_notification_low_battery
+            else R.string.paused_notification_idle,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.paused_notification_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSmallIcon(R.drawable.ic_notification_recording)
+            .setAutoCancel(true)
+            .setContentIntent(launchPendingIntent())
+            .build()
+        try {
+            manager.notify(PAUSED_NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "No permission to post the paused notification", e)
+        }
+    }
+
+    private fun launchPendingIntent(): PendingIntent? =
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            PendingIntent.getActivity(this, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE)
+        }
+
     override fun onDestroy() {
+        stopGuard()
         releaseWakeLock()
         super.onDestroy()
     }
@@ -80,9 +184,10 @@ class CircularBufferForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             synchronized(lock) { wantRunning = false }
+            stopGuard()
             CameraEncoderController.stop()
             releaseWakeLock()
-            emitStoppedExternally()
+            emitStoppedExternally(null)
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
@@ -96,7 +201,9 @@ class CircularBufferForegroundService : Service() {
         }
         if (shouldRun && promoted) {
             acquireWakeLock()
+            startGuard()
         } else {
+            stopGuard()
             releaseWakeLock()
             // By id, not stopSelf(): if another start is already queued, this is
             // a no-op and that start's onStartCommand gets to answer it.
@@ -122,6 +229,7 @@ class CircularBufferForegroundService : Service() {
      */
     private fun promoteToForeground(): Boolean {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        NotificationManagerCompat.from(this).cancel(PAUSED_NOTIFICATION_ID)
         try {
             createChannelIfNeeded()
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), types)
@@ -156,10 +264,7 @@ class CircularBufferForegroundService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val contentIntent = packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            PendingIntent.getActivity(this, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE)
-        }
+        val contentIntent = launchPendingIntent()
         val stopIntent = Intent(this, CircularBufferForegroundService::class.java).setAction(ACTION_STOP)
         val stopPendingIntent = PendingIntent.getService(this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE)
 
@@ -182,23 +287,30 @@ class CircularBufferForegroundService : Service() {
      * not from its own stopBuffering() call, so the UI phase updates
      * correctly even if the app is still backgrounded when it happens.
      */
-    private fun emitStoppedExternally() {
+    private fun emitStoppedExternally(reason: String?) {
         val reactContext = (applicationContext as? ReactApplication)?.reactHost?.currentReactContext ?: return
         if (!reactContext.hasActiveReactInstance()) return
+        // `{ reason }`: "idle" | "bateria_baixa" from the background guard; null from the notification.
+        val params = reason?.let { Arguments.createMap().apply { putString("reason", it) } }
         reactContext
             .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-            .emit(EVENT_STOPPED_EXTERNALLY, null)
+            .emit(EVENT_STOPPED_EXTERNALLY, params)
     }
 
     companion object {
         private const val TAG = "CircularBuffer"
         private const val CHANNEL_ID = "circular_buffer_recording"
         private const val NOTIFICATION_ID = 1001
+        private const val PAUSED_NOTIFICATION_ID = 1002
         private const val WAKE_LOCK_TAG = "Peguei:buffer"
         private const val ACTION_STOP = "com.felipenunes.pegueiapp.circularbuffer.ACTION_STOP"
         const val EVENT_STOPPED_EXTERNALLY = "CircularBufferStoppedExternally"
 
         private val lock = Any()
+
+        /** "Pausar fora da tela", set from JS. Off: the guard never stops anything. */
+        @Volatile
+        var backgroundSaverEnabled = false
 
         /** Whether the latest of start()/stop() was a start. */
         private var wantRunning = false

@@ -107,13 +107,14 @@ export const styles = StyleSheet.create({
     marginTop: 12,
     gap: 4,
   },
+  tourBubble: { marginHorizontal: 0, marginTop: 16, marginBottom: -4 },
   segment: {
     flex: 1,
     minHeight: 48,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
   segmentActive: {
     backgroundColor: colors.accent,

@@ -3,6 +3,7 @@ package com.felipenunes.pegueiapp.circularbuffer
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -237,10 +238,53 @@ class CircularBufferModule(reactContext: ReactApplicationContext) : ReactContext
         recordingBeep.playStop()
     }
 
-    /** "low" | "normal" | "high" ("off" never reaches native: JS just doesn't play). */
+    /** "Pausar fora da tela" (off by default): whether the background guard may stop buffering. */
+    @ReactMethod
+    fun setBackgroundSaverEnabled(enabled: Boolean, promise: Promise) {
+        CircularBufferForegroundService.backgroundSaverEnabled = enabled
+        promise.resolve(null)
+    }
+
+    /** "low" | "normal" | "high" | "max" ("off" never reaches native: JS just doesn't play). Builds the tracks right away. */
     @ReactMethod
     fun setBeepVolume(level: String) {
         recordingBeep.setLevel(BeepLevel.fromWire(level))
+    }
+
+    /**
+     * The beep follows the media volume, 0..1. On the camera the volume keys
+     * are record triggers, so a muted media stream can't be fixed there: the
+     * Sound settings show this and offer [raiseMediaVolume].
+     */
+    @ReactMethod
+    fun getMediaVolume(promise: Promise) {
+        val audio = reactApplicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (audio == null) {
+            promise.resolve(null)
+            return
+        }
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        promise.resolve(if (max > 0) current.toDouble() / max else null)
+    }
+
+    /** One step up on the media volume, with the system volume panel so the user sees it. */
+    @ReactMethod
+    fun raiseMediaVolume(promise: Promise) {
+        val audio = reactApplicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (audio == null) {
+            promise.resolve(null)
+            return
+        }
+        try {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            promise.resolve(if (max > 0) audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / max else null)
+        } catch (t: Throwable) {
+            // Some vendors' volume policies throw (e.g. a do-not-disturb rule).
+            Log.w(TAG, "Could not raise the media volume", t)
+            promise.resolve(null)
+        }
     }
 
     /** `{ bufferedSeconds, torchAvailable, torchOn }`, polled by useBufferStatus.ts. */

@@ -67,6 +67,8 @@ export const REMOTE_CONFIG_DEFAULTS = {
    * Store Connect. Turn it on per platform with a Remote Config condition.
    */
   apoio_ativo: true,
+  /** Contextual hints (features/hints): one balloon per feature, once. Off = none shown. */
+  hints_enabled: true,
 } as const;
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;

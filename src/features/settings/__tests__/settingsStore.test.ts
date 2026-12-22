@@ -56,12 +56,14 @@ describe('settingsStore', () => {
     });
   });
 
-  it('defaults to pocket mode on after 20 s, hardware triggers on and auto-stop "Nunca"', () => {
+  // Nothing stops the camera on its own unless the user asks: a missed catch costs more than battery.
+  it('defaults to pocket mode on after 20 s, hardware triggers on, auto-stop "Nunca" and no background pause', () => {
     expect(useSettingsStore.getState()).toMatchObject({
       pocketModeAutoEnabled: true,
       pocketModeDelaySeconds: 20,
       hardwareTriggersEnabled: true,
       autoStopMinutes: 0,
+      backgroundSaverEnabled: false,
     });
   });
 
@@ -70,12 +72,12 @@ describe('settingsStore', () => {
     state.setPocketModeAutoEnabled(false);
     state.setPocketModeDelaySeconds(30);
     state.setHardwareTriggersEnabled(false);
-    state.setAutoStopMinutes(120);
+    state.setAutoStopMinutes(60);
     expect(useSettingsStore.getState()).toMatchObject({
       pocketModeAutoEnabled: false,
       pocketModeDelaySeconds: 30,
       hardwareTriggersEnabled: false,
-      autoStopMinutes: 120,
+      autoStopMinutes: 60,
     });
 
     state.setPocketModeDelaySeconds(1);
@@ -103,5 +105,17 @@ describe('settingsStore', () => {
       hardwareTriggersEnabled: true,
       autoStopMinutes: 0,
     });
+  });
+
+  // An explicit choice saved by an older build stays.
+  it('keeps a saved auto-stop and background pause', async () => {
+    await AsyncStorage.setItem(
+      'peguei-settings',
+      JSON.stringify({ state: { autoStopMinutes: 60, backgroundSaverEnabled: true }, version: 0 }),
+    );
+
+    await useSettingsStore.persist.rehydrate();
+
+    expect(useSettingsStore.getState()).toMatchObject({ autoStopMinutes: 60, backgroundSaverEnabled: true });
   });
 });
