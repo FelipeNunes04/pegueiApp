@@ -1,5 +1,3 @@
-• Simpler badge: shows when the seconds before your tap are ready and whether "Peguei!" is being heard.
-• Torch on the camera screen, before and while recording.
-• Choose the beep volume in Settings.
-• A stray tap no longer ends your recording.
-• Fixed crashes that closed the app.
+• Tag the fish and bait of each video in 2 taps, right from the gallery.
+• New Privacy option to choose whether species and bait are shared.
+• Updated privacy policy and terms.

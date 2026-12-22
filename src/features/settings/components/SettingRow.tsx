@@ -47,6 +47,8 @@ interface SettingSwitchRowProps {
   onValueChange: (value: boolean) => void;
   testID: string;
   footer?: React.ReactNode;
+  /** Greyed out and not tappable, e.g. while another switch it depends on is off. */
+  disabled?: boolean;
 }
 
 export function SettingSwitchRow({
@@ -57,9 +59,10 @@ export function SettingSwitchRow({
   onValueChange,
   testID,
   footer,
+  disabled,
 }: SettingSwitchRowProps) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, disabled && styles.rowDisabled]}>
       <View style={styles.switchRow}>
         <View style={styles.rowTextColumn}>
           <Text style={styles.rowTitle}>{title}</Text>
@@ -73,6 +76,7 @@ export function SettingSwitchRow({
           testID={testID}
           value={value}
           onValueChange={onValueChange}
+          disabled={disabled}
           trackColor={SWITCH_TRACK}
           accessibilityLabel={title}
         />

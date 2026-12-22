@@ -135,4 +135,6 @@ export type RootStackParamList = {
   ClipPreview: { clipId: string };
   ExportClip: { clipId: string };
   Tips: undefined;
+  /** iOS tip jar, opened from Settings only. */
+  Support: undefined;
 };

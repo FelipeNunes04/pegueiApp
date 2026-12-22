@@ -20,6 +20,7 @@
 		445690B3756FE476CFD79BD0 /* PegueiVideoExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517D96F24DCCA1527B966BB6 /* PegueiVideoExport.swift */; };
 		46A6A8903E98F17399614264 /* PegueiAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4CDEFE9B63BBCDD73915C0 /* PegueiAnalytics.swift */; };
 		4773680B1659C467767D84B1 /* FrameRingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13E62542662FB041A46CEBE /* FrameRingBuffer.swift */; };
+		50C1932EF798F8347BDC0F85 /* PegueiTipJar.m in Sources */ = {isa = PBXBuildFile; fileRef = 9DDDF07696334ED8BBE815E4 /* PegueiTipJar.m */; };
 		5100240C6EB1A0834654FB1B /* PipelineHealthPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23883249D03F0A5E01ABAF32 /* PipelineHealthPolicy.swift */; };
 		51D85C007FE5620B7B0468EE /* PcmResampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30C4E73AD6702AA337DB187 /* PcmResampler.swift */; };
 		58ADCA66164F88D504B4C51A /* CircularBufferPreviewViewManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 9FF63D78302C922A42EC57F3 /* CircularBufferPreviewViewManager.m */; };
@@ -41,6 +42,7 @@
 		D7716232E4BA78E4F91FB4C9 /* CameraEncoderController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4588A7A14C778BB3A23EA072 /* CameraEncoderController.swift */; };
 		D78B04FE4CE819A50284761C /* PegueiVideoExport.m in Sources */ = {isa = PBXBuildFile; fileRef = 9D097BC51BE159ECFD3ECCED /* PegueiVideoExport.m */; };
 		ED7EF59781C43137A8F4C25E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2452C6A3237AF33FDEE7D661 /* GoogleService-Info.plist */; };
+		EE2E6D9780DE9A1B7F38A4FB /* PegueiTipJar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B78155A09B7DB896FBCC6B7D /* PegueiTipJar.swift */; };
 		EE9EB18CF8231FDF8D7ECAD4 /* PcmResamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21818CC628188C884B4FCBF /* PcmResamplerTests.swift */; };
 		EF43E9A7FF1105842D164E10 /* FormatSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE4E7E1CD40731C6D797FC2 /* FormatSelectionTests.swift */; };
 		F2C55436AE4634557F3B16E8 /* SaveClipDurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03A78A8BD99CE2DC12F656E /* SaveClipDurationTests.swift */; };
@@ -65,6 +67,7 @@
 		3DC22AF546F198129A2A825F /* FrameRingBufferTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FrameRingBufferTests.swift; sourceTree = "<group>"; };
 		3FA31C1B4569D8290DE0B403 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		4588A7A14C778BB3A23EA072 /* CameraEncoderController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CameraEncoderController.swift; sourceTree = "<group>"; };
+		4D1D60F20D80A7C42516194A /* Peguei.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Peguei.storekit; path = Peguei/Peguei.storekit; sourceTree = "<group>"; };
 		517D96F24DCCA1527B966BB6 /* PegueiVideoExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PegueiVideoExport.swift; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-Peguei.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Peguei.release.xcconfig"; path = "Target Support Files/Pods-Peguei/Pods-Peguei.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-Peguei.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Peguei.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -74,10 +77,12 @@
 		7A1C5E002F00000100000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Peguei/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Peguei/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		9D097BC51BE159ECFD3ECCED /* PegueiVideoExport.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PegueiVideoExport.m; sourceTree = "<group>"; };
+		9DDDF07696334ED8BBE815E4 /* PegueiTipJar.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PegueiTipJar.m; sourceTree = "<group>"; };
 		9FF63D78302C922A42EC57F3 /* CircularBufferPreviewViewManager.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = CircularBufferPreviewViewManager.m; sourceTree = "<group>"; };
 		A03A78A8BD99CE2DC12F656E /* SaveClipDurationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SaveClipDurationTests.swift; sourceTree = "<group>"; };
 		A76E99D30509FB00CDD62F97 /* PegueiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PegueiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7E1C0DE5A1B2C3D4E5F6071 /* WakeWordPipeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WakeWordPipeline.swift; sourceTree = "<group>"; };
+		B78155A09B7DB896FBCC6B7D /* PegueiTipJar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PegueiTipJar.swift; sourceTree = "<group>"; };
 		BFE4E7E1CD40731C6D797FC2 /* FormatSelectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FormatSelectionTests.swift; sourceTree = "<group>"; };
 		C21818CC628188C884B4FCBF /* PcmResamplerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PcmResamplerTests.swift; sourceTree = "<group>"; };
 		C30C4E73AD6702AA337DB187 /* PcmResampler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PcmResampler.swift; sourceTree = "<group>"; };
@@ -121,6 +126,7 @@
 				D60E9ADE63FFCFC2DA3B7C74 /* CircularBuffer */,
 				2353AE67714BC1721F351E16 /* OpenCameraIntent.swift */,
 				E65A2273187E4CF44C659304 /* WakeWord */,
+				4D1D60F20D80A7C42516194A /* Peguei.storekit */,
 			);
 			name = Peguei;
 			sourceTree = "<group>";
@@ -164,6 +170,7 @@
 				2452C6A3237AF33FDEE7D661 /* GoogleService-Info.plist */,
 				44BE07A6CD241C0717D917CF /* Analytics */,
 				BAFD85EFB04BBC81E7E27CC0 /* Export */,
+				EA5D8FFF053591801FC13618 /* TipJar */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -239,6 +246,16 @@
 			);
 			name = CircularBuffer;
 			path = CircularBuffer;
+			sourceTree = "<group>";
+		};
+		EA5D8FFF053591801FC13618 /* TipJar */ = {
+			isa = PBXGroup;
+			children = (
+				B78155A09B7DB896FBCC6B7D /* PegueiTipJar.swift */,
+				9DDDF07696334ED8BBE815E4 /* PegueiTipJar.m */,
+			);
+			name = TipJar;
+			path = TipJar;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -467,6 +484,8 @@
 				2004C99945F6756E83CB4677 /* PcmResampler.swift in Sources */,
 				A7E1C0DE5A1B2C3D4E5F6072 /* WakeWordPipeline.swift in Sources */,
 				97E25E0F1F49AB85572EEE01 /* WakeWordDetector.swift in Sources */,
+				EE2E6D9780DE9A1B7F38A4FB /* PegueiTipJar.swift in Sources */,
+				50C1932EF798F8347BDC0F85 /* PegueiTipJar.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -506,7 +525,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -537,7 +556,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

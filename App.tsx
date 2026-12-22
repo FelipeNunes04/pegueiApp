@@ -11,7 +11,7 @@ import {
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { initAnalytics, screen, track } from './src/analytics';
+import { initAnalytics, loadFishingDataConsent, screen, track } from './src/analytics';
 import { initFishingSessions } from './src/analytics/fishingSession';
 import { startLifecycleAnalytics } from './src/analytics/lifecycle';
 import {
@@ -28,6 +28,9 @@ import { GalleryScreen } from './src/features/gallery/GalleryScreen';
 import { ClipPreviewScreen } from './src/features/gallery/ClipPreviewScreen';
 import { TipsScreen } from './src/features/tips/TipsScreen';
 import { ExportScreen } from './src/features/export/ExportScreen';
+import { SupportScreen } from './src/features/support/SupportScreen';
+import { initTipJar } from './src/features/support/tipJar';
+import { hydrateCatchTags } from './src/features/catchTags/catchTags';
 import { initRemoteConfig } from './src/config/remoteConfig';
 import { prefetchSponsorAssets } from './src/features/export/sponsorAssets';
 import { useOnboardingStore } from './src/features/onboarding/store/onboardingStore';
@@ -70,6 +73,10 @@ function App() {
     installStorageWarning();
     initFishingSessions().catch(() => undefined);
     useProfileStore.getState().hydrate();
+    loadFishingDataConsent().catch(() => undefined);
+    hydrateCatchTags().catch(() => undefined);
+    // iOS: finish tips approved after the purchase sheet closed (Ask to Buy).
+    initTipJar();
     // Background only: the app never waits for Remote Config.
     initRemoteConfig()
       .then(() => prefetchSponsorAssets())
@@ -163,6 +170,11 @@ function App() {
             name="Tips"
             component={TipsScreen}
             options={{ title: 'Dicas' }}
+          />
+          <Stack.Screen
+            name="Support"
+            component={SupportScreen}
+            options={{ title: 'Apoiar o Peguei', headerBackTitle: 'Voltar' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

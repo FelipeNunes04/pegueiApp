@@ -24,6 +24,7 @@ import {
   type GalleryListItem,
 } from './utils/dateGroups';
 import { deleteClip, listSavedClips } from '../../shared/utils/files';
+import { removeClipTags } from '../catchTags/catchTags';
 import { setUserProperties, track } from '../../analytics';
 import { videosBucket } from '../../analytics/deviceStatus';
 import { clipAgeDays } from './utils/clipAnalytics';
@@ -187,6 +188,7 @@ export function GalleryScreen({ navigation }: Props) {
     const toDelete = clips.filter(c => ids.includes(c.id));
     await Promise.all(toDelete.map(c => deleteClip(c.path)));
     ids.forEach(id => removeClip(id));
+    removeClipTags(ids);
     track('clip_deleted', { count: ids.length });
     const now = Date.now();
     toDelete.forEach(c => track('video_deleted', { idade_dias: clipAgeDays(c.createdAt, now) }));

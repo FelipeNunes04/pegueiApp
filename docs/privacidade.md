@@ -9,6 +9,14 @@ O Peguei **não tem servidor próprio**, **não tem conta nem login** e **não f
 
 O `scripts/preflight.sh` confere essas três coisas antes de cada build.
 
+## O que muda com a marcação de peixe e o apoio no iPhone (próxima versão)
+
+- **Marcação de peixe e isca:** na prévia de um vídeo, a pessoa marca espécie e isca (evento `captura_marcada`, com a UF do onboarding quando existe). Entra em **Other User Content** (App Store) e **Outro conteúdo gerado pelo usuário** (Play), que já estão declarados; só acrescente "espécie e isca marcadas" na descrição. Tem chave própria: Configurações → Privacidade → **Compartilhar espécie e isca** (`peguei:fishingDataOptOut`), e só envia com "Enviar dados de uso" também ligado.
+- **Apoio no iPhone:** compra dentro do app da Apple. Registramos só o evento (`apoio_concluido`, `apoio_cancelado`, `apoio_erro`, com o produto). Na App Store, acrescente **Purchases → Purchase History**, não vinculado, sem rastreamento, finalidade Analytics (já está no `PrivacyInfo.xcprivacy`). Na Play nada muda: o Pix acontece no app do banco, fora do Peguei.
+- Publique a política e os termos de 21/12/2026 (`node scripts/build-site.mjs` já gerou o `site/`) **antes** de enviar a versão para revisão.
+
+Passo a passo da gorjeta: [docs/apoio-ios.md](apoio-ios.md).
+
 ## O que mudou na 1.3.0
 
 | Dado novo | Onde | Para quê |
@@ -60,7 +68,8 @@ Os SDKs do Firebase trazem os próprios manifestos de privacidade; o Xcode junta
 | Diagnostics | Crash Data | Analytics, App Functionality | Relatórios de falha do Crashlytics |
 | Diagnostics | Performance Data | Analytics, App Functionality | Tempos de câmera, gravação e export; bateria, estado térmico, memória e quadros perdidos durante o buffer |
 | Diagnostics | Other Diagnostic Data | Analytics, App Functionality | Códigos de erro de câmera, gravação e export; modelo e versão do sistema; tipo de conexão |
-| User Content | Other User Content | Analytics | Nome da espécie digitado na legenda do export |
+| User Content | Other User Content | Analytics | Nome da espécie digitado na legenda do export; espécie e isca marcadas na prévia do vídeo |
+| Purchases | Purchase History | Analytics | Qual apoio foi escolhido no iPhone e se foi concluído, cancelado ou deu erro (sem valor, sem id de transação, sem Apple ID) |
 
 **Como preencher:**
 
@@ -85,7 +94,7 @@ Os SDKs do Firebase trazem os próprios manifestos de privacidade; o Xcode junta
 | Tipo na Play | Finalidade | O que é |
 |---|---|---|
 | Atividade no app → Interações com o app | Análise | Telas, sessões de pesca, gravações, exports, compartilhamentos |
-| Atividade no app → Outro conteúdo gerado pelo usuário | Análise | Espécie digitada na legenda |
+| Atividade no app → Outro conteúdo gerado pelo usuário | Análise | Espécie digitada na legenda; espécie e isca marcadas na prévia do vídeo |
 | Local → Local aproximado | Análise | UF do onboarding, área de ~5 km vinda do Pesca Certa, região pelo IP |
 | Informações e desempenho do app → Registros de falhas | Análise, Funcionalidade do app | Crashlytics |
 | Informações e desempenho do app → Diagnóstico | Análise, Funcionalidade do app | Bateria, estado térmico, espaço livre (faixa), memória, quadros perdidos, tempos de câmera/export, códigos de erro, tipo de conexão |
@@ -102,7 +111,10 @@ Configurações → Privacidade → **Enviar dados de uso**. Desligado:
 
 - nenhum evento sai, nem os automáticos do Firebase (`first_open`, `session_start`, `screen_view`);
 - o Crashlytics e o Performance Monitoring são desligados (`setObservabilityEnabled`);
-- a escolha fica só no aparelho (`AsyncStorage`, chave `peguei:analyticsOptOut`).
+- a escolha fica só no aparelho (`AsyncStorage`, chave `peguei:analyticsOptOut`);
+- a marcação de peixe e isca também para de ser enviada.
+
+Configurações → Privacidade → **Compartilhar espécie e isca** desliga só a marcação (`peguei:fishingDataOptOut`).
 
 Além disso, a flag remota `analytics_enabled` desliga todos os eventos para todo mundo, se preciso. O opt-out local sempre vence.
 

@@ -20,7 +20,15 @@ import {
 import { useSettingsStore } from './store/settingsStore';
 import { useCameraStore } from '../camera/store/cameraStore';
 import { isFpsSupported, isQualitySupported } from '../../shared/utils/captureCapabilities';
-import { setAnalyticsEnabled, toggleInternalUser, track, useAnalyticsConsent } from '../../analytics';
+import {
+  saveFishingDataConsent,
+  setAnalyticsEnabled,
+  toggleInternalUser,
+  track,
+  useAnalyticsConsent,
+  useFishingDataConsent,
+} from '../../analytics';
+import { supportEnabled } from '../../config/remoteConfig';
 import { version as appVersion } from '../../../package.json';
 import { colors } from '../../shared/theme/colors';
 import { BackArrowIcon } from '../../shared/components/icons';
@@ -274,6 +282,7 @@ function VideosAndHelpGroup({
 
 function PrivacyGroup() {
   const analyticsEnabled = useAnalyticsConsent(s => s.enabled);
+  const fishingDataEnabled = useFishingDataConsent(s => s.enabled);
 
   return (
     <SettingsGroup title="Privacidade">
@@ -283,6 +292,18 @@ function PrivacyGroup() {
         value={analyticsEnabled}
         onValueChange={setAnalyticsEnabled}
         testID="analytics-switch"
+      />
+      <SettingSwitchRow
+        title="Compartilhar espécie e isca"
+        helper={
+          analyticsEnabled
+            ? 'Quando tu marca o peixe e a isca de um vídeo, vai junto só o estado escolhido no início. Ajuda a mostrar o que está dando em cada região.'
+            : 'Desligado junto com os dados de uso.'
+        }
+        value={analyticsEnabled && fishingDataEnabled}
+        onValueChange={saveFishingDataConsent}
+        disabled={!analyticsEnabled}
+        testID="fishing-data-switch"
       />
     </SettingsGroup>
   );
@@ -296,11 +317,15 @@ function DonationGroup() {
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
+  useEffect(() => {
+    track('apoio_visto', { origem: 'configuracoes', plataforma: 'android' });
+    return () => clearTimeout(resetTimer.current);
+  }, []);
 
   const handleCopy = () => {
     Clipboard.setString(PIX_KEY);
     track('donation_pix_copied');
+    track('apoio_clicado', { canal: 'pix_android', origem: 'configuracoes' });
     setCopied(true);
     clearTimeout(resetTimer.current);
     resetTimer.current = setTimeout(() => setCopied(false), 2000);
@@ -323,6 +348,27 @@ function DonationGroup() {
         <Text style={styles.pixKey}>{PIX_KEY}</Text>
         <Text style={styles.pixCopyHint}>{copied ? 'Copiado!' : 'Toque para copiar'}</Text>
       </Pressable>
+    </SettingsGroup>
+  );
+}
+
+/** iOS: a quiet row that opens the tip jar (Apple in-app purchase, no external link). */
+function TipJarGroup({ onOpen }: { onOpen: () => void }) {
+  useEffect(() => {
+    track('apoio_visto', { origem: 'configuracoes', plataforma: 'ios' });
+  }, []);
+
+  return (
+    <SettingsGroup title="Apoie o Peguei">
+      <SettingLinkRow
+        title="Apoiar o Peguei"
+        helper="Apoio voluntário. Não desbloqueia nada."
+        onPress={() => {
+          track('apoio_clicado', { canal: 'compra_dentro_do_app', origem: 'configuracoes' });
+          onOpen();
+        }}
+        testID="settings-support"
+      />
     </SettingsGroup>
   );
 }
@@ -586,9 +632,16 @@ export function SettingsScreen({ navigation }: Props) {
       {/* Apple rejected the App Store submission (guideline 3.1.1) over this
           box: any in-app monetary transaction, even an optional donation,
           must go through In-App Purchase. Google Play has no equivalent
-          restriction, so this stays visible on Android -- see DECISIONS.md
-          "Monetization" for the full rejection/decision. */}
-      {Platform.OS !== 'ios' && <DonationGroup />}
+          restriction, so the Pix box stays on Android -- see DECISIONS.md
+          "Monetization" for the full rejection/decision. iOS gets the tip
+          jar instead (In-App Purchase, consumables, nothing unlocked).
+          Both are behind the apoio_ativo flag (see supportEnabled). */}
+      {supportEnabled() &&
+        (Platform.OS === 'ios' ? (
+          <TipJarGroup onOpen={() => navigation.navigate('Support')} />
+        ) : (
+          <DonationGroup />
+        ))}
 
       <VersionLabel />
     </ScrollView>

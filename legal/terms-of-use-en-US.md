@@ -3,13 +3,13 @@
 
 # Terms of Use — Peguei
 
-**Last updated:** July 16, 2026
+**Last updated:** December 21, 2026
 
 By installing or using the **Peguei** app ("the App"), you agree to these Terms of Use. If you do not agree, do not install, or uninstall, the App.
 
 ## 1. Description of service
 
-Peguei is a camera app that keeps a continuous video buffer and lets you save, with a single tap, a clip containing the seconds already recorded before the tap plus a configurable post-roll period. In this version, the App is **offered free of charge**, with no subscription, no in-app purchases, and no paid features.
+Peguei is a camera app that keeps a continuous video buffer and lets you save, with a single tap, a clip containing the seconds already recorded before the tap plus a configurable post-roll period. The App is **offered free of charge**, with no subscription, no ads and no paid features. Anyone who wants to can support the project voluntarily (Section 8), and that unlocks nothing.
 
 ## 2. License to use
 
@@ -38,9 +38,9 @@ The App is provided "as is" and "as available," without warranties of any kind, 
 
 To the maximum extent permitted by applicable law, Felipe Nunes will not be liable for indirect, incidental, or consequential damages arising from the use or inability to use the App, including the loss of a clip that could not be saved for any technical reason.
 
-## 8. No charges in this version
+## 8. Free use and voluntary support
 
-This version of the App is entirely free. There are no subscriptions, in-app purchases, paid trial periods, or any form of billing. If this changes in the future, these Terms will be updated before the change takes effect, and you will be notified within the App itself.
+Every feature of the App is free. There is no subscription, paid trial, ad or locked feature. Support is optional: on Android, by Pix, paid in your bank's app; on iPhone, by an in-app purchase processed by Apple, which can be made more than once. Support is a contribution to the developer and **does not give access to any feature, content, badge or perk**; anyone who does not support uses the App exactly the same. Refund requests for iPhone purchases follow Apple's rules and are made with Apple. If any charge is introduced in the future, these Terms will be updated before the change takes effect, and you will be notified within the App itself.
 
 ## 9. Termination
 

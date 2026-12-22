@@ -3,13 +3,13 @@
 
 # Termos de Uso — Peguei
 
-**Última atualização:** 16 de julho de 2026
+**Última atualização:** 21 de dezembro de 2026
 
 Ao instalar ou usar o aplicativo **Peguei** ("o App"), você concorda com estes Termos de Uso. Se você não concorda, não instale ou desinstale o App.
 
 ## 1. Descrição do serviço
 
-O Peguei é um aplicativo de câmera que mantém um buffer contínuo de vídeo e permite salvar, com um toque, um clipe contendo os segundos que já haviam sido gravados antes do toque mais um período de pós-gravação configurável. Nesta versão, o App é **oferecido gratuitamente**, sem assinatura, sem compras dentro do app e sem recursos pagos.
+O Peguei é um aplicativo de câmera que mantém um buffer contínuo de vídeo e permite salvar, com um toque, um clipe contendo os segundos que já haviam sido gravados antes do toque mais um período de pós-gravação configurável. O App é **oferecido gratuitamente**, sem assinatura, sem anúncio e sem recursos pagos. Quem quiser pode apoiar o projeto de forma voluntária (Seção 8), e isso não desbloqueia nada.
 
 ## 2. Licença de uso
 
@@ -38,9 +38,9 @@ O App é fornecido "como está" e "conforme disponível", sem garantias de qualq
 
 Na máxima extensão permitida pela lei aplicável, Felipe Nunes não será responsável por danos indiretos, incidentais ou consequenciais decorrentes do uso ou da impossibilidade de uso do App, incluindo a perda de um clipe que não pôde ser salvo por qualquer motivo técnico.
 
-## 8. Nenhuma cobrança nesta versão
+## 8. Uso gratuito e apoio voluntário
 
-Esta versão do App é inteiramente gratuita. Não há assinaturas, compras dentro do app, período de teste pago ou qualquer forma de cobrança. Caso isso mude no futuro, estes Termos serão atualizados antes da mudança entrar em vigor, e você será informado dentro do próprio App.
+Todas as funções do App são gratuitas. Não há assinatura, período de teste pago, anúncio ou recurso travado. O apoio é opcional: no Android, por Pix, pago no app do seu banco; no iPhone, por uma compra dentro do app processada pela Apple, que pode ser feita mais de uma vez. O apoio é uma contribuição ao desenvolvedor e **não dá acesso a nenhuma função, conteúdo, selo ou vantagem**; quem não apoia usa o App exatamente igual. Pedidos de reembolso de compras no iPhone seguem as regras da Apple e são feitos com ela. Caso surja alguma cobrança no futuro, estes Termos serão atualizados antes da mudança entrar em vigor, e você será informado dentro do próprio App.
 
 ## 9. Encerramento
 

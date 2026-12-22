@@ -7,6 +7,11 @@ import { SettingsScreen } from '../SettingsScreen';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../store/settingsStore';
 import { useCameraStore } from '../../camera/store/cameraStore';
 import { CircularBufferModule } from '../../camera/native/CircularBufferModule';
+import * as RC from '@react-native-firebase/remote-config';
+import { track } from '../../../analytics';
+import { useAnalyticsConsent, useFishingDataConsent } from '../../../analytics/consent';
+
+const setRemoteValues = (RC as unknown as { __setValues: (v: Record<string, unknown>) => void }).__setValues;
 
 jest.mock('../../camera/native/CircularBufferModule', () => ({
   CircularBufferModule: {
@@ -365,5 +370,73 @@ describe('SettingsScreen', () => {
     const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
 
     expect(queryByTestId('battery-optimization-card')).toBeNull();
+  });
+
+  describe('support item (apoio_ativo)', () => {
+    afterEach(() => setRemoteValues({}));
+
+    it('keeps the Pix box on Android by default and records the view and the copy', async () => {
+      Platform.OS = 'android';
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(track).toHaveBeenCalledWith('apoio_visto', { origem: 'configuracoes', plataforma: 'android' });
+      await fireEvent.press(getByTestId('settings-copy-pix'));
+      expect(track).toHaveBeenCalledWith('donation_pix_copied');
+      expect(track).toHaveBeenCalledWith('apoio_clicado', { canal: 'pix_android', origem: 'configuracoes' });
+    });
+
+    it('hides the Pix box on Android when apoio_ativo is off on the server', async () => {
+      Platform.OS = 'android';
+      setRemoteValues({ apoio_ativo: false });
+      const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(queryByTestId('settings-copy-pix')).toBeNull();
+    });
+
+    it('shows nothing on iOS until apoio_ativo is turned on', async () => {
+      Platform.OS = 'ios';
+      const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(queryByTestId('settings-support')).toBeNull();
+      expect(track).not.toHaveBeenCalledWith('apoio_visto', expect.anything());
+    });
+
+    it('on iOS opens the tip jar, never a Pix box or an external link', async () => {
+      Platform.OS = 'ios';
+      setRemoteValues({ apoio_ativo: true });
+      const openURL = jest.spyOn(Linking, 'openURL');
+      const { getByTestId, queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(queryByTestId('settings-copy-pix')).toBeNull();
+      await fireEvent.press(getByTestId('settings-support'));
+
+      expect(navigateMock).toHaveBeenCalledWith('Support');
+      expect(openURL).not.toHaveBeenCalled();
+      expect(track).toHaveBeenCalledWith('apoio_visto', { origem: 'configuracoes', plataforma: 'ios' });
+      expect(track).toHaveBeenCalledWith('apoio_clicado', { canal: 'compra_dentro_do_app', origem: 'configuracoes' });
+    });
+  });
+
+  describe('fishing data consent', () => {
+    beforeEach(() => {
+      useAnalyticsConsent.setState({ hydrated: true, enabled: true });
+      useFishingDataConsent.setState({ hydrated: true, enabled: true });
+    });
+
+    it('turns the species and bait sharing off on its own', async () => {
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      await fireEvent(getByTestId('fishing-data-switch'), 'valueChange', false);
+
+      expect(useFishingDataConsent.getState().enabled).toBe(false);
+    });
+
+    it('is off and locked while usage data is off', async () => {
+      useAnalyticsConsent.setState({ hydrated: true, enabled: false });
+      const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(getByTestId('fishing-data-switch').props.value).toBe(false);
+      expect(getByTestId('fishing-data-switch').props.disabled).toBe(true);
+    });
   });
 });

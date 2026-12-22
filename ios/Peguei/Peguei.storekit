@@ -1,0 +1,60 @@
+{
+  "identifier": "5E1A7C20",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "6740000001",
+      "localizations": [
+        {
+          "description": "Apoio voluntário ao Peguei. Não desbloqueia nada.",
+          "displayName": "Apoio Isca",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "apoio_isca",
+      "referenceName": "Apoio Isca",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.90",
+      "familyShareable": false,
+      "internalID": "6740000002",
+      "localizations": [
+        {
+          "description": "Apoio voluntário ao Peguei. Não desbloqueia nada.",
+          "displayName": "Apoio Fisgada",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "apoio_fisgada",
+      "referenceName": "Apoio Fisgada",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.90",
+      "familyShareable": false,
+      "internalID": "6740000003",
+      "localizations": [
+        {
+          "description": "Apoio voluntário ao Peguei. Não desbloqueia nada.",
+          "displayName": "Apoio Troféu",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "apoio_trofeu",
+      "referenceName": "Apoio Troféu",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_locale": "pt_BR",
+    "_storefront": "BRA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

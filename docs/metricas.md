@@ -331,3 +331,64 @@ FROM etapas;
 ```
 
 `first_open` é automático do Firebase. `permission_result` só existe a partir da 1.3.0; quem já tinha dado a permissão antes não passa por ele. Para o funil, use só instalações a partir da 1.3.0 (filtre `app_version >= '1.3.0'` em `novos`).
+
+## 11. Painel semanal: vídeos salvos, marcação, região, espécie e apoio
+
+Eventos da fase 1 de dados (`captura_marcada`) e do apoio (`apoio_visto`, `apoio_clicado`, `apoio_concluido`, `apoio_cancelado`, `apoio_erro`). A marcação só é enviada com as duas chaves ligadas em **Configurações → Privacidade** ("Enviar dados de uso" e "Compartilhar espécie e isca"). Sem internet, o Firebase guarda os eventos no aparelho e envia quando a conexão volta, então uma pescaria sem sinal aparece com atraso, mas aparece.
+
+**Célula mínima de 20 capturas:** toda consulta por região ou espécie usa `HAVING COUNT(*) >= 20`. Grupo menor que isso não aparece, nem para uso interno, para não expor o pesqueiro de ninguém.
+
+```sql
+-- 11a. Vídeos salvos, marcados e percentual marcado por semana
+SELECT
+  DATE_TRUNC(PARSE_DATE('%Y%m%d', event_date), WEEK(MONDAY)) AS semana,
+  COUNTIF(event_name = 'video_saved') AS videos_salvos,
+  COUNTIF(event_name = 'captura_marcada') AS marcados,
+  SAFE_DIVIDE(COUNTIF(event_name = 'captura_marcada'), COUNTIF(event_name = 'video_saved')) AS pct_marcado
+FROM `PROJETO.analytics_XXXX.events_*`
+WHERE event_name IN ('video_saved', 'captura_marcada')
+  AND p_str(event_params, 'app') = 'peguei'
+GROUP BY semana
+ORDER BY semana;
+```
+
+O percentual é aproximado: quem desligou "Compartilhar espécie e isca" salva vídeos que nunca aparecem como marcados. Uma marcação trocada depois conta de novo.
+
+```sql
+-- 11b. Capturas marcadas por semana, estado e espécie (célula mínima de 20)
+SELECT
+  DATE_TRUNC(PARSE_DATE('%Y%m%d', event_date), WEEK(MONDAY)) AS semana,
+  COALESCE(p_str(event_params, 'uf'), 'nao_informado') AS uf,
+  p_str(event_params, 'especie') AS especie,
+  p_str(event_params, 'isca') AS isca,
+  COUNT(*) AS capturas
+FROM `PROJETO.analytics_XXXX.events_*`
+WHERE event_name = 'captura_marcada'
+  AND p_str(event_params, 'app') = 'peguei'
+GROUP BY semana, uf, especie, isca
+HAVING COUNT(*) >= 20
+ORDER BY semana, capturas DESC;
+```
+
+Para ver só região ou só espécie, tire as outras colunas do `SELECT` e do `GROUP BY` e mantenha o `HAVING`.
+
+```sql
+-- 11c. Apoio por semana, plataforma, canal e origem
+SELECT
+  DATE_TRUNC(PARSE_DATE('%Y%m%d', event_date), WEEK(MONDAY)) AS semana,
+  platform AS plataforma,
+  event_name,
+  p_str(event_params, 'canal') AS canal,
+  p_str(event_params, 'origem') AS origem,
+  p_str(event_params, 'produto') AS produto,
+  p_str(event_params, 'codigo') AS codigo_erro,
+  COUNT(*) AS eventos,
+  COUNT(DISTINCT user_pseudo_id) AS usuarios
+FROM `PROJETO.analytics_XXXX.events_*`
+WHERE event_name IN ('apoio_visto', 'apoio_clicado', 'apoio_concluido', 'apoio_cancelado', 'apoio_erro')
+  AND p_str(event_params, 'app') = 'peguei'
+GROUP BY semana, plataforma, event_name, canal, origem, produto, codigo_erro
+ORDER BY semana, plataforma, event_name;
+```
+
+`apoio_clicado` aparece duas vezes num apoio pelo iPhone: com `origem = configuracoes` ao abrir a tela de apoio e com `origem = tela_apoio` e `produto` ao tocar num valor. No Android, `canal = pix_android` é a chave Pix copiada; o Pix em si acontece no app do banco e não é medido. `apoio_concluido` com `concluido_depois = 1` é uma compra concluída fora da folha de compra: aprovada depois (por exemplo, pelos pais) ou interrompida quando o app fechou. O valor em reais vem do relatório de vendas do App Store Connect, não daqui.
