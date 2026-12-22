@@ -2,6 +2,38 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.5.1] - 2026-12-22
+
+### Adicionado
+
+- Bipe "Máx." (Configurações → Som), mais alto e agudo, para motor e água, nas duas plataformas.
+- Android: linha "Volume de mídia" em Som, com "Aumentar". O bipe segue o volume de mídia, e na câmera as teclas de volume gravam.
+- Dicas na tela, uma por vez e uma por tela a cada sessão: gravar sem tocar (depois do primeiro vídeo), modo bolso, a engrenagem das Configurações, seleção na galeria, marcação e exportação na prévia. Somem com "Entendi" ou quando o recurso é usado. Remote Config `hints_enabled` desliga tudo.
+- Tour de 4 passos nas Configurações na primeira visita ("Próxima", "Pular"). "Rever dicas na tela" mostra tudo de novo.
+- Android: opção "Pausar fora da tela" (desligada por padrão). Ligada, para de guardar o vídeo em segundo plano após 1 h sem gravar (15 min na economia de bateria) ou com bateria em 15% ou menos, nunca durante uma gravação nem carregando, e avisa com a notificação "Peguei pausado".
+- "Desligar a câmera sem uso": aviso com vibração 5 min antes, e o botão de volume ou o controle Bluetooth religam a câmera depois que ela desligou.
+- Eventos `buffer_background_stopped`, `media_volume_raised`, `hint_shown`, `hint_dismissed` (`via`), `hints_reset`, `settings_tour_step`.
+
+### Mudado
+
+- Nada para de gravar sozinho por padrão: "Desligar a câmera sem uso" continua "Nunca" e "Pausar fora da tela" vem desligada. Perder uma fisgada custa mais que bateria.
+- Relógio da gravação atualiza 1 vez por segundo (era 4), e a consulta do estado do buffer para com o app fora da tela.
+- Miniaturas da galeria menores (360 px) e guardadas em disco, no máximo 2 geradas ao mesmo tempo.
+- Android: o bipe fica pronto ao abrir a câmera, com um respiro de 80 ms, para não sair cortado no começo.
+
+### Corrigido
+
+- Avisos de parada em segundo plano esperam o usuário voltar à câmera para contar os 10 s.
+- Rótulos de acessibilidade do play/pause e da barra de posição na prévia.
+
+### O que testar
+
+- Som: Baixo, Normal, Alto e Máx. com "Testar" e numa gravação, com motor ligado. Android com o toque no silencioso e mídia baixa: "Aumentar" sobe o volume.
+- Instalação limpa: 1ª abertura sem dica; depois do 1º vídeo, a dica de gravar sem tocar; na 2ª abertura, o modo bolso; depois, a engrenagem. Configurações: tour de 4 passos.
+- Nenhuma dica cobre o botão de gravar nem aparece gravando ou no modo bolso.
+- "Desligar a câmera sem uso" em 30 min: aviso aos 25 min, toque esconde e reinicia; depois de desligar, o botão de volume religa.
+- Android, "Pausar fora da tela" ligada: bateria ≤ 15% em segundo plano para e notifica; tocar na notificação volta e retoma. Desligada (padrão): continua guardando com a tela bloqueada.
+
 ## [1.5.0] - 2026-12-21
 
 ### Adicionado

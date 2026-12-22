@@ -59,6 +59,8 @@ export interface AppSettings {
   /** Volume buttons / Bluetooth shutter remotes / iPhone Camera Control toggle recording. */
   hardwareTriggersEnabled: boolean;
   autoStopMinutes: AutoStopMinutes;
+  /** Android: stop background buffering after a long idle stretch or on low battery. Off by default. */
+  backgroundSaverEnabled: boolean;
   /** "Peguei!" wake word toggles recording (only offered when the build ships the keyword model). */
   voiceCommandEnabled: boolean;
   voiceSensitivity: VoiceSensitivity;
@@ -66,8 +68,9 @@ export interface AppSettings {
   beepVolume: BeepVolume;
 }
 
-export type BeepVolume = 'off' | 'low' | 'normal' | 'high';
-export const BEEP_VOLUME_OPTIONS: readonly BeepVolume[] = ['off', 'low', 'normal', 'high'];
+/** 'max': higher, longer, nearly square tones for a boat engine or running water. */
+export type BeepVolume = 'off' | 'low' | 'normal' | 'high' | 'max';
+export const BEEP_VOLUME_OPTIONS: readonly BeepVolume[] = ['off', 'low', 'normal', 'high', 'max'];
 
 /** Wake-word sensitivity (score threshold 0.7 / 0.5 / 0.3): low = fewer false triggers in noise, high = hears quieter/farther speech. */
 export type VoiceSensitivity = 'low' | 'medium' | 'high';

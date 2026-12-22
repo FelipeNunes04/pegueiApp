@@ -20,9 +20,9 @@ interface CircularBufferNativeInterface {
   stopBuffering(): Promise<void>;
   startManualRecording(): Promise<void>;
   stopManualRecording(): Promise<SaveClipResult>;
-  /** Fire-and-forget: plays the platform's built-in "begin video recording" cue. */
+  /** Fire-and-forget: plays the synthesized record-start beep at the level from setBeepVolume. */
   playRecordingStartSound(): void;
-  /** Fire-and-forget: plays the platform's built-in "end video recording" cue. */
+  /** Fire-and-forget: plays the synthesized record-stop beep at the level from setBeepVolume. */
   playRecordingStopSound(): void;
   isBuffering(): Promise<boolean>;
   /** Returns the zoom factor actually applied (clamped to the device's supported range). */
@@ -34,6 +34,8 @@ interface CircularBufferNativeInterface {
    * compositing the preview, while capture/encode keeps running untouched.
    */
   setPocketMode(enabled: boolean): Promise<void>;
+  /** Android only (a no-op elsewhere): lets the background guard stop an idle or low-battery buffer. */
+  setBackgroundSaverEnabled(enabled: boolean): Promise<void>;
   /**
    * Lets volume buttons, Bluetooth shutter remotes (Android) and the
    * iPhone Camera Control / volume buttons via AVCaptureEventInteraction
@@ -63,8 +65,12 @@ interface CircularBufferNativeInterface {
   getBufferStatus(): Promise<NativeBufferStatus | null>;
   /** Resolves the applied state; rejects when there is no torch or the phone refuses (too hot). */
   setTorch(enabled: boolean): Promise<boolean>;
-  /** Level of the next record start/stop beeps. */
+  /** Level of the next record start/stop beeps; native builds them right away. */
   setBeepVolume(level: Exclude<BeepVolume, 'off'>): void;
+  /** Android: media volume 0..1, which the beep follows (null if unreadable). iOS: not implemented. */
+  getMediaVolume(): Promise<number | null>;
+  /** Android: one step up on the media volume, showing the system panel; resolves the new 0..1. */
+  raiseMediaVolume(): Promise<number | null>;
   /** Android: opens the system battery-optimization list (never the direct REQUEST_ dialog -- Play policy). iOS: no-op. */
   openBatteryOptimizationSettings(): Promise<void>;
 }
@@ -113,6 +119,8 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   // pocket-mode/hardware-trigger/battery hook must never take the camera
   // screen down with it.
   setPocketMode: enabled => callOptional('setPocketMode', m => m.setPocketMode(enabled), undefined),
+  setBackgroundSaverEnabled: enabled =>
+    callOptional('setBackgroundSaverEnabled', m => m.setBackgroundSaverEnabled(enabled), undefined),
   setHardwareTriggerEnabled: enabled =>
     callOptional('setHardwareTriggerEnabled', m => m.setHardwareTriggerEnabled(enabled), undefined),
   getScreenOffTimeout: () => callOptional('getScreenOffTimeout', m => m.getScreenOffTimeout(), null),
@@ -127,6 +135,8 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
     callOptional('openBatteryOptimizationSettings', m => m.openBatteryOptimizationSettings(), undefined),
   getBufferStatus: () => callOptional('getBufferStatus', m => m.getBufferStatus(), null),
   setTorch: enabled => callOptional('setTorch', m => m.setTorch(enabled), false),
+  getMediaVolume: () => callOptional('getMediaVolume', m => m.getMediaVolume(), null),
+  raiseMediaVolume: () => callOptional('raiseMediaVolume', m => m.raiseMediaVolume(), null),
   setBeepVolume: level => {
     if (typeof NativeCircularBuffer?.setBeepVolume === 'function') NativeCircularBuffer.setBeepVolume(level);
   },

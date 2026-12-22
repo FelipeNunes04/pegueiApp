@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CircularBufferPreview } from './native/CircularBufferModule';
+import { CircularBufferModule, CircularBufferPreview } from './native/CircularBufferModule';
 import { useCircularBuffer } from './hooks/useCircularBuffer';
 import { useZoom } from './hooks/useZoom';
 import { usePinchToZoom } from './hooks/usePinchToZoom';
@@ -29,6 +29,12 @@ import type { RootStackParamList } from '../../shared/types';
 import { styles } from './CameraScreen.styles';
 import { DEMO_MODE } from '../../demo/demoMode';
 import { track } from '../../analytics';
+import { prepareBeep } from './utils/recordingFeedback';
+import { useAppActive } from '../../shared/hooks/useAppActive';
+import { markHintUsed, useHint } from '../hints/useHint';
+import { useHintsStore } from '../hints/hintsStore';
+import { HintBubble } from '../hints/components/HintBubble';
+import { handsFreeHint, hardwareTriggersSupported, pocketModeHint, CAMERA_SETTINGS_HINT } from '../hints/hintCopy';
 import { useDemoBufferStatus, useDemoCircularBuffer, useDemoZoom } from '../../demo/useDemoCircularBuffer';
 import { DemoCameraPreview } from '../../demo/DemoCameraPreview';
 
@@ -40,10 +46,19 @@ const useCameraStatus = DEMO_MODE ? useDemoBufferStatus : useBufferStatus;
 const useCameraZoom = DEMO_MODE ? useDemoZoom : useZoom;
 const Preview = DEMO_MODE ? DemoCameraPreview : CircularBufferPreview;
 
+/** Lines the pocket-mode hint's pointer up with its button, the one left of the gear. */
+const HINT_POCKET_ARROW_INSET = 62;
+/** The gear is the rightmost button: the pointer sits near the bubble's right edge. */
+const HINT_SETTINGS_ARROW_INSET = 15;
+
 type Props = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
-const NOTICE_DURATION_MS = 6000;
+const NOTICE_DURATION_MS = 10_000;
 const VOICE_NOTICE_DURATION_MS = 8000;
+/** How long before the inactivity auto-stop the user is warned (banner + vibration). */
+export const AUTO_STOP_WARNING_MS = 5 * 60_000;
+const AUTO_STOP_WARNING_VIBRATION = [0, 250, 150, 250];
+const AUTO_STOP_WARNING_TEXT = 'A câmera vai desligar em 5 min para poupar bateria. Toque na tela para continuar.';
 
 export function CameraScreen({ navigation }: Props) {
   // native-stack keeps this screen mounted underneath Gallery/Settings, so
@@ -64,8 +79,12 @@ export function CameraScreen({ navigation }: Props) {
   const bufferSeconds = useSettingsStore(s => s.bufferSeconds);
   const hardwareTriggersEnabled = useSettingsStore(s => s.hardwareTriggersEnabled);
   const autoStopMinutes = useSettingsStore(s => s.autoStopMinutes);
+  const backgroundSaverEnabled = useSettingsStore(s => s.backgroundSaverEnabled);
   const voiceCommandEnabled = useSettingsStore(s => s.voiceCommandEnabled);
   const voiceSensitivity = useSettingsStore(s => s.voiceSensitivity);
+  const beepVolume = useSettingsStore(s => s.beepVolume);
+  const pocketModeAutoEnabled = useSettingsStore(s => s.pocketModeAutoEnabled);
+  const pocketModeDelaySeconds = useSettingsStore(s => s.pocketModeDelaySeconds);
   const setNotice = useRecordingStore(s => s.setNotice);
   const bufferHealth = useRecordingStore(s => s.bufferHealth);
   const errorMessage = useRecordingStore(s => s.errorMessage);
@@ -94,6 +113,11 @@ export function CameraScreen({ navigation }: Props) {
       stop();
     };
   }, [start, stop]);
+
+  // Native builds the beeps for this level now, not on the first recording.
+  useEffect(() => {
+    prepareBeep();
+  }, [beepVolume]);
 
   // Refreshes the shared clip list so the gallery button's thumbnail reflects
   // the most recent save, including clips saved in a previous app session.
@@ -127,9 +151,14 @@ export function CameraScreen({ navigation }: Props) {
   }, [navigation]);
 
   const pocketMode = usePocketMode(phase, isFocused);
+  // Nobody sees the screen in pocket mode or with the app in the background
+  // (Android keeps buffering there): pulses and the clock stop, and the
+  // status polling stops entirely in the background.
+  const appActive = useAppActive();
+  const screenIdle = pocketMode.isActive || !appActive;
 
   const { bufferFull, torchAvailable, torchOn, torchBusy, setTorch } = useCameraStatus(phase, bufferSeconds, {
-    isFocused,
+    isFocused: isFocused && appActive,
     paused: pocketMode.isActive,
   });
   const handleTorchPress = useCallback(async () => {
@@ -153,15 +182,22 @@ export function CameraScreen({ navigation }: Props) {
 
   useIosBackgroundNotice(isFocused && (phase === 'buffering' || phase === 'recording'));
 
-  // Held back while pocket mode's black overlay covers the banner, so the
-  // message is still there to read when the user comes back to the screen.
+  // "Pausar fora da tela" lives in the native service (Android); off by default.
   useEffect(() => {
-    if (!noticeMessage || pocketMode.isActive) {
+    CircularBufferModule.setBackgroundSaverEnabled(backgroundSaverEnabled).catch(() => undefined);
+  }, [backgroundSaverEnabled]);
+
+  // Held back while pocket mode's black overlay covers the banner, the app is
+  // in the background (the guard's notices arrive there) or another screen is
+  // on top (Settings, Gallery), so the message
+  // is still there to read when the user comes back to the screen.
+  useEffect(() => {
+    if (!noticeMessage || pocketMode.isActive || !appActive || !isFocused) {
       return undefined;
     }
     const timer = setTimeout(clearNotice, NOTICE_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [noticeMessage, pocketMode.isActive, clearNotice]);
+  }, [noticeMessage, pocketMode.isActive, appActive, isFocused, clearNotice]);
 
   // "Desligar buffer após inatividade": only counts down while plain
   // buffering (never during a manual recording/save) with this screen in
@@ -176,11 +212,32 @@ export function CameraScreen({ navigation }: Props) {
     setAutoStopped(true);
     stop();
   }, [stop]);
-  const markAutoStopActivity = useIdleTimer(
-    autoStopMinutes > 0 && phase === 'buffering' && isFocused,
-    autoStopMinutes * 60_000,
-    handleAutoStop,
+  const autoStopArmed = autoStopMinutes > 0 && phase === 'buffering' && isFocused;
+  const markAutoStopIdle = useIdleTimer(autoStopArmed, autoStopMinutes * 60_000, handleAutoStop);
+  // A few minutes before, a warning: a phone left on the boat rail shouldn't
+  // go dark without telling anyone. Off while shown, so the next touch (which
+  // hides it) re-arms it for the next idle stretch.
+  const [autoStopWarning, setAutoStopWarning] = useState(false);
+  const handleAutoStopWarning = useCallback(() => {
+    setAutoStopWarning(true);
+    Vibration.vibrate(AUTO_STOP_WARNING_VIBRATION);
+    AccessibilityInfo.announceForAccessibility(AUTO_STOP_WARNING_TEXT);
+  }, []);
+  const markAutoStopWarnIdle = useIdleTimer(
+    autoStopArmed && !autoStopWarning && autoStopMinutes * 60_000 > AUTO_STOP_WARNING_MS,
+    autoStopMinutes * 60_000 - AUTO_STOP_WARNING_MS,
+    handleAutoStopWarning,
   );
+  const markAutoStopActivity = useCallback(() => {
+    markAutoStopIdle();
+    markAutoStopWarnIdle();
+    setAutoStopWarning(false);
+  }, [markAutoStopIdle, markAutoStopWarnIdle]);
+  useEffect(() => {
+    if (!autoStopArmed) {
+      setAutoStopWarning(false);
+    }
+  }, [autoStopArmed]);
   useEffect(() => {
     if (phase === 'buffering' || phase === 'recording') {
       setAutoStopped(false);
@@ -209,14 +266,18 @@ export function CameraScreen({ navigation }: Props) {
 
   // Works inside pocket mode too (that's most of its point -- recording
   // from a pocket without looking), and intentionally doesn't exit it.
+  // After an auto-stop the same button brings the buffer back (where the
+  // platform still delivers it with the camera off), instead of recording.
   const handleHardwareTrigger = useCallback(() => {
+    markHintUsed('camera_hands_free');
+    if (showAutoStopped) {
+      handleResume();
+      return;
+    }
     markAutoStopActivity();
     toggleRecording();
-  }, [markAutoStopActivity, toggleRecording]);
-  useHardwareTrigger(
-    hardwareTriggersEnabled && isFocused && !showAutoStopped,
-    handleHardwareTrigger,
-  );
+  }, [showAutoStopped, handleResume, markAutoStopActivity, toggleRecording]);
+  useHardwareTrigger(hardwareTriggersEnabled && isFocused, handleHardwareTrigger);
 
   // "Peguei!" voice command: same toggle as the hardware triggers. isFocused
   // stays true with the app backgrounded, so on Android it keeps working
@@ -286,6 +347,55 @@ export function CameraScreen({ navigation }: Props) {
   // Settings or Gallery until it's over and saved. Their space stays, so nothing moves.
   const canLeave = phase !== 'recording' && phase !== 'saving';
   const canEnterPocketMode = phase === 'buffering' || phase === 'recording';
+
+  // Contextual hints: only while calmly buffering with nothing else on screen
+  // (never during a recording, in pocket mode, or over a banner). At most one
+  // per session here (useHint), hands-free first: it's the one people miss most.
+  const noteCameraOpen = useHintsStore(s => s.noteCameraOpen);
+  const cameraOpens = useHintsStore(s => s.cameraOpens);
+  const hintsHydrated = useHintsStore(s => s.hydrated);
+  const cameraOpenNotedRef = useRef(false);
+  useEffect(() => {
+    // After the saved count is read, or this open would be lost (hintsStore).
+    if (hintsHydrated && !cameraOpenNotedRef.current) {
+      cameraOpenNotedRef.current = true;
+      noteCameraOpen();
+    }
+  }, [hintsHydrated, noteCameraOpen]);
+  const hintCalm =
+    phase === 'buffering' &&
+    isFocused &&
+    appActive &&
+    !pocketMode.isActive &&
+    !showAutoStopped &&
+    !errorMessage &&
+    !noticeMessage &&
+    !autoStopWarning &&
+    !voiceStartedNotice;
+  const handsFreeText = handsFreeHint({
+    offerVoice: voiceAvailability?.available === true && !voiceCommandEnabled,
+  });
+  const handsFree = useHint(
+    'camera_hands_free',
+    'camera',
+    hintCalm && hardwareTriggersEnabled && hardwareTriggersSupported() && (savedCount > 0 || clips.length > 0),
+    handsFreeText,
+  );
+  const pocketText = pocketModeHint({ auto: pocketModeAutoEnabled, delaySeconds: pocketModeDelaySeconds });
+  const pocketHint = useHint(
+    'camera_pocket_mode',
+    'camera',
+    hintCalm && canEnterPocketMode && cameraOpens >= 2 && !handsFree.visible,
+    pocketText,
+  );
+  // Last of the camera's hints: brings people to Settings, where the tour is.
+  const pocketHintSeen = useHintsStore(s => Boolean(s.seen.camera_pocket_mode));
+  const settingsHint = useHint(
+    'camera_settings',
+    'camera',
+    hintCalm && canLeave && cameraOpens >= 3 && pocketHintSeen && !handsFree.visible && !pocketHint.visible,
+    CAMERA_SETTINGS_HINT,
+  );
   // Hides the regular controls from TalkBack while an overlay covers them
   // (iOS gets the same via the overlay's accessibilityViewIsModal).
   const controlsA11y =
@@ -319,12 +429,15 @@ export function CameraScreen({ navigation }: Props) {
             bufferFull={bufferFull}
             health={bufferHealth}
             voice={voiceStatus}
-            paused={pocketMode.isActive}
+            paused={screenIdle}
           />
           <View style={styles.topBarActions} pointerEvents="box-none">
             {canEnterPocketMode && (
               <ScrimIconButton
-                onPress={pocketMode.enter}
+                onPress={() => {
+                  markHintUsed('camera_pocket_mode');
+                  pocketMode.enter();
+                }}
                 accessibilityLabel="Ativar modo bolso (tela preta, continua gravando)"
                 testID="enter-pocket-mode"
               >
@@ -333,7 +446,10 @@ export function CameraScreen({ navigation }: Props) {
             )}
             {canLeave ? (
               <ScrimIconButton
-                onPress={() => navigation.navigate('Settings')}
+                onPress={() => {
+                  markHintUsed('camera_settings');
+                  navigation.navigate('Settings');
+                }}
                 accessibilityLabel="Abrir configurações"
                 testID="open-settings"
               >
@@ -355,7 +471,18 @@ export function CameraScreen({ navigation }: Props) {
           </View>
         )}
 
-        {noticeMessage && !errorMessage && !voiceStartedNotice && (
+        {autoStopWarning && !errorMessage && !voiceStartedNotice && (
+          <Pressable
+            onPress={markAutoStopActivity}
+            style={styles.noticeBanner}
+            testID="auto-stop-warning"
+            accessibilityRole="button"
+          >
+            <Text style={styles.errorText}>{AUTO_STOP_WARNING_TEXT}</Text>
+          </Pressable>
+        )}
+
+        {noticeMessage && !errorMessage && !voiceStartedNotice && !autoStopWarning && (
           <Pressable
             onPress={clearNotice}
             style={styles.noticeBanner}
@@ -381,6 +508,26 @@ export function CameraScreen({ navigation }: Props) {
             </Pressable>
           </View>
         )}
+
+        {pocketHint.visible && (
+          <HintBubble
+            text={pocketText}
+            onDismiss={pocketHint.dismiss}
+            arrow="up-end"
+            arrowInset={HINT_POCKET_ARROW_INSET}
+            testID="hint-pocket-mode"
+          />
+        )}
+
+        {settingsHint.visible && (
+          <HintBubble
+            text={CAMERA_SETTINGS_HINT}
+            onDismiss={settingsHint.dismiss}
+            arrow="up-end"
+            arrowInset={HINT_SETTINGS_ARROW_INSET}
+            testID="hint-camera-settings"
+          />
+        )}
       </SafeAreaView>
 
       <SafeAreaView
@@ -389,6 +536,9 @@ export function CameraScreen({ navigation }: Props) {
         pointerEvents="box-none"
         {...controlsA11y}
       >
+        {handsFree.visible && (
+          <HintBubble text={handsFreeText} onDismiss={handsFree.dismiss} arrow="down-center" testID="hint-hands-free" />
+        )}
         <ZoomControl
           levels={pillLevels}
           zoomFactor={zoomFactor}
@@ -406,7 +556,7 @@ export function CameraScreen({ navigation }: Props) {
           <RecordButton
             phase={phase}
             onPress={toggleRecording}
-            paused={pocketMode.isActive}
+            paused={screenIdle}
             savedCount={savedCount}
           />
           <TorchButton available={torchAvailable} on={torchOn} busy={torchBusy} onPress={handleTorchPress} />

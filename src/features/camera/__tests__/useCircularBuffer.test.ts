@@ -377,6 +377,24 @@ describe('useCircularBuffer', () => {
     });
 
     expect(useRecordingStore.getState().phase).toBe('idle');
+    expect(useRecordingStore.getState().noticeMessage).toBeNull();
+  });
+
+  it('Android: says why when the background guard stopped an idle buffer', async () => {
+    Platform.OS = 'android';
+    const { result } = await renderHook(() => useCircularBuffer());
+    await act(async () => {
+      await result.current.start();
+    });
+
+    await act(async () => {
+      (circularBufferEvents as unknown as { __emit: Function }).__emit('CircularBufferStoppedExternally', {
+        reason: 'bateria_baixa',
+      });
+    });
+
+    expect(useRecordingStore.getState().phase).toBe('idle');
+    expect(useRecordingStore.getState().noticeMessage).toMatch(/Bateria baixa/);
   });
 
   describe('restart on return to foreground', () => {

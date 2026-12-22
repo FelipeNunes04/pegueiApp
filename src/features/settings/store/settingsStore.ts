@@ -20,7 +20,13 @@ const DEFAULT_SETTINGS: AppSettings = {
   pocketModeAutoEnabled: true,
   pocketModeDelaySeconds: 20,
   hardwareTriggersEnabled: true,
+  // "Nunca": nothing turns the camera off on its own unless the user asks for
+  // it. A missed catch costs more than battery (the bite comes after a long,
+  // untouched wait). When chosen, a warning comes 5 min before (CameraScreen).
   autoStopMinutes: 0,
+  // Opt-in for the same reason (Android): stopping background buffering can
+  // lose the moment right before the user unlocks the phone.
+  backgroundSaverEnabled: false,
   // Opt-in: it keeps a speech model running on the mic while buffering.
   voiceCommandEnabled: false,
   voiceSensitivity: 'medium',
@@ -41,6 +47,7 @@ interface SettingsState extends AppSettings {
   setPocketModeDelaySeconds: (seconds: number) => void;
   setHardwareTriggersEnabled: (enabled: boolean) => void;
   setAutoStopMinutes: (minutes: AutoStopMinutes) => void;
+  setBackgroundSaverEnabled: (enabled: boolean) => void;
   setVoiceCommandEnabled: (enabled: boolean) => void;
   setVoiceSensitivity: (sensitivity: VoiceSensitivity) => void;
   setBeepVolume: (volume: BeepVolume) => void;
@@ -63,6 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ pocketModeDelaySeconds: clamp(seconds, POCKET_DELAY_MIN, POCKET_DELAY_MAX) }),
       setHardwareTriggersEnabled: enabled => set({ hardwareTriggersEnabled: enabled }),
       setAutoStopMinutes: minutes => set({ autoStopMinutes: minutes }),
+      setBackgroundSaverEnabled: enabled => set({ backgroundSaverEnabled: enabled }),
       setVoiceCommandEnabled: enabled => set({ voiceCommandEnabled: enabled }),
       setVoiceSensitivity: sensitivity => set({ voiceSensitivity: sensitivity }),
       setBeepVolume: volume => set({ beepVolume: volume }),

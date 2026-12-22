@@ -74,7 +74,9 @@ class WakeWordDetector private constructor(
             return
         }
         try {
-            val pipeline = WakeWordPipeline(models)
+            // No QuietGate yet: it saves ~0.3% of power and was only tested on
+            // synthetic audio; a missed "Peguei!" costs a catch. On after field tests.
+            val pipeline = WakeWordPipeline(models, quietGate = null)
             val assembler = FrameAssembler(WakeWordPipeline.CHUNK)
             var resampler: PcmResampler? = null
             while (running) {

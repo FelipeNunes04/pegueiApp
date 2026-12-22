@@ -10,6 +10,7 @@ import { CircularBufferModule } from '../../camera/native/CircularBufferModule';
 import * as RC from '@react-native-firebase/remote-config';
 import { track } from '../../../analytics';
 import { useAnalyticsConsent, useFishingDataConsent } from '../../../analytics/consent';
+import { useHintsStore } from '../../hints/hintsStore';
 
 const setRemoteValues = (RC as unknown as { __setValues: (v: Record<string, unknown>) => void }).__setValues;
 
@@ -23,6 +24,8 @@ jest.mock('../../camera/native/CircularBufferModule', () => ({
     setBeepVolume: jest.fn(),
     playRecordingStartSound: jest.fn(),
     playRecordingStopSound: jest.fn(),
+    getMediaVolume: jest.fn().mockResolvedValue(0.8),
+    raiseMediaVolume: jest.fn().mockResolvedValue(0.87),
   },
 }));
 
@@ -44,8 +47,10 @@ describe('SettingsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useSettingsStore.setState(DEFAULT_SETTINGS);
+    useHintsStore.setState({ hydrated: true, seen: { settings_tour: 'x' }, cameraOpens: 0, sessionScreens: {} });
     useCameraStore.getState().reset();
     mockedModule.getCaptureCapabilities.mockResolvedValue({ supportedQualities: [], fpsByQuality: {} });
+    mockedModule.getMediaVolume.mockResolvedValue(0.8);
   });
 
   afterEach(() => {
@@ -72,6 +77,39 @@ describe('SettingsScreen', () => {
     const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
 
     expect(queryByTestId('settings-copy-pix')).toBeNull();
+  });
+
+  it('offers "Máximo" for noisy places', async () => {
+    const { getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    expect(getByTestId('beep-volume-max')).toHaveTextContent('Máx.');
+    expect(getByTestId('beep-volume-max').props.accessibilityLabel).toBe('Máximo');
+    await fireEvent.press(getByTestId('beep-volume-max'));
+    expect(useSettingsStore.getState().beepVolume).toBe('max');
+  });
+
+  describe('media volume (Android)', () => {
+    it('warns when the media volume is low and raises it on "Aumentar"', async () => {
+      Platform.OS = 'android';
+      mockedModule.getMediaVolume.mockResolvedValue(0.2);
+      const { findByTestId, getByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+
+      expect(await findByTestId('media-volume-helper')).toHaveTextContent(/Está em 20%.*teclas de volume gravam/);
+      await fireEvent.press(getByTestId('media-volume-raise'));
+      expect(mockedModule.raiseMediaVolume).toHaveBeenCalledTimes(1);
+      expect(await findByTestId('media-volume-helper')).toHaveTextContent(/^Está em 87%\. O bipe segue o volume de mídia/);
+    });
+
+    it('is not shown on iOS nor with the beep off', async () => {
+      Platform.OS = 'ios';
+      const ios = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(ios.queryByTestId('media-volume-raise')).toBeNull();
+      await ios.unmount();
+
+      Platform.OS = 'android';
+      useSettingsStore.setState({ beepVolume: 'off' });
+      const off = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(off.queryByTestId('media-volume-raise')).toBeNull();
+    });
   });
 
   it('changes the beep volume and plays start, then stop, at that level', async () => {
@@ -344,6 +382,53 @@ describe('SettingsScreen', () => {
     mockedModule.getVoiceCommandStatus.mockResolvedValueOnce({ available: true, reason: 'ok', keywords: ['Peguei', 'Fisgou'] });
     const { findByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
     expect(await findByTestId('voice-command-hint')).toHaveTextContent(/Diga "Peguei!" ou "Fisgou!".*app aberto/);
+  });
+
+  describe('the Settings tour', () => {
+    beforeEach(() => {
+      useHintsStore.setState({ hydrated: true, seen: {}, cameraOpens: 0, sessionScreens: {} });
+    });
+
+    it('walks the main groups one step at a time and is done after the last', async () => {
+      const { getByTestId, queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      expect(getByTestId('hint-settings-tour-1')).toHaveTextContent(/1 de 4.*Tempo antes do toque/);
+      expect(track).toHaveBeenCalledWith('settings_tour_step', { passo: 1 });
+
+      for (const n of [1, 2, 3]) {
+        await fireEvent.press(getByTestId(`hint-settings-tour-${n}-dismiss`));
+        expect(queryByTestId(`hint-settings-tour-${n}`)).toBeNull();
+        expect(getByTestId(`hint-settings-tour-${n + 1}`)).toBeTruthy();
+      }
+      expect(queryByTestId('hint-settings-tour-4-skip')).toBeNull();
+      await fireEvent.press(getByTestId('hint-settings-tour-4-dismiss'));
+      expect(queryByTestId('hint-settings-tour-4')).toBeNull();
+      expect(useHintsStore.getState().seen.settings_tour).toBeDefined();
+      expect(track).toHaveBeenCalledWith('hint_dismissed', { hint_id: 'settings_tour', via: 'entendi' });
+    });
+
+    it('"Pular" ends it for good', async () => {
+      const { getByTestId, queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+      await fireEvent.press(getByTestId('hint-settings-tour-1-skip'));
+      expect(queryByTestId('hint-settings-tour-1')).toBeNull();
+      expect(queryByTestId('hint-settings-tour-2')).toBeNull();
+      expect(track).toHaveBeenCalledWith('hint_dismissed', { hint_id: 'settings_tour', via: 'pular' });
+    });
+  });
+
+  it('"Pausar fora da tela" is Android only, off by default and explains the trade-off', async () => {
+    Platform.OS = 'android';
+    const { getByTestId, getByText } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    expect(getByTestId('background-saver-switch').props.value).toBeFalsy();
+    expect(getByText(/continua guardando o vídeo com a tela bloqueada/)).toBeTruthy();
+    await fireEvent(getByTestId('background-saver-switch'), 'valueChange', true);
+    expect(useSettingsStore.getState().backgroundSaverEnabled).toBe(true);
+    expect(getByText(/Um peixe nesse intervalo não fica no vídeo/)).toBeTruthy();
+  });
+
+  it('has no "Pausar fora da tela" on iOS', async () => {
+    Platform.OS = 'ios';
+    const { queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
+    expect(queryByTestId('background-saver-switch')).toBeNull();
   });
 
   it('defaults auto-stop to "Nunca" and changes it when a pill is pressed', async () => {

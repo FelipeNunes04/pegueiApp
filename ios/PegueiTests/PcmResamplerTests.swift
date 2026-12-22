@@ -166,14 +166,14 @@ final class WakeWordPipelineTests: XCTestCase {
     private func chunk(_ value: Int16) -> [Int16] { Array(repeating: value, count: WakeWordPipeline.chunk) }
 
     func testNoScoreUntilContextAndFullFeatureWindow() throws {
-        let pipeline = WakeWordPipeline(models: FakeModels())
+        let pipeline = WakeWordPipeline(models: FakeModels(), quietGate: nil)
         for i in 1...16 { XCTAssertNil(try pipeline.process(chunk(0)), "chunk \(i)") }
         XCTAssertNotNil(try pipeline.process(chunk(0)))
     }
 
     func testMelInputIsContextPlusChunkUnscaled() throws {
         let models = FakeModels()
-        let pipeline = WakeWordPipeline(models: models)
+        let pipeline = WakeWordPipeline(models: models, quietGate: nil)
         _ = try pipeline.process(chunk(100))
         _ = try pipeline.process(chunk(-200))
         let input = try XCTUnwrap(models.melInputs.first)
@@ -187,7 +187,7 @@ final class WakeWordPipelineTests: XCTestCase {
 
     func testMelFramesAreTransformedAndWindowed() throws {
         let models = FakeModels()
-        let pipeline = WakeWordPipeline(models: models)
+        let pipeline = WakeWordPipeline(models: models, quietGate: nil)
         _ = try pipeline.process(chunk(30))
         _ = try pipeline.process(chunk(30))
         let window = try XCTUnwrap(models.embeddingInputs.first)
@@ -199,7 +199,7 @@ final class WakeWordPipelineTests: XCTestCase {
 
     func testClassifierSeesNewestFeaturesInOrder() throws {
         let models = FakeModels()
-        let pipeline = WakeWordPipeline(models: models)
+        let pipeline = WakeWordPipeline(models: models, quietGate: nil)
         for _ in 1...17 { _ = try pipeline.process(chunk(0)) }
         let scores = try XCTUnwrap(try pipeline.process(chunk(50)))
         let expected = (50 * Float(WakeWordPipeline.chunk) / Float(WakeWordPipeline.melInput)) / 10 + 2
@@ -212,17 +212,54 @@ final class WakeWordPipelineTests: XCTestCase {
 
     func testEachKeywordGetsItsOwnWindow() throws {
         let models = FakeModels(frames: [16, 4])
-        let pipeline = WakeWordPipeline(models: models)
+        let pipeline = WakeWordPipeline(models: models, quietGate: nil)
         for _ in 1...16 { XCTAssertNil(try pipeline.process(chunk(0))) }
         XCTAssertEqual(try pipeline.process(chunk(0))?.count, 2)
         XCTAssertEqual(models.scoreInputs.map(\.count), [16, 4])
     }
 
     func testResetStartsWarmUpOver() throws {
-        let pipeline = WakeWordPipeline(models: FakeModels())
+        let pipeline = WakeWordPipeline(models: FakeModels(), quietGate: nil)
         for _ in 1...17 { _ = try pipeline.process(chunk(0)) }
         pipeline.reset()
         for _ in 1...16 { XCTAssertNil(try pipeline.process(chunk(0))) }
         XCTAssertNotNil(try pipeline.process(chunk(0)))
     }
+
+    // MARK: QuietGate (twin of WakeWordPipelineTest.kt)
+
+    private func quietTone(_ amplitude: Double) -> [Int16] {
+        (0..<WakeWordPipeline.chunk).map { Int16(amplitude * sin(2 * Double.pi * 440 * Double($0) / Double(WakeWordPipeline.sampleRate))) }
+    }
+
+    func testGateOpensOnlyAfterAFullWindowOfQuiet() {
+        let gate = QuietGate()
+        for i in 1..<QuietGate.quietChunks { XCTAssertFalse(gate.update(quietTone(0)), "chunk \(i)") }
+        XCTAssertTrue(gate.update(quietTone(0)))
+        XCTAssertFalse(gate.update(quietTone(8000)))
+    }
+
+    func testEngineNoiseBecomesTheFloorAndAVoiceOverItStillCounts() {
+        let gate = QuietGate()
+        for _ in 0..<200 { _ = gate.update(quietTone(2000)) }
+        XCTAssertTrue(gate.update(quietTone(2000)))
+        XCTAssertFalse(gate.update(quietTone(3600)))
+    }
+
+    func testQuietChunksSkipEmbeddingAndScoreZero() throws {
+        let models = FakeModels()
+        let pipeline = WakeWordPipeline(models: models)
+        for _ in 0..<40 { _ = try pipeline.process(quietTone(0)) }
+        let embeddingsBefore = models.embeddingInputs.count
+        let skippedBefore = pipeline.skippedChunks
+        let results = try (1...10).map { _ in try pipeline.process(quietTone(0)) }
+        let refreshed = models.embeddingInputs.count - embeddingsBefore
+        XCTAssertLessThanOrEqual(refreshed, 1)
+        XCTAssertEqual(pipeline.skippedChunks, skippedBefore + 10 - refreshed)
+        XCTAssertEqual(results.filter { $0 == [0] }.count, 10 - refreshed)
+        let afterQuiet = models.embeddingInputs.count
+        _ = try pipeline.process(quietTone(8000))
+        XCTAssertEqual(models.embeddingInputs.count, afterQuiet + 1)
+    }
 }
+

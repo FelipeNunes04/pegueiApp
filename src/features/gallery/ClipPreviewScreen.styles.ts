@@ -34,4 +34,6 @@ export const styles = StyleSheet.create({
   playPauseButton: { marginRight: 8 },
   slider: { flex: 1, marginHorizontal: 8 },
   time: { color: 'white', fontSize: 12, minWidth: 36, textAlign: 'center' },
+  /** Below the top bar (its height plus the safe area), over the video. */
+  hintTop: { position: 'absolute', top: 56, left: 0, right: 0 },
 });

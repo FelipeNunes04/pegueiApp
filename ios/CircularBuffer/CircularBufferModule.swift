@@ -252,7 +252,7 @@ class CircularBufferModule: RCTEventEmitter {
     private var stopSoundPlayer: AVAudioPlayer?
     private var beepVolume = BeepVolume.normal
 
-    // "low" | "normal" | "high" ("off" never reaches native: JS just doesn't
+    // "low" | "normal" | "high" | "max" ("off" never reaches native: JS just doesn't
     // play). Louder than normal needs a different waveform, not just more
     // gain -- see BeepVolume.
     @objc(setBeepVolume:)
@@ -270,7 +270,7 @@ class CircularBufferModule: RCTEventEmitter {
     func playRecordingStartSound() {
         soundPlayersLock.lock()
         if startSoundPlayer == nil {
-            startSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.12)], volume: beepVolume)
+            startSoundPlayer = Self.makeBeepPlayer(notes: beepVolume.startNotes, volume: beepVolume)
         }
         let player = startSoundPlayer
         soundPlayersLock.unlock()
@@ -282,7 +282,7 @@ class CircularBufferModule: RCTEventEmitter {
     func playRecordingStopSound() {
         soundPlayersLock.lock()
         if stopSoundPlayer == nil {
-            stopSoundPlayer = Self.makeBeepPlayer(notes: [(880, 0.09), (660, 0.09)], volume: beepVolume)
+            stopSoundPlayer = Self.makeBeepPlayer(notes: beepVolume.stopNotes, volume: beepVolume)
         }
         let player = stopSoundPlayer
         soundPlayersLock.unlock()
@@ -514,18 +514,30 @@ final class PocketModeBrightness {
     }
 }
 
-/// The three audible beep levels. "high" saturates the sine (tanh), which
-/// adds harmonics a phone speaker reproduces well: it sounds clearly louder
-/// than a plain sine at full scale, which is only ~4 dB above "normal".
-/// Kept in step with BeepLevel in RecordingBeep.kt.
+/// The audible beep levels. "high" saturates the sine (tanh), which adds
+/// harmonics a phone speaker reproduces well: it sounds clearly louder than a
+/// plain sine at full scale, which is only ~4 dB above "normal". "max" goes
+/// further for a boat engine or running water: higher notes (around 2 kHz,
+/// where phone speakers and ears are most efficient and engine rumble isn't),
+/// longer, and nearly square. Kept in step with BeepLevel in RecordingBeep.kt.
 enum BeepVolume: String {
-    case low, normal, high
+    case low, normal, high, max
 
     func shape(_ sample: Double) -> Double {
         switch self {
         case .low: return sample * 0.2
         case .normal: return sample * 0.6
         case .high: return tanh(3 * sample) / tanh(3) * 0.95
+        case .max: return tanh(6 * sample) / tanh(6) * 0.98
         }
+    }
+
+    /// One tone to start, two descending to stop, at every level.
+    var startNotes: [(frequency: Double, duration: Double)] {
+        self == .max ? [(2093, 0.22)] : [(880, 0.12)]
+    }
+
+    var stopNotes: [(frequency: Double, duration: Double)] {
+        self == .max ? [(2093, 0.13), (1568, 0.13)] : [(880, 0.09), (660, 0.09)]
     }
 }

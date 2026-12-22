@@ -346,3 +346,11 @@ Reverses the 2026-10-21 wide-only decision, at Felipe's request. That entry said
 - **Lens switching is restricted to zoom changes**, so iOS doesn't swap lenses by itself for close focus or low light.
 - **Kill switch**: Remote Config `ultra_wide_enabled` (default true) goes back to the wide camera on the next buffer start.
 - **Not verified on a device yet**: this code path, and its battery and heat cost against wide-only.
+
+## Contextual hints, Settings tour and "never lose a catch" defaults (1.5.1, 2026-12-22)
+
+- **Hints, not a first-run tour.** Users weren't finding features, but a tour on first launch comes when the user only wants the camera, and most missed features live on screens a new user doesn't have yet. So: short inline hints (`src/features/hints`), one per screen per session, shown only when the screen is calm (buffering, no banner, not recording, not in pocket mode), gone for good with "Entendi" or when the feature is used. They never cover the record button. Remote Config `hints_enabled` turns them all off.
+- **Settings is the exception:** a calm screen the user opened on purpose, so it gets a 4-step tour on the first visit, and a camera hint points at the gear to bring people there (Felipe: the coach mark must go through Settings).
+- **Hints wait for the saved state** (`hydrated`): counting a camera open before AsyncStorage was read lost it on a fast iPhone launch, so the pocket-mode hint never came.
+- **Nothing stops recording by default** (Felipe: never lose recordings during fishing). Inactivity auto-stop stays "Nunca", and when chosen it warns 5 min before. The Android background guard (1 h idle, 15 min in battery saver, ≤ 15% battery) is the opt-in "Pausar fora da tela". The wake-word QuietGate (skips the embedding model in silence, −50 to −72% model CPU in a synthetic-audio harness, about 0.3% of total power) ships disabled until it is field-tested: a missed "Peguei!" costs a catch.
+- **Battery claims:** only behavior can be stated ("para sozinho em segundo plano se você ligar", "aviso antes de desligar"). Any % figure needs on-device measurement (Instruments Power Profiler, Perfetto/ODPM, batterystats) before it goes into marketing (CDC arts. 36–38, CONAR art. 32).

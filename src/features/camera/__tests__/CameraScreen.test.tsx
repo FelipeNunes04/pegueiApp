@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Vibration } from 'react-native';
 import { CameraScreen } from '../CameraScreen';
 import { useRecordingStore } from '../../../shared/store/recordingStore';
 import { useSettingsStore, DEFAULT_SETTINGS } from '../../settings/store/settingsStore';
@@ -7,6 +8,7 @@ import * as useCircularBufferModule from '../hooks/useCircularBuffer';
 import * as useZoomModule from '../hooks/useZoom';
 import { CircularBufferModule, circularBufferEvents } from '../native/CircularBufferModule';
 import { track } from '../../../analytics';
+import { useHintsStore } from '../../hints/hintsStore';
 
 jest.mock('../native/CircularBufferModule', () => {
   const listeners: Record<string, ((event: unknown) => void)[]> = {};
@@ -16,6 +18,7 @@ jest.mock('../native/CircularBufferModule', () => {
       getBufferStatus: jest.fn().mockResolvedValue(null),
       setTorch: jest.fn().mockImplementation(async (on: boolean) => on),
       setPocketMode: jest.fn().mockResolvedValue(undefined),
+      setBackgroundSaverEnabled: jest.fn().mockResolvedValue(undefined),
       setHardwareTriggerEnabled: jest.fn().mockResolvedValue(undefined),
       getScreenOffTimeout: jest.fn().mockResolvedValue(null),
       getVoiceCommandStatus: jest.fn().mockResolvedValue({ available: false, reason: 'no_keyword', keywords: [] }),
@@ -110,7 +113,7 @@ describe('CameraScreen', () => {
       expect(getByText(/limite de memória atingido/)).toBeTruthy();
 
       await act(async () => {
-        jest.advanceTimersByTime(6000);
+        jest.advanceTimersByTime(10_000);
       });
 
       expect(queryByTestId('notice-banner')).toBeNull();
@@ -367,6 +370,79 @@ describe('CameraScreen reliability/battery features', () => {
     return { ...utils, buffer, fire, navigation, rerenderWith };
   }
 
+  describe('contextual hints', () => {
+    const clip = { id: 'c1', path: '/clips/c1.mp4', createdAt: 1, durationSeconds: 10, triggeredBy: 'manual' } as const;
+
+    const { Platform } = require('react-native');
+    const originalOS = Platform.OS;
+
+    beforeEach(() => {
+      useHintsStore.setState({ hydrated: true, seen: {}, cameraOpens: 0, sessionScreens: {} });
+      useRecordingStore.setState({ savedCount: 0 });
+      // Volume triggers on iOS need 17.2+, and the test renderer reports no iOS version.
+      Platform.OS = 'android';
+    });
+
+    afterEach(() => {
+      Platform.OS = originalOS;
+    });
+
+    it('teaches hands-free recording once a clip exists, never during a recording', async () => {
+      useRecordingStore.setState({ clips: [clip], savedCount: 1 });
+      const { findByTestId, queryByTestId, getByTestId, rerenderWith } = await renderScreen({ phase: 'buffering' });
+
+      expect(await findByTestId('hint-hands-free')).toHaveTextContent(/botão de volume/);
+      await rerenderWith({ phase: 'recording' });
+      expect(queryByTestId('hint-hands-free')).toBeNull();
+
+      await rerenderWith({ phase: 'buffering' });
+      await act(async () => {
+        fireEvent.press(getByTestId('hint-hands-free-dismiss'));
+      });
+      expect(queryByTestId('hint-hands-free')).toBeNull();
+      expect(useHintsStore.getState().seen.camera_hands_free).toBeDefined();
+    });
+
+    it('shows nothing on the very first open with no clips, and the pocket-mode hint from the second open', async () => {
+      const first = await renderScreen({ phase: 'buffering' });
+      expect(first.queryByTestId('hint-pocket-mode')).toBeNull();
+      expect(first.queryByTestId('hint-hands-free')).toBeNull();
+      await first.unmount();
+
+      useHintsStore.setState({ sessionScreens: {} });
+      const second = await renderScreen({ phase: 'buffering' });
+      expect(await second.findByTestId('hint-pocket-mode')).toHaveTextContent(/Modo bolso/);
+    });
+
+    it('points at the gear once the pocket-mode hint is done, and opening Settings retires it', async () => {
+      useHintsStore.setState({ hydrated: true, seen: { camera_pocket_mode: 'x' }, cameraOpens: 2, sessionScreens: {} });
+      const { findByTestId, queryByTestId, getByTestId, navigation } = await renderScreen({ phase: 'buffering' });
+      expect(await findByTestId('hint-camera-settings')).toHaveTextContent(/Em Configurações/);
+
+      await act(async () => {
+        fireEvent.press(getByTestId('open-settings'));
+      });
+      expect((navigation as unknown as { navigate: jest.Mock }).navigate).toHaveBeenCalledWith('Settings');
+      expect(useHintsStore.getState().seen.camera_settings).toBeDefined();
+      expect(queryByTestId('hint-camera-settings')).toBeNull();
+    });
+
+    it('keeps "Pausar fora da tela" off in the native service unless chosen', async () => {
+      await renderScreen({ phase: 'buffering' });
+      expect(mockedNative.setBackgroundSaverEnabled).toHaveBeenLastCalledWith(false);
+      await act(async () => {
+        useSettingsStore.setState({ backgroundSaverEnabled: true });
+      });
+      expect(mockedNative.setBackgroundSaverEnabled).toHaveBeenLastCalledWith(true);
+    });
+
+    it('stays out of the way of a banner', async () => {
+      useRecordingStore.setState({ clips: [clip], savedCount: 1, noticeMessage: 'Clipe salvo' });
+      const { queryByTestId } = await renderScreen({ phase: 'buffering' });
+      expect(queryByTestId('hint-hands-free')).toBeNull();
+    });
+  });
+
   describe('pocket mode', () => {
     it('enters from the camera button (dimming natively) and exits on a single tap', async () => {
       const { getByTestId, queryByTestId } = await renderScreen({ phase: 'buffering' });
@@ -501,7 +577,8 @@ describe('CameraScreen reliability/battery features', () => {
   });
 
   describe('auto-stop after inactivity', () => {
-    it('never fires with the default "Nunca"', async () => {
+    it('never fires with "Nunca"', async () => {
+      useSettingsStore.setState({ autoStopMinutes: 0 });
       const { buffer } = await renderScreen({ phase: 'buffering' });
       await act(async () => {
         jest.advanceTimersByTime(3 * 60 * 60_000);
@@ -520,7 +597,6 @@ describe('CameraScreen reliability/battery features', () => {
 
       await rerenderWith({ phase: 'idle' });
       expect(getByTestId('auto-stopped-overlay')).toBeTruthy();
-      expect(mockedNative.setHardwareTriggerEnabled).toHaveBeenLastCalledWith(false);
 
       const startCallsBefore = (buffer.start as jest.Mock).mock.calls.length;
       await act(async () => {
@@ -528,6 +604,54 @@ describe('CameraScreen reliability/battery features', () => {
       });
       expect(buffer.start).toHaveBeenCalledTimes(startCallsBefore + 1);
       expect(queryByTestId('auto-stopped-overlay')).toBeNull();
+    });
+
+    it('a hardware trigger on the stopped screen brings the buffer back instead of recording', async () => {
+      useSettingsStore.setState({ autoStopMinutes: 30, pocketModeAutoEnabled: false });
+      const { buffer, queryByTestId, rerenderWith } = await renderScreen({ phase: 'buffering' });
+      await act(async () => {
+        jest.advanceTimersByTime(30 * 60_000);
+      });
+      await rerenderWith({ phase: 'idle' });
+      expect(queryByTestId('auto-stopped-overlay')).toBeTruthy();
+
+      const startCallsBefore = (buffer.start as jest.Mock).mock.calls.length;
+      await act(async () => {
+        emitTrigger();
+      });
+      expect(buffer.start).toHaveBeenCalledTimes(startCallsBefore + 1);
+      expect(buffer.startRecording).not.toHaveBeenCalled();
+      expect(queryByTestId('auto-stopped-overlay')).toBeNull();
+    });
+
+    it('warns 5 minutes before, and a touch hides the warning and restarts the countdown', async () => {
+      useSettingsStore.setState({ autoStopMinutes: 30, pocketModeAutoEnabled: false });
+      const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+      const { buffer, getByTestId, queryByTestId } = await renderScreen({ phase: 'buffering' });
+
+      await act(async () => {
+        jest.advanceTimersByTime(24 * 60_000);
+      });
+      expect(queryByTestId('auto-stop-warning')).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(getByTestId('auto-stop-warning')).toHaveTextContent(/vai desligar em 5 min/);
+      expect(vibrate).toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent(getByTestId('camera-screen'), 'touchStart');
+      });
+      expect(queryByTestId('auto-stop-warning')).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(10 * 60_000);
+      });
+      expect(buffer.stop).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(15 * 60_000);
+      });
+      expect(getByTestId('auto-stop-warning')).toBeTruthy();
+      vibrate.mockRestore();
     });
 
     it('touches and hardware triggers count as activity, and recording pauses the countdown', async () => {

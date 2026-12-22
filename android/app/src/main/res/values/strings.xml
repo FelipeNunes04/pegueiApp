@@ -6,4 +6,7 @@
     <string name="recording_notification_title">Peguei está gravando</string>
     <string name="recording_notification_text">Toque para voltar ao app ou pare a gravação abaixo.</string>
     <string name="recording_notification_stop_action">Parar</string>
+    <string name="paused_notification_title">Peguei pausado</string>
+    <string name="paused_notification_idle">Ficou um tempo fora da tela sem gravar e pausou para poupar bateria. Toque para voltar a gravar.</string>
+    <string name="paused_notification_low_battery">Bateria baixa: o Peguei pausou para poupar o que resta. Toque para voltar.</string>
 </resources>

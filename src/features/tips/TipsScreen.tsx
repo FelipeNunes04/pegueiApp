@@ -24,6 +24,49 @@ const TIPS: Tip[] = [
       ]
     : []),
   {
+    key: 'hands-free',
+    title: 'Grave sem tocar na tela',
+    body:
+      Platform.OS === 'ios'
+        ? 'Aperte um botão de volume ou o Controle da Câmera para começar, e de novo para parar (iOS 17.2 ou mais novo).'
+        : 'Aperte um botão de volume, ou o de um controle Bluetooth, para começar, e de novo para parar.',
+  },
+  {
+    key: 'voice',
+    title: 'Grave falando "Peguei!"',
+    body: 'Ligue o comando de voz em Configurações e diga "Peguei!" para começar e para terminar. Vem desligado porque usa o microfone o tempo todo.',
+  },
+  {
+    key: 'pocket',
+    title: 'Modo bolso',
+    body: 'O ícone do celular com a lua deixa a tela preta e continua gravando. Ele também liga sozinho quando o celular fica parado.',
+  },
+  {
+    key: 'zoom',
+    title: 'Zoom com dois dedos',
+    body: 'Além dos botões de zoom, dá para afastar ou aproximar com o gesto de pinça na tela.',
+  },
+  {
+    key: 'tag',
+    title: 'Marque o peixe e a isca',
+    body: 'Abra o vídeo na galeria e toque no peixe e na isca, logo abaixo do vídeo.',
+  },
+  {
+    key: 'export',
+    title: 'Vídeo para Reels e Status',
+    body: 'Na prévia do vídeo, Exportar cria uma versão vertical com o peixe e o peso na tela.',
+  },
+  {
+    key: 'select',
+    title: 'Vários vídeos de uma vez',
+    body: 'Na galeria, segure um vídeo para selecionar vários e apagar ou compartilhar juntos.',
+  },
+  {
+    key: 'beep',
+    title: 'Bipe mais alto',
+    body: 'Com motor ou água por perto, escolha "Máximo" em Configurações > Som.',
+  },
+  {
     key: 'battery',
     title: 'Leve uma bateria extra',
     body: 'Gravação contínua consome mais bateria que uma câmera parada. Em pescarias ou trilhas longas, uma power bank resolve.',

@@ -172,6 +172,10 @@ object CameraEncoderController {
      *  it as-is here is simplest and matches the actual state of the app process. */
     private var isBackgroundMode = false
 
+    /** elapsedRealtime of the later of: going to the background, a recording starting or
+     *  ending there. 0 in the foreground. Read by [backgroundIdleMs]. */
+    @Volatile private var backgroundIdleSinceMs = 0L
+
     /** JS-driven pocket mode (see [setPocketMode]): app in the foreground, screen dimmed to
      *  near-black, preview target dropped exactly like background mode. Independent of
      *  [isBackgroundMode] -- the preview is only re-added once *neither* is active. */
@@ -320,6 +324,20 @@ object CameraEncoderController {
      */
     fun isBuffering(): Boolean = isRunning.get()
 
+    /** Whether a manual recording is in progress. */
+    fun isRecording(): Boolean = pendingSave != null
+
+    /** How long the app has been in the background with no recording started or ended;
+     *  null in the foreground. Feeds [backgroundStopReason]. */
+    fun backgroundIdleMs(): Long? {
+        val since = backgroundIdleSinceMs
+        return if (since == 0L) null else SystemClock.elapsedRealtime() - since
+    }
+
+    private fun markBackgroundActivity() {
+        if (backgroundIdleSinceMs != 0L) backgroundIdleSinceMs = SystemClock.elapsedRealtime()
+    }
+
     /** Called by CircularBufferModule.startBuffering(). May run before the preview surface exists. */
     @Synchronized
     fun configureAndArm(context: Context, config: BufferConfig, cb: CameraEncoderCallback) {
@@ -458,6 +476,7 @@ object CameraEncoderController {
     fun enterBackgroundMode() {
         if (isBackgroundMode) return
         isBackgroundMode = true
+        backgroundIdleSinceMs = SystemClock.elapsedRealtime()
         if (!FeatureFlags.BACKGROUND_RECORDING_ENABLED) {
             if (isRunning.get() || isOpening.get()) stopInternal()
             cancelScheduledReopen()
@@ -489,6 +508,7 @@ object CameraEncoderController {
     fun exitBackgroundMode() {
         if (!isBackgroundMode) return
         isBackgroundMode = false
+        backgroundIdleSinceMs = 0L
         if (!FeatureFlags.BACKGROUND_RECORDING_ENABLED) return
         if (isRunning.get()) {
             setPreviewTargetIncluded(previewSurface, currentPreviewTargetIncluded())
@@ -1681,6 +1701,7 @@ object CameraEncoderController {
             outputFile,
             manualRecordingByteCap(Runtime.getRuntime().maxMemory()),
         )
+        markBackgroundActivity()
         callback.onStarted()
     }
 
@@ -1694,6 +1715,7 @@ object CameraEncoderController {
             return
         }
         pendingSave = null
+        markBackgroundActivity()
         // This clip's frames are already captured into `save` (headFrames/
         // tailFrames), decoupled from the ring buffers -- so clearing them
         // here is safe and necessary: otherwise footage already saved in
@@ -1727,6 +1749,7 @@ object CameraEncoderController {
     private fun finalizeInFlightRecording(reason: RecordingFinalizeReason) {
         val save = pendingSave ?: return
         pendingSave = null
+        markBackgroundActivity()
         Log.w(TAG, "Finalizing in-flight recording early (${reason.wire})")
         val cb = callback
         finalizeSave(save) { outcome ->

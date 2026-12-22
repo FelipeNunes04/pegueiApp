@@ -17,6 +17,21 @@ function beep(play: () => void) {
   }
 }
 
+/**
+ * Builds the beeps for the current level ahead of the first recording, so the
+ * first one doesn't wait for native to synthesize it. Called by the camera
+ * screen on open and whenever the level changes.
+ */
+export function prepareBeep() {
+  const volume = useSettingsStore.getState().beepVolume;
+  if (volume === 'off') return;
+  try {
+    CircularBufferModule.setBeepVolume(volume);
+  } catch {
+    // Non-fatal, same as beep().
+  }
+}
+
 // Distinct vibration patterns (single short pulse vs. two short pulses) so
 // start/stop are also distinguishable by feel, on top of the distinct sounds
 // (one tone vs. two descending ones, synthesized natively).
