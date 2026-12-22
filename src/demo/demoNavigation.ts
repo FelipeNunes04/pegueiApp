@@ -25,6 +25,12 @@ export async function runDemoNavigation(scene: DemoScene, nav: Navigator): Promi
     go('Settings');
     return;
   }
+  if (scene === 'support') {
+    go('Settings');
+    await new Promise(resolve => setTimeout(resolve, PUSH_DELAY_MS));
+    go('Support');
+    return;
+  }
   if (scene === 'gallery' || scene === 'clip' || scene === 'export') {
     const clips = await listSavedClips().catch(() => []);
     useRecordingStore.getState().setClips(clips);

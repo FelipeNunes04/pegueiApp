@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import type { ProdutoApoio } from '../../analytics';
+import { DEMO_MODE } from '../../demo/demoMode';
 
 /**
  * JS side of the native PegueiTipJar module (ios/TipJar, StoreKit 2). iOS
@@ -54,8 +55,26 @@ interface NativeTipJar {
   startTransactionListener(): void;
 }
 
+/**
+ * Store-asset demo mode only (debug builds, `-pegueiDemo 1`): the simulator
+ * has no App Store account, so the App Review screenshot uses these sample
+ * prices, the same as the targets in App Store Connect. Never in Release.
+ */
+const DEMO_TIP_JAR: NativeTipJar = {
+  canMakePayments: () => Promise.resolve(true),
+  getProducts: () =>
+    Promise.resolve([
+      { id: 'apoio_isca', displayName: 'Apoio Isca', displayPrice: 'R$ 4,90' },
+      { id: 'apoio_fisgada', displayName: 'Apoio Fisgada', displayPrice: 'R$ 9,90' },
+      { id: 'apoio_trofeu', displayName: 'Apoio Troféu', displayPrice: 'R$ 19,90' },
+    ]),
+  purchase: () => Promise.resolve({ status: 'cancelled' }),
+  startTransactionListener: () => undefined,
+};
+
 function nativeModule(): NativeTipJar | undefined {
   if (Platform.OS !== 'ios') return undefined;
+  if (DEMO_MODE) return DEMO_TIP_JAR;
   return NativeModules.PegueiTipJar as NativeTipJar | undefined;
 }
 
