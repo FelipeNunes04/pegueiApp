@@ -95,7 +95,9 @@ describe('ClipPreviewScreen', () => {
 
     expect(mockedRNFS.unlink).toHaveBeenCalledWith('/clips/clip_1_d12000.mp4');
     expect(useRecordingStore.getState().clips).toHaveLength(0);
-    expect(goBackMock).toHaveBeenCalled();
+    // Only the preview closes: a second goBack would also pop the Gallery.
+    await waitFor(() => expect(goBackMock).toHaveBeenCalled());
+    expect(goBackMock).toHaveBeenCalledTimes(1);
     expect(mockedTrack).toHaveBeenCalledWith('clip_deleted', { count: 1 });
   });
 
