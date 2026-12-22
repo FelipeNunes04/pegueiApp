@@ -29,7 +29,7 @@ export const THANK_YOU = 'Valeu demais pelo apoio. É isso que mantém o Peguei 
 export function SupportScreen(_props: Props) {
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [buying, setBuying] = useState<ProdutoApoio | null>(null);
-  const [notice, setNotice] = useState<'pendente' | 'erro' | null>(null);
+  const [notice, setNotice] = useState<'pendente' | 'erro' | 'nao_verificada' | null>(null);
   const [thanks, setThanks] = useState(false);
   const mounted = useRef(true);
   // Synchronous lock: two taps in the same frame both see `buying === null`.
@@ -84,6 +84,8 @@ export function SupportScreen(_props: Props) {
         track('apoio_erro', { produto: product.id, plataforma: 'ios', codigo: code });
         if (!mounted.current) return;
         if (code === 'pagamento_bloqueado') setLoad({ kind: 'cannot_pay' });
+        // Apple may already have charged: never invite a second purchase.
+        else if (code === 'nao_verificada') setNotice('nao_verificada');
         else setNotice('erro');
       } finally {
         purchaseInFlight.current = false;
@@ -176,6 +178,11 @@ export function SupportScreen(_props: Props) {
       {notice === 'pendente' && (
         <Text style={styles.notice} testID="support-pending">
           A compra está esperando aprovação. Quando for aprovada, ela é concluída sozinha.
+        </Text>
+      )}
+      {notice === 'nao_verificada' && (
+        <Text style={styles.notice} testID="support-unverified">
+          A Apple não confirmou essa compra. Se aparecer uma cobrança, fala com a gente antes de tentar de novo.
         </Text>
       )}
       {notice === 'erro' && (

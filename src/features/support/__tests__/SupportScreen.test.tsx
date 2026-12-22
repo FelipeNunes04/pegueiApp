@@ -156,6 +156,22 @@ describe('SupportScreen', () => {
     expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/^mailto:felipennunes04@icloud\.com/));
   });
 
+  it('never asks to buy again when Apple does not confirm a purchase that may be charged', async () => {
+    native.purchase.mockRejectedValue({ code: 'nao_verificada' });
+    const { findByTestId, queryByTestId } = await renderScreen();
+
+    await fireEvent.press(await findByTestId('support-product-apoio_isca'));
+
+    const notice = await findByTestId('support-unverified');
+    expect(notice.props.children).toMatch(/antes de tentar de novo/);
+    expect(queryByTestId('support-purchase-error')).toBeNull();
+    expect(mockedTrack).toHaveBeenCalledWith('apoio_erro', {
+      produto: 'apoio_isca',
+      plataforma: 'ios',
+      codigo: 'nao_verificada',
+    });
+  });
+
   it('switches to the cannot-pay message when the store blocks the purchase', async () => {
     native.purchase.mockRejectedValue({ code: 'pagamento_bloqueado' });
     const { findByTestId } = await renderScreen();

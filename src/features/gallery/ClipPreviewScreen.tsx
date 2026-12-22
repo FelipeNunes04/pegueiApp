@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import Video, { type VideoRef } from 'react-native-video';
@@ -54,6 +54,8 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
   // effect below: both paths go through leave() so the screen pops only once
   // (a second goBack would also close the Gallery).
   const leftRef = useRef(false);
+  // A second tap on "Excluir" before the file is gone must not delete twice.
+  const deletingRef = useRef(false);
   const leave = useCallback(() => {
     if (leftRef.current) return;
     leftRef.current = true;
@@ -98,9 +100,16 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
   }, [clip]);
 
   const confirmDelete = useCallback(async () => {
-    if (!clip) return;
+    if (!clip || deletingRef.current) return;
+    deletingRef.current = true;
     setPendingDelete(false);
-    await deleteClip(clip.path);
+    try {
+      await deleteClip(clip.path);
+    } catch {
+      deletingRef.current = false;
+      Alert.alert('Não deu para apagar o vídeo', 'Tenta de novo daqui a pouco.');
+      return;
+    }
     removeClip(clip.id);
     removeClipTags([clip.id]);
     track('clip_deleted', { count: 1 });
@@ -152,7 +161,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
         pointerEvents="box-none"
       >
         <ScrimIconButton
-          onPress={() => navigation.goBack()}
+          onPress={leave}
           accessibilityLabel="Voltar"
           testID="preview-back"
         >

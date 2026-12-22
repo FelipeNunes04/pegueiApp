@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import { track } from '../../../analytics';
@@ -217,6 +218,37 @@ describe('ClipPreviewScreen', () => {
       getByTestId('video-player').props.onProgress({ currentTime: 43 });
     });
     expect(getByText('0:43')).toBeTruthy();
+  });
+
+  it('a second tap on Excluir deletes and logs only once', async () => {
+    const { getByTestId } = await renderPreview();
+
+    await fireEvent.press(getByTestId('preview-delete'));
+    const confirm = getByTestId('delete-confirm-delete');
+    // Both taps land in the same frame, before the modal closes.
+    await act(async () => {
+      await Promise.all([fireEvent.press(confirm), fireEvent.press(confirm)]);
+    });
+
+    await waitFor(() => expect(goBackMock).toHaveBeenCalled());
+    expect(mockedRNFS.unlink).toHaveBeenCalledTimes(1);
+    expect(mockedTrack.mock.calls.filter(([name]) => name === 'clip_deleted')).toHaveLength(1);
+    expect(goBackMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the clip and warns when the file cannot be deleted', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockedRNFS.unlink.mockRejectedValueOnce(new Error('EPERM'));
+    const { getByTestId } = await renderPreview();
+
+    await fireEvent.press(getByTestId('preview-delete'));
+    await fireEvent.press(getByTestId('delete-confirm-delete'));
+
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não deu para apagar o vídeo', expect.any(String)));
+    expect(useRecordingStore.getState().clips).toHaveLength(1);
+    expect(goBackMock).not.toHaveBeenCalled();
+    expect(mockedTrack).not.toHaveBeenCalledWith('clip_deleted', expect.anything());
+    alert.mockRestore();
   });
 
   it('the back button returns to the gallery', async () => {

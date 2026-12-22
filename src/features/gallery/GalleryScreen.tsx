@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  Alert,
   FlatList,
   Pressable,
   Text,
@@ -79,6 +80,8 @@ export function GalleryScreen({ navigation }: Props) {
   const cellSize = Math.floor(width / numColumns) - 2;
 
   const openedLoggedRef = useRef(false);
+  // A second tap on "Excluir" before the files are gone must not delete twice.
+  const deletingRef = useRef(false);
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -183,16 +186,31 @@ export function GalleryScreen({ navigation }: Props) {
   }, [selectedIds]);
 
   const confirmDelete = useCallback(async () => {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
     const ids = pendingDeleteIds ?? [];
     setPendingDeleteIds(null);
     const toDelete = clips.filter(c => ids.includes(c.id));
-    await Promise.all(toDelete.map(c => deleteClip(c.path)));
-    ids.forEach(id => removeClip(id));
-    removeClipTags(ids);
-    track('clip_deleted', { count: ids.length });
-    const now = Date.now();
-    toDelete.forEach(c => track('video_deleted', { idade_dias: clipAgeDays(c.createdAt, now) }));
-    setSelectedIds(new Set());
+    const results = await Promise.allSettled(toDelete.map(c => deleteClip(c.path)));
+    // Only clips whose file is gone leave the list; the rest stay selected.
+    const deleted = toDelete.filter((_, i) => results[i].status === 'fulfilled');
+    const failed = toDelete.filter((_, i) => results[i].status === 'rejected');
+    const deletedIds = deleted.map(c => c.id);
+    deletedIds.forEach(id => removeClip(id));
+    removeClipTags(deletedIds);
+    if (deleted.length > 0) {
+      track('clip_deleted', { count: deleted.length });
+      const now = Date.now();
+      deleted.forEach(c => track('video_deleted', { idade_dias: clipAgeDays(c.createdAt, now) }));
+    }
+    setSelectedIds(new Set(failed.map(c => c.id)));
+    deletingRef.current = false;
+    if (failed.length > 0) {
+      Alert.alert(
+        failed.length === 1 ? 'Não deu para apagar 1 vídeo' : `Não deu para apagar ${failed.length} vídeos`,
+        'Tenta de novo daqui a pouco.',
+      );
+    }
   }, [pendingDeleteIds, clips, removeClip]);
 
   const listItems = useMemo(
