@@ -15,6 +15,14 @@ Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](h
 
 - Política de privacidade e termos de 21/12/2026: marcação de peixe, apoio voluntário e comando de voz no aparelho.
 
+### Corrigido
+
+- Apagar um vídeo na prévia voltava duas telas e fechava a galeria. Agora volta só para a galeria.
+- Um segundo toque em "Excluir" não apaga nem registra o vídeo duas vezes, na prévia e na galeria.
+- Se o arquivo não puder ser apagado, o vídeo continua na lista e aparece um aviso.
+- A marcação de peixe e isca não leva mais a área aproximada (geohash) de quem abriu o Peguei pelo Pesca Certa. Vai só o estado, como diz a política.
+- iPhone: se a Apple não confirmar uma compra de apoio, o app não pede para tentar de novo, porque a cobrança pode já ter sido feita. Cada apoio também é contado uma vez só nas métricas.
+
 ### O que testar
 
 - Abra um vídeo da galeria, toque num peixe e numa isca: aparece "Peixe · Isca", e "Mudar" troca a marcação.

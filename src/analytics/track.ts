@@ -65,15 +65,23 @@ function toParamValue(value: unknown): string | number | null {
 }
 
 /**
+ * Events that never carry the approximate area (`region_geohash5`). The fish
+ * and bait tag goes with the state (UF) only: species + bait + a ~5 km area
+ * would point to the fishing spot, which the privacy policy says is not sent.
+ */
+const NO_REGION_EVENTS: ReadonlySet<AnalyticsEventName> = new Set<AnalyticsEventName>(['captura_marcada']);
+
+/**
  * Event props + common params, in the types Firebase accepts. `connection`,
  * `uf` and `region_geohash5` are read now, so they are the ones at the time
- * of the event; empty `uf`/region are left out. Exported for tests.
+ * of the event; empty `uf`/region are left out, and so is the region for
+ * NO_REGION_EVENTS. Exported for tests.
  */
-export function toParams(props: object | undefined): AnalyticsParams {
+export function toParams(props: object | undefined, event?: AnalyticsEventName): AnalyticsParams {
   const ctx = getAnalyticsContext();
   const params: AnalyticsParams = { ...getCommonParams(), connection: ctx.connection };
   if (ctx.uf) params.uf = ctx.uf;
-  if (ctx.region_geohash5) params.region_geohash5 = ctx.region_geohash5;
+  if (ctx.region_geohash5 && !(event && NO_REGION_EVENTS.has(event))) params.region_geohash5 = ctx.region_geohash5;
   if (!props) return params;
   for (const [key, value] of Object.entries(props)) {
     const converted = toParamValue(value);
@@ -98,7 +106,7 @@ function run(action: Action): void {
 }
 
 function logEvent(name: AnalyticsEventName, props: object | undefined): void {
-  const params = toParams(props);
+  const params = toParams(props, name);
   run(p => {
     p.logEvent(name, params);
     breadcrumb(name);

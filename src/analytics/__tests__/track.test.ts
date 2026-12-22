@@ -51,6 +51,26 @@ describe('track', () => {
     });
   });
 
+  it('sends the fish and bait tag with the state but never the fishing area', async () => {
+    const context = jest.requireActual<typeof import('../context')>('../context');
+    context.setAnalyticsUf('GO');
+    context.setAnalyticsRegion('6vjyn');
+    try {
+      await analytics.initAnalytics();
+      analytics.track('captura_marcada', { especie: 'tucunare', isca: 'artificial', origem: 'previa' });
+      analytics.track('buffer_started', { buffer_s: 30, lente: '1x' });
+
+      const [tagEvent, otherEvent] = provider.logEvent.mock.calls;
+      expect(tagEvent[0]).toBe('captura_marcada');
+      expect(tagEvent[1]).toEqual(expect.objectContaining({ uf: 'GO', especie: 'tucunare', isca: 'artificial' }));
+      expect(tagEvent[1]).not.toHaveProperty('region_geohash5');
+      // Other events keep the area as before.
+      expect(otherEvent[1]).toEqual(expect.objectContaining({ region_geohash5: '6vjyn' }));
+    } finally {
+      context.resetAnalyticsContextForTests();
+    }
+  });
+
   it('turns booleans into 1/0 and trims long strings', async () => {
     await analytics.initAnalytics();
     analytics.track('video_exported', { marca_dagua: true, overlay: false, sponsor_id: 'x'.repeat(150) });

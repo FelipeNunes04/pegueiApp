@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions } from 'react-native';
+import { Alert, Dimensions } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
@@ -110,6 +110,25 @@ describe('GalleryScreen', () => {
     expect(queryByTestId('clip-clip_1000_d12000.mp4')).toBeNull();
     expect(queryByTestId('selection-toolbar')).toBeNull();
     expect(mockedTrack).toHaveBeenCalledWith('clip_deleted', { count: 1 });
+  });
+
+  it('keeps a clip whose file could not be deleted selected and warns', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockedRNFS.readDir.mockResolvedValue([clipEntry('clip_1000_d12000.mp4', new Date())] as never);
+    mockedRNFS.unlink.mockRejectedValueOnce(new Error('EPERM'));
+
+    const { getByTestId } = await render(<GalleryScreen navigation={fakeNavigation} route={{} as never} />);
+    await waitFor(() => expect(getByTestId('clip-clip_1000_d12000.mp4')).toBeTruthy());
+
+    await fireEvent(getByTestId('clip-clip_1000_d12000.mp4'), 'longPress');
+    await fireEvent.press(getByTestId('selection-delete'));
+    await fireEvent.press(getByTestId('delete-confirm-delete'));
+
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não deu para apagar 1 vídeo', expect.any(String)));
+    expect(getByTestId('clip-clip_1000_d12000.mp4')).toBeTruthy();
+    expect(getByTestId('selection-toolbar')).toBeTruthy();
+    expect(mockedTrack).not.toHaveBeenCalledWith('clip_deleted', expect.anything());
+    alert.mockRestore();
   });
 
   it('sharing selected clips opens the native share sheet and logs it', async () => {

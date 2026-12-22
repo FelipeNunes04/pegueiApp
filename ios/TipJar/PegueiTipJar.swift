@@ -17,6 +17,9 @@ final class PegueiTipJar: NSObject {
     static let productIds: Set<String> = ["apoio_isca", "apoio_fisgada", "apoio_trofeu"]
 
     private static let cache = ProductCache()
+    /// Transactions already handled. Transaction.updates also replays
+    /// unfinished ones at start, so the same tip can reach handle() twice.
+    private static let handled = HandledTransactions()
     private static let listenerLock = NSLock()
     private static var updatesTask: Task<Void, Never>?
 
@@ -78,6 +81,7 @@ final class PegueiTipJar: NSObject {
                 case .success(let verification):
                     switch verification {
                     case .verified(let transaction):
+                        _ = await PegueiTipJar.handled.insert(transaction.id)
                         await transaction.finish()
                         resolve(["status": "success"])
                     case .unverified(let transaction, _):
@@ -128,6 +132,7 @@ final class PegueiTipJar: NSObject {
         }
         // Only tips: never finish a transaction of some other product.
         guard productIds.contains(transaction.productID) else { return }
+        guard await handled.insert(transaction.id) else { return }
         await transaction.finish()
         guard case .verified = result, transaction.revocationDate == nil else { return }
         // Finished outside the purchase sheet: approved later (Ask to Buy) or
@@ -174,5 +179,15 @@ private actor ProductCache {
         let fetched = try await Product.products(for: [id])
         store(fetched)
         return fetched.first
+    }
+}
+
+/// Ids of tip transactions already finished or counted in this run.
+private actor HandledTransactions {
+    private var ids = Set<UInt64>()
+
+    /// True the first time an id is seen.
+    func insert(_ id: UInt64) -> Bool {
+        ids.insert(id).inserted
     }
 }
