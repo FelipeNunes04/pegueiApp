@@ -24,6 +24,8 @@ import { useRecordingStore } from '../../shared/store/recordingStore';
 import { shareMessage } from '../../config/remoteConfig';
 import { colors } from '../../shared/theme/colors';
 import type { RootStackParamList } from '../../shared/types';
+import { CatchTagStrip } from '../catchTags/CatchTagStrip';
+import { removeClipTags } from '../catchTags/catchTags';
 import { styles } from './ClipPreviewScreen.styles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClipPreview'>;
@@ -91,6 +93,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
     setPendingDelete(false);
     await deleteClip(clip.path);
     removeClip(clip.id);
+    removeClipTags([clip.id]);
     track('clip_deleted', { count: 1 });
     track('video_deleted', { idade_dias: clipAgeDays(clip.createdAt) });
     if (isFreshDiscard(clip.createdAt)) track('capture_discarded', { motivo: 'excluido_na_previa' });
@@ -179,6 +182,8 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
         style={styles.bottomBar}
         pointerEvents="box-none"
       >
+        <CatchTagStrip key={clip.id} clipId={clip.id} />
+        <View style={styles.controlsRow}>
         <Pressable
           onPress={togglePlayback}
           accessibilityRole="button"
@@ -203,6 +208,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
           minimumTrackTintColor={colors.accent}
         />
         <Text style={styles.time}>{formatDuration(duration)}</Text>
+        </View>
       </SafeAreaView>
 
       <DeleteConfirmModal

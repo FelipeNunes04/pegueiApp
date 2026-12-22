@@ -49,6 +49,9 @@ export const styles = StyleSheet.create({
     minHeight: 56,
     justifyContent: 'center',
   },
+  rowDisabled: {
+    opacity: 0.5,
+  },
   rowHeader: {
     flexDirection: 'row',
     alignItems: 'center',

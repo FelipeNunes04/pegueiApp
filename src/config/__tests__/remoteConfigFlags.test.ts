@@ -1,5 +1,6 @@
 import * as RC from '@react-native-firebase/remote-config';
-import { getConfigNumber, getConfigString, getFlag, REMOTE_CONFIG_DEFAULTS } from '../remoteConfig';
+import { Platform } from 'react-native';
+import { getConfigNumber, getConfigString, getFlag, REMOTE_CONFIG_DEFAULTS, supportEnabled } from '../remoteConfig';
 
 const setValues = (RC as unknown as { __setValues: (v: Record<string, unknown>) => void }).__setValues;
 
@@ -35,5 +36,34 @@ describe('Remote Config flags', () => {
       throw new Error('no firebase');
     });
     expect(getFlag('analytics_enabled')).toBe(true);
+  });
+
+  describe('supportEnabled (apoio_ativo)', () => {
+    const originalOS = Platform.OS;
+    afterEach(() => {
+      Platform.OS = originalOS;
+    });
+
+    it('without a server value: on for Android (Pix already live), off for iOS', () => {
+      Platform.OS = 'android';
+      expect(supportEnabled()).toBe(true);
+      Platform.OS = 'ios';
+      expect(supportEnabled()).toBe(false);
+    });
+
+    it('a local default never turns the iOS tip jar on', () => {
+      (RC.getRemoteConfig() as unknown as { defaultConfig: Record<string, unknown> }).defaultConfig = { apoio_ativo: true };
+      Platform.OS = 'ios';
+      expect(supportEnabled()).toBe(false);
+    });
+
+    it('follows the server value on both platforms', () => {
+      setValues({ apoio_ativo: true });
+      Platform.OS = 'ios';
+      expect(supportEnabled()).toBe(true);
+      setValues({ apoio_ativo: false });
+      Platform.OS = 'android';
+      expect(supportEnabled()).toBe(false);
+    });
   });
 });

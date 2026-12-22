@@ -2,6 +2,27 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.5.0] - 2026-12-21
+
+### Adicionado
+
+- Marcação de peixe e isca na prévia do vídeo, em 2 toques, sem atrapalhar assistir, compartilhar ou exportar. Fica guardada no celular.
+- Configurações → Privacidade → "Compartilhar espécie e isca", para desligar só esse envio.
+- iPhone: "Apoiar o Peguei" nas Configurações, com três valores de apoio pela compra dentro do app da Apple. Não desbloqueia nada. Aparece quando `apoio_ativo` estiver ligado no Remote Config.
+- Eventos de apoio (`apoio_visto`, `apoio_clicado`, `apoio_concluido`, `apoio_cancelado`, `apoio_erro`), iguais aos do Pesca Certa, também no Pix do Android.
+
+### Mudado
+
+- Política de privacidade e termos de 21/12/2026: marcação de peixe, apoio voluntário e comando de voz no aparelho.
+
+### O que testar
+
+- Abra um vídeo da galeria, toque num peixe e numa isca: aparece "Peixe · Isca", e "Mudar" troca a marcação.
+- Desligue "Compartilhar espécie e isca" e marque outro vídeo: a marcação fica, mas nenhum `captura_marcada` sai (DebugView).
+- Marque um vídeo em modo avião e volte a conexão: o evento chega depois.
+- Android: o Pix continua igual nas Configurações.
+- iPhone: siga a tabela de casos em `docs/apoio-ios.md`.
+
 ## [1.4.2] - 2026-12-21
 
 ### O que testar (TestFlight / teste fechado)

@@ -5,6 +5,7 @@ import {
   getString,
   getValue,
 } from '@react-native-firebase/remote-config';
+import { Platform } from 'react-native';
 import type { SponsorPosicao } from '../analytics';
 
 /**
@@ -59,6 +60,13 @@ export const REMOTE_CONFIG_DEFAULTS = {
   /** Text with the download link sent along with every shared video. */
   share_link_enabled: false,
   share_link_url: 'https://felipenunes04.github.io/pegueiApp/?utm_source=compartilhar&utm_medium=video&utm_campaign=app',
+  /**
+   * "Apoie o Peguei" item in Settings (Pix on Android, tip jar on iOS). Read
+   * it through supportEnabled(): with no value from the server, Android keeps
+   * the Pix box (on) and iOS stays off until the tip products exist in App
+   * Store Connect. Turn it on per platform with a Remote Config condition.
+   */
+  apoio_ativo: true,
 } as const;
 
 export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;
@@ -152,6 +160,17 @@ function activeValue(key: RemoteConfigKey): ReturnType<typeof getValue> | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether the support item shows. A value fetched from the server wins;
+ * without one, on for Android (the Pix box that is already live) and off
+ * for iOS. Read at call time, so the platform is the current one.
+ */
+export function supportEnabled(): boolean {
+  const value = activeValue('apoio_ativo');
+  if (value && value.getSource() === 'remote') return value.asBoolean();
+  return Platform.OS !== 'ios';
 }
 
 /** A boolean flag; its local default when Remote Config is missing, not ready or fails. */

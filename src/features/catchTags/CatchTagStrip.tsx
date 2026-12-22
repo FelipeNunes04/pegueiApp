@@ -1,0 +1,125 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import type { EspecieMarcada } from '../../analytics';
+import {
+  BAIT_OPTIONS,
+  SPECIES_OPTIONS,
+  baitLabel,
+  speciesLabel,
+  tagClip,
+  useCatchTags,
+  type TagOption,
+} from './catchTags';
+import { styles } from './CatchTagStrip.styles';
+
+interface Props {
+  clipId: string;
+}
+
+type Step = 'especie' | 'isca' | 'pronto';
+
+/**
+ * One row over the clip preview: species, then bait (2 taps), then a short
+ * summary that can be edited. Never blocks playing, sharing or exporting,
+ * and the user can simply ignore it.
+ */
+export function CatchTagStrip({ clipId }: Props) {
+  const tag = useCatchTags(s => s.tags[clipId]);
+  const [editing, setEditing] = useState(false);
+  const [species, setSpecies] = useState<EspecieMarcada | null>(null);
+
+  const step: Step = tag && !editing ? 'pronto' : species ? 'isca' : 'especie';
+
+  if (step === 'pronto' && tag) {
+    return (
+      <View style={styles.container} testID="catch-tag-strip">
+        <Pressable
+          onPress={() => {
+            setSpecies(null);
+            setEditing(true);
+          }}
+          style={styles.summary}
+          accessibilityRole="button"
+          accessibilityLabel={`Marcado: ${speciesLabel(tag.especie)}, isca ${baitLabel(tag.isca)}. Toque para mudar.`}
+          testID="catch-tag-summary"
+        >
+          <Text style={styles.summaryText}>
+            {speciesLabel(tag.especie)} · {baitLabel(tag.isca)}
+          </Text>
+          <Text style={styles.summaryEdit}>Mudar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const onPickSpecies = (value: EspecieMarcada) => setSpecies(value);
+  const onPickBait = (value: (typeof BAIT_OPTIONS)[number]['value']) => {
+    if (!species) return;
+    tagClip(clipId, species, value);
+    setSpecies(null);
+    setEditing(false);
+  };
+
+  return (
+    <View style={styles.container} testID="catch-tag-strip">
+      {/* One row only: the question is the first item, so the video keeps its space. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <Text style={styles.question} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {step === 'especie' ? 'Que peixe foi?' : 'Qual isca?'}
+        </Text>
+        {step === 'isca' && (
+          <Chip
+            label="‹ Peixe"
+            onPress={() => setSpecies(null)}
+            accessibilityLabel="Voltar para escolher o peixe"
+            testID="catch-tag-back"
+            muted
+          />
+        )}
+        {step === 'especie'
+          ? SPECIES_OPTIONS.map(o => (
+              <OptionChip key={o.value} option={o} onPress={onPickSpecies} prefix="catch-tag-species" />
+            ))
+          : BAIT_OPTIONS.map(o => <OptionChip key={o.value} option={o} onPress={onPickBait} prefix="catch-tag-bait" />)}
+      </ScrollView>
+    </View>
+  );
+}
+
+function OptionChip<T extends string>({
+  option,
+  onPress,
+  prefix,
+}: {
+  option: TagOption<T>;
+  onPress: (value: T) => void;
+  prefix: string;
+}) {
+  return <Chip label={option.label} onPress={() => onPress(option.value)} testID={`${prefix}-${option.value}`} />;
+}
+
+function Chip({
+  label,
+  onPress,
+  testID,
+  accessibilityLabel,
+  muted,
+}: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+  accessibilityLabel?: string;
+  muted?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, muted && styles.chipMuted]}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
+    >
+      <Text style={styles.chipText}>{label}</Text>
+    </Pressable>
+  );
+}

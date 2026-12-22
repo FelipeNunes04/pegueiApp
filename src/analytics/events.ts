@@ -58,6 +58,32 @@ export type Formato = 'original' | '9_16';
 /** Permissions the app asks for (`fotos` is asked by the share sheet, not by the app). */
 export type PermissionName = 'camera' | 'mic' | 'fotos';
 
+/** Species picked when tagging a clip (2 taps, see src/features/catchTags). Slugs of COMMON_SPECIES. */
+export type EspecieMarcada =
+  | 'tucunare'
+  | 'tilapia'
+  | 'traira'
+  | 'tambaqui'
+  | 'pacu'
+  | 'dourado'
+  | 'robalo'
+  | 'pintado'
+  | 'outro';
+
+/** Bait picked when tagging a clip. */
+export type IscaMarcada = 'artificial' | 'isca_viva' | 'minhoca' | 'massa' | 'outra';
+
+export type Plataforma = 'ios' | 'android';
+
+/** How the user can support the app: Apple in-app purchase on iOS, Pix on Android. */
+export type CanalApoio = 'compra_dentro_do_app' | 'pix_android';
+
+/** iOS tip products (consumables, nothing is unlocked). Same ids in App Store Connect. */
+export type ProdutoApoio = 'apoio_isca' | 'apoio_fisgada' | 'apoio_trofeu';
+
+/** Where the support item was seen or tapped. Only Settings today: it never shows during capture, save, share or app open. */
+export type OrigemApoio = 'configuracoes' | 'tela_apoio';
+
 /** Pesca Certa's species keys (the deep link and `catch_sent_to_pesca_certa` use them). */
 export type EspeciePescaCerta =
   | 'tucunare'
@@ -175,6 +201,18 @@ export interface AnalyticsEventMap {
   onboarding_skipped: NoProps;
   permission_denied: { permission: PermissionKey; status: 'denied' | 'blocked' };
   donation_pix_copied: NoProps;
+
+  // Fishing data (phase 1): sent only with the "Compartilhar espécie e isca" consent on.
+  captura_marcada: { especie: EspecieMarcada; isca: IscaMarcada; origem: 'previa' };
+
+  // Voluntary support. Nothing is unlocked by supporting; no personal or payment data.
+  apoio_visto: { origem: OrigemApoio; plataforma: Plataforma };
+  apoio_clicado: { canal: CanalApoio; origem: OrigemApoio; produto?: ProdutoApoio };
+  /** `concluido_depois`: finished outside the purchase sheet (Ask to Buy approved later, or a purchase interrupted by the app closing). */
+  apoio_concluido: { produto: ProdutoApoio; plataforma: Plataforma; concluido_depois: boolean };
+  apoio_cancelado: { produto: ProdutoApoio; plataforma: Plataforma };
+  /** `codigo` is a short label (e.g. `rede`, `indisponivel`, `pagamento_bloqueado`), never a raw message. */
+  apoio_erro: { produto: ProdutoApoio | 'nenhum'; plataforma: Plataforma; codigo: string };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
@@ -233,6 +271,12 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   onboarding_skipped: true,
   permission_denied: true,
   donation_pix_copied: true,
+  captura_marcada: true,
+  apoio_visto: true,
+  apoio_clicado: true,
+  apoio_concluido: true,
+  apoio_cancelado: true,
+  apoio_erro: true,
 };
 
 /** Runtime check for names that arrive untyped (from native code). */

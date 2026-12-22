@@ -25,9 +25,21 @@ export type DemoScene =
   | 'settings'
   | 'gallery'
   | 'clip'
-  | 'export';
+  | 'export'
+  /** Tip jar with sample store prices: the App Review screenshot of the in-app purchases. */
+  | 'support';
 
-const SCENES: readonly DemoScene[] = ['buffering', 'recording', 'wide', 'story', 'settings', 'gallery', 'clip', 'export'];
+const SCENES: readonly DemoScene[] = [
+  'buffering',
+  'recording',
+  'wide',
+  'story',
+  'settings',
+  'gallery',
+  'clip',
+  'export',
+  'support',
+];
 
 function readLaunchArg(key: string): unknown {
   if (Platform.OS !== 'ios') return undefined;
