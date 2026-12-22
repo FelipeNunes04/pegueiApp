@@ -50,6 +50,15 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
   const watchedRef = useRef(0);
   const durationRef = useRef(0);
   const endedRef = useRef(false);
+  // Deleting the clip empties it in the store, which also fires the bail-out
+  // effect below: both paths go through leave() so the screen pops only once
+  // (a second goBack would also close the Gallery).
+  const leftRef = useRef(false);
+  const leave = useCallback(() => {
+    if (leftRef.current) return;
+    leftRef.current = true;
+    navigation.goBack();
+  }, [navigation]);
 
   useEffect(
     () => () => {
@@ -65,9 +74,9 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
   // rendering a player with no source.
   useEffect(() => {
     if (!clip) {
-      navigation.goBack();
+      leave();
     }
-  }, [clip, navigation]);
+  }, [clip, leave]);
 
   const togglePlayback = useCallback(() => setPaused(prev => !prev), []);
 
@@ -97,8 +106,8 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
     track('clip_deleted', { count: 1 });
     track('video_deleted', { idade_dias: clipAgeDays(clip.createdAt) });
     if (isFreshDiscard(clip.createdAt)) track('capture_discarded', { motivo: 'excluido_na_previa' });
-    navigation.goBack();
-  }, [clip, removeClip, navigation]);
+    leave();
+  }, [clip, removeClip, leave]);
 
   if (!clip) {
     return <View style={styles.container} testID="clip-preview-screen" />;
