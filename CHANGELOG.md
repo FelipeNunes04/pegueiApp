@@ -17,6 +17,9 @@ Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](h
 ### Corrigido
 
 - Dependências com falhas de segurança conhecidas atualizadas.
+- Android: na primeira abertura, a notificação "Peguei está gravando" só aparecia depois de reabrir o app. Agora a câmera espera a resposta ao pedido de notificações (até 10 s) antes de começar.
+- "Pular" na tela "Como você pesca?" não fica mais embaixo da barra de status.
+- Configurações → "Compartilhar espécie e isca" usa "você", como o resto do app.
 
 ### O que testar
 

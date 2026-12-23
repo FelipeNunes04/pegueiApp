@@ -397,7 +397,7 @@ function PrivacyGroup() {
         title="Compartilhar espécie e isca"
         helper={
           analyticsEnabled
-            ? 'Quando tu marca o peixe e a isca de um vídeo, vai junto só o estado escolhido no início. Ajuda a mostrar o que está dando em cada região.'
+            ? 'Quando você marca o peixe e a isca de um vídeo, vai junto só o estado escolhido no início. Ajuda a mostrar o que está dando em cada região.'
             : 'Desligado junto com os dados de uso.'
         }
         value={analyticsEnabled && fishingDataEnabled}

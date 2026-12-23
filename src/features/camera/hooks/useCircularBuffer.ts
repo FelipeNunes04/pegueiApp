@@ -54,6 +54,9 @@ function backgroundStopReason(reason: unknown): BackgroundStopReason | null {
 // re-prompt the user.
 let notificationPermissionRequested = false;
 
+/** How long the first start() waits for the notification prompt's answer. */
+const NOTIFICATION_PROMPT_WAIT_MS = 10_000;
+
 export function resetNotificationPermissionRequestForTests() {
   notificationPermissionRequested = false;
 }
@@ -354,7 +357,21 @@ export function useCircularBuffer(isFocused = true) {
       // equivalent background-recording feature, so this is skipped there.
       if (Platform.OS === 'android' && !notificationPermissionRequested) {
         notificationPermissionRequested = true;
-        requestNotifications([]).catch(() => undefined);
+        // Wait for the answer (capped) before the foreground service starts:
+        // Android drops a service notification posted before the grant, so
+        // on the very first launch "Peguei está gravando" only showed after
+        // a restart. Granted, denied or no answer, recording starts anyway.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          requestNotifications([]).catch(() => undefined),
+          new Promise<void>(resolve => {
+            timer = setTimeout(resolve, NOTIFICATION_PROMPT_WAIT_MS);
+          }),
+        ]);
+        clearTimeout(timer);
+        if (generation !== lifecycleGenerationRef.current) {
+          return;
+        }
       }
       // Guards against a persisted quality/fps the device can't actually
       // deliver (e.g. settings restored from a more capable phone's
