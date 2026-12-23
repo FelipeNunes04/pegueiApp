@@ -1,9 +1,6 @@
-> ⚠️ **NOTICE — AUTO-GENERATED DRAFT, NOT LEGAL ADVICE.**
-> This document was generated as a starting point and **must be reviewed by a lawyer** before being published to app stores or used with real users. Fill in the bracketed `[...]` fields before publishing.
-
 # Terms of Use — Peguei
 
-**Last updated:** December 21, 2026
+**Last updated:** December 23, 2026
 
 By installing or using the **Peguei** app ("the App"), you agree to these Terms of Use. If you do not agree, do not install, or uninstall, the App.
 
