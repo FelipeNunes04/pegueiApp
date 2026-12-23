@@ -2,6 +2,29 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.5.2] - 2026-12-22
+
+### Adicionado
+
+- iPhone: todo vídeo gravado sai com a marca "Gravado com PegueiApp", pequena e translúcida, no canto inferior direito. Entra na hora da gravação, não aparece na imagem ao vivo da câmera e não muda o tempo de gravação. Vídeos antigos ficam como estão.
+
+### Mudado
+
+- Atualização das bibliotecas principais exigida pela Apple: React Native 0.89.1, React 19.3, React Native Firebase 27.2 (Firebase iOS 13) e as demais libs nativas. Android com compileSdk 37 e Gradle 9.4. Builds de iOS prontos para o SDK do iOS 27.
+- Exportar: no iPhone, o vídeo já tem a marca, então a exportação não põe outra por cima. A marca do Android (`brand_watermark_url`, ainda desligada no Remote Config) segue o mesmo visual "Gravado com PegueiApp".
+- Cartão de espécie e peso um pouco mais alto, para não cobrir a marca quando o nome da espécie é longo.
+
+### Corrigido
+
+- Dependências com falhas de segurança conhecidas atualizadas.
+
+### O que testar
+
+- Gravar em 720p, 1080p e 4K, a 30 e a 60 fps, com zoom 0,5x: a marca aparece no canto inferior direito, em pé, discreta, do começo ao fim do vídeo, inclusive em vídeos longos (10 min ou mais).
+- A imagem ao vivo da câmera não mostra a marca; o vídeo salvo e o compartilhado mostram.
+- Exportar em 9:16 com uma espécie de nome longo: o cartão não cobre a marca, e só há uma marca.
+- Tudo o que já existia (o roteiro completo de QA cobre o app inteiro por causa da atualização das libs): buffer, gatilhos de volume e voz, modo bolso, galeria, compartilhar, gorjeta, Configurações, Firebase.
+
 ## [1.5.1] - 2026-12-22
 
 ### Adicionado

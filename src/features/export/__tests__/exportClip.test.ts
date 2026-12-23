@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import Share from 'react-native-share';
 import * as RC from '@react-native-firebase/remote-config';
 import { track } from '../../../analytics';
@@ -68,6 +69,32 @@ describe('exportClip', () => {
     expect(options.caption).toEqual({ species: 'Tucunaré', weight: '2,4 kg', logoPath: expect.any(String) });
     expect(mockedTrack).toHaveBeenCalledWith('video_exported', { marca_dagua: true, overlay: true, sponsor_id: 'loja_picos' });
     expect(mockedTrack).toHaveBeenCalledWith('overlay_added', { especie: 'tucunaré', tem_peso: true });
+  });
+
+  describe('Peguei brand watermark', () => {
+    const originalOS = Platform.OS;
+    afterEach(() => {
+      Object.defineProperty(Platform, 'OS', { configurable: true, get: () => originalOS });
+    });
+    const setOS = (os: 'ios' | 'android') => Object.defineProperty(Platform, 'OS', { configurable: true, get: () => os });
+
+    it('is not added on iOS, where the recording already carries the mark', async () => {
+      setOS('ios');
+      setValues({ brand_watermark_enabled: true });
+
+      await exportClip({ clipPath: '/clips/a.mp4', portrait9x16: true, species: '', weight: '' });
+
+      expect(mockedExport.mock.calls[0][0].watermark).toBeNull();
+    });
+
+    it('is still added on Android when enabled', async () => {
+      setOS('android');
+      setValues({ brand_watermark_enabled: true });
+
+      await exportClip({ clipPath: '/clips/a.mp4', portrait9x16: true, species: '', weight: '' });
+
+      expect(mockedExport.mock.calls[0][0].watermark).toEqual({ imagePath: expect.any(String), position: 'bottom_right', sponsorId: '' });
+    });
   });
 
   it('goes out without the watermark when the image cannot be fetched (offline)', async () => {

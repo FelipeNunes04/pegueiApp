@@ -37,8 +37,14 @@ interface PegueiAnalyticsNative {
 
 const nativeModule = NativeModules.PegueiAnalytics as PegueiAnalyticsNative | undefined;
 
+/** Payload of each event the native module emits, for NativeEventEmitter's typing. */
+type PegueiAnalyticsEventMap = {
+  [NATIVE_EVENT]: [NativeAnalyticsEvent];
+  [CONNECTION_EVENT]: [NativeConnectionEvent];
+};
+
 export const nativeAnalyticsEvents = nativeModule
-  ? new NativeEventEmitter(NativeModules.PegueiAnalytics)
+  ? new NativeEventEmitter<PegueiAnalyticsEventMap>(NativeModules.PegueiAnalytics)
   : undefined;
 
 function readConstants(): Partial<DeviceConstants> {

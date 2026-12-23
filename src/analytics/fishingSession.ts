@@ -99,7 +99,7 @@ export function batteryDrop(start: number, end: number): number {
  * Why the buffer stopped, from the device state at that moment. Pure;
  * exported for tests.
  */
-export function stopReasonFor(status: DeviceStatus, appState: AppStateStatus): MotivoFim {
+export function stopReasonFor(status: DeviceStatus, appState: AppStateStatus | string | null | undefined): MotivoFim {
   if (status.batteryPct >= 0 && status.batteryPct <= LOW_BATTERY_PCT && !status.charging) return 'bateria';
   if (isThermalAtLeast(status.thermalState, 'critical')) return 'termico';
   if (status.storageFreeGb >= 0 && status.storageFreeGb < LOW_STORAGE_GB) return 'armazenamento';

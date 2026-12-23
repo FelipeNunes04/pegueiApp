@@ -19,7 +19,12 @@ export function createFirebaseProvider(): AnalyticsProvider {
   return {
     name: 'firebase',
     logEvent(name: string, params: AnalyticsParams) {
-      ignore(logEvent(getAnalytics(), name, params));
+      // Since RNFirebase 26, logEvent is synchronous (returns void), like the web SDK.
+      try {
+        logEvent(getAnalytics(), name, params);
+      } catch {
+        // Same rule as ignore(): analytics must never break the caller.
+      }
     },
     logScreenView(screenName: string) {
       ignore(logScreenView(getAnalytics(), { screen_name: screenName, screen_class: screenName }));

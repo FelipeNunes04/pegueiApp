@@ -1,0 +1,13 @@
+diff --git a/firebase_spm.rb b/firebase_spm.rb
+index d6b24be288543ffc88abcebe93c432162f066efe..a96b92caea016452d6d3920ee155d125129bc8c7 100644
+--- a/firebase_spm.rb
++++ b/firebase_spm.rb
+@@ -320,7 +320,7 @@ def rnfirebase_declare_shared_google_utilities(spec, app_dir) # rubocop:disable
+   spm_dependency(spec,
+                  url: 'https://github.com/google/GoogleUtilities.git',
+                  requirement: { kind: 'upToNextMajorVersion', minimumVersion: '8.1.3' },
+-                 products: %w[GULNetwork GULReachability GULMethodSwizzler])
++                 products: %w[GULNetwork GULReachability GULMethodSwizzler GULAppDelegateSwizzler])
+   true
+ end
+ 

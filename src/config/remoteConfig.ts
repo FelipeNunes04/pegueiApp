@@ -54,7 +54,7 @@ export const REMOTE_CONFIG_DEFAULTS = {
   pesca_certa_play_url: 'https://play.google.com/store/apps/details?id=br.com.pescacerta.android',
 
   // Growth (1.5.0): every shared video says where it came from. Off until switched on.
-  /** "Gravado com Peguei" mark on exported videos when no sponsor watermark is set. */
+  /** "Gravado com PegueiApp" mark on exported videos when no sponsor watermark is set. */
   brand_watermark_enabled: false,
   brand_watermark_url: 'https://felipenunes04.github.io/pegueiApp/img/marca-peguei.png',
   /** Text with the download link sent along with every shared video. */

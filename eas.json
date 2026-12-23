@@ -1,13 +1,16 @@
 {
   "cli": {
-    "version": ">= 16.20.1",
+    "version": ">= 28.5.0",
     "appVersionSource": "remote"
   },
   "build": {
     "dev": {
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "development"
+      "environment": "development",
+      "ios": {
+        "image": "latest"
+      }
     },
     "staging": {
       "distribution": "internal",
@@ -16,6 +19,9 @@
       "android": {
         "buildType": "apk",
         "credentialsSource": "local"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "prod": {
@@ -24,6 +30,9 @@
       "android": {
         "buildType": "app-bundle",
         "credentialsSource": "local"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "development": {
@@ -31,7 +40,10 @@
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview"
+      "environment": "preview",
+      "ios": {
+        "image": "latest"
+      }
     },
     "preview-android": {
       "extends": "preview",
@@ -39,7 +51,10 @@
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "ios": {
+        "image": "latest"
+      }
     },
     "production-android": {
       "extends": "production",

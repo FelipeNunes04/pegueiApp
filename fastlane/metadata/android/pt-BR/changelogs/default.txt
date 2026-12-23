@@ -1,3 +1,3 @@
-• Novo bipe "Máx.", mais alto, para ouvir com motor ou água. Configurações mostra o volume de mídia, que controla o bipe, com um botão para aumentar.
-• Dicas rápidas na tela e um tour pelas Configurações mostram os recursos que pouca gente encontra.
-• Nova opção "Pausar fora da tela" para poupar bateria. Vem desligada, para não perder nenhuma fisgada.
+• Atualização das bibliotecas do app para as versões mais recentes do Android.
+• O cartão de espécie e peso no vídeo exportado ficou um pouco mais alto.
+• Correções de estabilidade e de segurança.

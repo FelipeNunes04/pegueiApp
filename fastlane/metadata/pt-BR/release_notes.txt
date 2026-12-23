@@ -1,3 +1,4 @@
-• Novo bipe "Máx.", mais alto e agudo, para ouvir com motor ou água (Configurações → Som).
-• Dicas rápidas na tela e um tour pelas Configurações mostram os recursos que pouca gente encontra.
-• Aviso 5 minutos antes, se você escolher desligar a câmera sem uso. O padrão continua "Nunca", para não perder nenhuma fisgada.
+• Seus vídeos agora saem com uma marca pequena e translúcida, "Gravado com PegueiApp", no canto de baixo. Ela não aparece na câmera ao vivo e não muda nada na gravação.
+• Atualização das bibliotecas do app para as versões mais recentes do iOS.
+• O cartão de espécie e peso no vídeo exportado não cobre mais a marca.
+• Correções de estabilidade e de segurança.

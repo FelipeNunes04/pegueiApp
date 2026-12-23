@@ -145,7 +145,7 @@ describe('SupportScreen', () => {
 
   it('shows a short error and the support contact when the purchase fails', async () => {
     native.purchase.mockRejectedValue({ code: 'rede' });
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { findByTestId, getByTestId } = await renderScreen();
 
     await fireEvent.press(await findByTestId('support-product-apoio_isca'));

@@ -141,7 +141,7 @@ describe('SettingsScreen', () => {
   });
 
   it('opens an email draft with the app and phone versions', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { getByTestId, queryByTestId } = await render(<SettingsScreen navigation={fakeNavigation} route={{} as never} />);
     await act(async () => {
       fireEvent.press(getByTestId('settings-report-problem'));

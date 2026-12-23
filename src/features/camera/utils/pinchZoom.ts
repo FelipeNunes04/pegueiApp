@@ -3,7 +3,7 @@ export interface TouchPoint {
   pageY: number;
 }
 
-export function distanceBetweenTouches([a, b]: TouchPoint[]): number {
+export function distanceBetweenTouches([a, b]: readonly TouchPoint[]): number {
   const dx = a.pageX - b.pageX;
   const dy = a.pageY - b.pageY;
   return Math.sqrt(dx * dx + dy * dy);
@@ -22,17 +22,17 @@ export class PinchZoomTracker {
   private startDistance: number | null = null;
   private startZoom = 1;
 
-  start(touches: TouchPoint[], currentZoom: number): void {
+  start(touches: readonly TouchPoint[], currentZoom: number): void {
     if (touches.length === 2) {
-      this.startDistance = distanceBetweenTouches(touches as [TouchPoint, TouchPoint]);
+      this.startDistance = distanceBetweenTouches(touches as readonly [TouchPoint, TouchPoint]);
       this.startZoom = currentZoom;
     }
   }
 
   /** Returns the new zoom factor for a two-finger move, or null if this isn't an active pinch. */
-  move(touches: TouchPoint[]): number | null {
+  move(touches: readonly TouchPoint[]): number | null {
     if (touches.length === 2 && this.startDistance) {
-      const scale = distanceBetweenTouches(touches as [TouchPoint, TouchPoint]) / this.startDistance;
+      const scale = distanceBetweenTouches(touches as readonly [TouchPoint, TouchPoint]) / this.startDistance;
       return this.startZoom * scale;
     }
     return null;
