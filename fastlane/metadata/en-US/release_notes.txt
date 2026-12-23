@@ -1,4 +1,2 @@
-• Your videos now carry a small, see-through "Gravado com PegueiApp" mark in the bottom corner. It doesn't show on the live camera and doesn't change anything about recording.
-• The app's libraries are updated for the latest iOS versions.
-• The species and weight card on exported videos no longer covers the mark.
-• Stability and security fixes.
+• On landscape exports, the species and weight card now sits at the bottom, at the same size as on portrait videos, instead of large in the middle of the frame.
+• Stability fixes.

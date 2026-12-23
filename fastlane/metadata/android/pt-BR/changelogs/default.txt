@@ -1,3 +1,3 @@
-• Atualização das bibliotecas do app para as versões mais recentes do Android.
-• O cartão de espécie e peso no vídeo exportado ficou um pouco mais alto.
-• Correções de estabilidade e de segurança.
+• Vídeos exportados saem com a marca "Gravado com PegueiApp", pequena e translúcida, no canto de baixo.
+• No vídeo exportado na horizontal, o cartão de espécie e peso agora fica embaixo e no mesmo tamanho do vídeo em pé.
+• Correções de estabilidade.
