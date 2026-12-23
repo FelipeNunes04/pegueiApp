@@ -21,6 +21,7 @@
 		450BFB19242A2E2F15E11CC7 /* WatermarkStamper.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD5C8B8089B2690BC7CAAA99 /* WatermarkStamper.swift */; };
 		46A6A8903E98F17399614264 /* PegueiAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB4CDEFE9B63BBCDD73915C0 /* PegueiAnalytics.swift */; };
 		4773680B1659C467767D84B1 /* FrameRingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13E62542662FB041A46CEBE /* FrameRingBuffer.swift */; };
+		4D5792662E3DB6D4AE9A93E9 /* CaptionLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7979C9993C03E8656BEAF3F /* CaptionLayout.swift */; };
 		50C1932EF798F8347BDC0F85 /* PegueiTipJar.m in Sources */ = {isa = PBXBuildFile; fileRef = 9DDDF07696334ED8BBE815E4 /* PegueiTipJar.m */; };
 		5100240C6EB1A0834654FB1B /* PipelineHealthPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23883249D03F0A5E01ABAF32 /* PipelineHealthPolicy.swift */; };
 		51D85C007FE5620B7B0468EE /* PcmResampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30C4E73AD6702AA337DB187 /* PcmResampler.swift */; };
@@ -41,6 +42,7 @@
 		A7E1C0DE5A1B2C3D4E5F6072 /* WakeWordPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0DE5A1B2C3D4E5F6071 /* WakeWordPipeline.swift */; };
 		A7E1C0DE5A1B2C3D4E5F6073 /* WakeWordPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0DE5A1B2C3D4E5F6071 /* WakeWordPipeline.swift */; };
 		B474E9DEA9B80E7B3C34C664 /* CircularBufferPreviewViewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60362F0C0CFCBC8879176A2 /* CircularBufferPreviewViewManager.swift */; };
+		B93A573C2F13F0AFBCDE4C0E /* CaptionLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7979C9993C03E8656BEAF3F /* CaptionLayout.swift */; };
 		C58113C119A0AB30E8525BBB /* Pods_Peguei.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DDEAEC9C7A7EAEC1DDE9A408 /* Pods_Peguei.framework */; };
 		D453FEA191D0492799A10A3A /* AudioSampleRingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B1F8D5C73543FFA11774C9 /* AudioSampleRingBuffer.swift */; };
 		D64F66074D2315018E894517 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3FA31C1B4569D8290DE0B403 /* Foundation.framework */; };
@@ -50,6 +52,7 @@
 		EE2E6D9780DE9A1B7F38A4FB /* PegueiTipJar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B78155A09B7DB896FBCC6B7D /* PegueiTipJar.swift */; };
 		EE9EB18CF8231FDF8D7ECAD4 /* PcmResamplerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21818CC628188C884B4FCBF /* PcmResamplerTests.swift */; };
 		EF43E9A7FF1105842D164E10 /* FormatSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE4E7E1CD40731C6D797FC2 /* FormatSelectionTests.swift */; };
+		EF558B4A98374A5EF2D941E2 /* CaptionLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1645AF647F436F2787EA7E87 /* CaptionLayoutTests.swift */; };
 		F2C55436AE4634557F3B16E8 /* SaveClipDurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03A78A8BD99CE2DC12F656E /* SaveClipDurationTests.swift */; };
 		FC091891BEF2F848AF26F0FF /* PipelineHealthPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23883249D03F0A5E01ABAF32 /* PipelineHealthPolicy.swift */; };
 /* End PBXBuildFile section */
@@ -60,6 +63,7 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Peguei/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Peguei/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Peguei/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1645AF647F436F2787EA7E87 /* CaptionLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptionLayoutTests.swift; sourceTree = "<group>"; };
 		2353AE67714BC1721F351E16 /* OpenCameraIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OpenCameraIntent.swift; path = Peguei/OpenCameraIntent.swift; sourceTree = "<group>"; };
 		23883249D03F0A5E01ABAF32 /* PipelineHealthPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PipelineHealthPolicy.swift; sourceTree = "<group>"; };
 		2452C6A3237AF33FDEE7D661 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Peguei/GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -98,6 +102,7 @@
 		D9AD7476C02FDE5003DCEBDA /* CircularBufferModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CircularBufferModule.swift; sourceTree = "<group>"; };
 		DDEAEC9C7A7EAEC1DDE9A408 /* Pods_Peguei.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Peguei.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		E65A2273187E4CF44C659304 /* WakeWord */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = WakeWord; path = Peguei/WakeWord; sourceTree = "<group>"; };
+		E7979C9993C03E8656BEAF3F /* CaptionLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptionLayout.swift; sourceTree = "<group>"; };
 		EB4CDEFE9B63BBCDD73915C0 /* PegueiAnalytics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PegueiAnalytics.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -205,6 +210,7 @@
 				C21818CC628188C884B4FCBF /* PcmResamplerTests.swift */,
 				300ABAD7BABD5C22268A66CA /* WatermarkStamperTests.swift */,
 				9D9D7981A3333742DB88F398 /* WatermarkLongRunTests.swift */,
+				1645AF647F436F2787EA7E87 /* CaptionLayoutTests.swift */,
 			);
 			name = PegueiTests;
 			path = PegueiTests;
@@ -223,6 +229,7 @@
 			children = (
 				517D96F24DCCA1527B966BB6 /* PegueiVideoExport.swift */,
 				9D097BC51BE159ECFD3ECCED /* PegueiVideoExport.m */,
+				E7979C9993C03E8656BEAF3F /* CaptionLayout.swift */,
 			);
 			name = Export;
 			path = Export;
@@ -547,6 +554,7 @@
 				EE2E6D9780DE9A1B7F38A4FB /* PegueiTipJar.swift in Sources */,
 				50C1932EF798F8347BDC0F85 /* PegueiTipJar.m in Sources */,
 				85C19ECE6DB70CC31B02A3DF /* WatermarkStamper.swift in Sources */,
+				B93A573C2F13F0AFBCDE4C0E /* CaptionLayout.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -567,6 +575,8 @@
 				450BFB19242A2E2F15E11CC7 /* WatermarkStamper.swift in Sources */,
 				144892B8A75D2610D1099159 /* WatermarkStamperTests.swift in Sources */,
 				9B295D1B27691FE2E0A23A39 /* WatermarkLongRunTests.swift in Sources */,
+				4D5792662E3DB6D4AE9A93E9 /* CaptionLayout.swift in Sources */,
+				EF558B4A98374A5EF2D941E2 /* CaptionLayoutTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

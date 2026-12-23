@@ -165,6 +165,13 @@ final class PegueiVideoExport: NSObject {
     private static func overlayLayers(renderSize: CGSize, watermark: NSDictionary?, caption: NSDictionary?) -> [CALayer] {
         var layers: [CALayer] = []
         let margin = renderSize.width * 0.04
+        // The "Gravado com PegueiApp" mark burned in at recording (WatermarkStamper):
+        // bottom right, at most 0.2 W wide, 0.045 W margins, top at ~0.14 W.
+        var bottomMarks = [CaptionLayout.Mark(
+            left: renderSize.width * (1 - 0.045 - 0.2),
+            width: renderSize.width * 0.2,
+            top: renderSize.width * 0.14
+        )]
 
         if let watermark,
            let path = watermark["imagePath"] as? String,
@@ -180,17 +187,20 @@ final class PegueiVideoExport: NSObject {
             layer.frame = CGRect(x: x, y: y, width: width, height: height)
             layer.opacity = 0.9
             layers.append(layer)
+            if !position.hasPrefix("top") {
+                bottomMarks.append(CaptionLayout.Mark(left: x, width: width, top: height + margin))
+            }
         }
 
-        if let caption, let image = captionImage(renderWidth: renderSize.width, caption: caption) {
+        if let caption, let image = captionImage(renderSize: renderSize, caption: caption) {
             let layer = CALayer()
             layer.contents = image.cgImage
-            // Bottom-left, its bottom edge 0.16 W up: clear of the "Gravado com
-            // PegueiApp" mark burned in at the bottom right (top at ~0.14 W)
-            // even when a long species name makes the card wide.
+            // Bottom-left, 0.16 of the short side up, higher only if a wide card
+            // would run into a bottom mark (see CaptionLayout).
+            let lift = CaptionLayout.bottomLift(renderSize: renderSize, captionWidth: image.size.width, marks: bottomMarks)
             layer.frame = CGRect(
-                x: margin,
-                y: renderSize.height - image.size.height - margin * 4,
+                x: CaptionLayout.left(renderSize: renderSize),
+                y: renderSize.height - image.size.height - lift,
                 width: image.size.width,
                 height: image.size.height
             )
@@ -200,13 +210,14 @@ final class PegueiVideoExport: NSObject {
     }
 
     /// The caption card: species, optional weight, optional sponsor logo slot on the right.
-    private static func captionImage(renderWidth: CGFloat, caption: NSDictionary) -> UIImage? {
+    private static func captionImage(renderSize: CGSize, caption: NSDictionary) -> UIImage? {
+        let renderWidth = renderSize.width
         let species = (caption["species"] as? String ?? "").trimmingCharacters(in: .whitespaces)
         let weight = (caption["weight"] as? String ?? "").trimmingCharacters(in: .whitespaces)
         guard !species.isEmpty || !weight.isEmpty else { return nil }
         let logo = (caption["logoPath"] as? String).flatMap { UIImage(contentsOfFile: stripScheme($0)) }
 
-        let scale = renderWidth / 1080
+        let scale = CaptionLayout.scale(renderSize: renderSize)
         let padding = 28 * scale
         let titleFont = UIFont.systemFont(ofSize: 54 * scale, weight: .bold)
         let subtitleFont = UIFont.systemFont(ofSize: 40 * scale, weight: .semibold)

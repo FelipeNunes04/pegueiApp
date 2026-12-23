@@ -77,8 +77,14 @@ class PegueiVideoExportModule(reactContext: ReactApplicationContext) :
         val outputSize = if (portrait) crop9x16(sourceSize) else even(sourceSize)
 
         val overlays = mutableListOf<TextureOverlay>()
-        watermark?.let { watermarkOverlay(it, outputSize)?.let(overlays::add) }
-        caption?.let { captionOverlay(it, outputSize)?.let(overlays::add) }
+        val bottomMarks = mutableListOf<CaptionLayout.Mark>()
+        watermark?.let { mark ->
+            watermarkOverlay(mark, outputSize)?.let { (overlay, footprint) ->
+                overlays.add(overlay)
+                footprint?.let(bottomMarks::add)
+            }
+        }
+        caption?.let { captionOverlay(it, outputSize, bottomMarks)?.let(overlays::add) }
 
         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
         if (portrait) {
@@ -168,7 +174,8 @@ class PegueiVideoExportModule(reactContext: ReactApplicationContext) :
         path?.removePrefix("file://")?.takeIf { it.isNotEmpty() }?.let { BitmapFactory.decodeFile(it) }
 
     // Media3 anchors are in normalised device coordinates: (-1,-1) is bottom-left, (1,1) top-right.
-    private fun watermarkOverlay(watermark: ReadableMap, frame: Size): TextureOverlay? {
+    // Returns the overlay and, for a bottom mark, its footprint (so the caption can keep clear of it).
+    private fun watermarkOverlay(watermark: ReadableMap, frame: Size): Pair<TextureOverlay, CaptionLayout.Mark?>? {
         val source = loadBitmap(watermark.getString("imagePath")) ?: return null
         val width = max(1, (frame.width * 0.22f).toInt())
         val height = max(1, width * source.height / max(source.width, 1))
@@ -185,14 +192,22 @@ class PegueiVideoExportModule(reactContext: ReactApplicationContext) :
             .setOverlayFrameAnchor(if (right) 1f else -1f, if (top) 1f else -1f)
             .setAlphaScale(0.9f)
             .build()
-        return BitmapOverlay.createStaticBitmapOverlay(bitmap, settings)
+        // In px: the NDC margins above are 0.04 W from the side and from the bottom.
+        val footprint = if (top) null else CaptionLayout.Mark(
+            left = if (right) frame.width * 0.96f - width else frame.width * 0.04f,
+            width = width.toFloat(),
+            top = frame.width * 0.04f + height,
+        )
+        return BitmapOverlay.createStaticBitmapOverlay(bitmap, settings) to footprint
     }
 
-    private fun captionOverlay(caption: ReadableMap, frame: Size): TextureOverlay? {
-        val bitmap = captionBitmap(caption, frame.width) ?: return null
-        val marginX = 0.08f
-        // 0.16 W up, clear of a bottom-right mark (0.04 W margin + ~0.11 W tall).
-        val marginY = 2f * (frame.width * 0.16f) / frame.height
+    private fun captionOverlay(caption: ReadableMap, frame: Size, bottomMarks: List<CaptionLayout.Mark>): TextureOverlay? {
+        val bitmap = captionBitmap(caption, frame) ?: return null
+        val left = CaptionLayout.left(frame.width)
+        val lift = CaptionLayout.bottomLift(frame.width, frame.height, bitmap.width.toFloat(), bottomMarks)
+        // px to NDC: the frame spans 2 units each way.
+        val marginX = 2f * left / frame.width
+        val marginY = 2f * lift / frame.height
         val settings = StaticOverlaySettings.Builder()
             .setBackgroundFrameAnchor(-1f + marginX, -1f + marginY)
             .setOverlayFrameAnchor(-1f, -1f)
@@ -201,13 +216,14 @@ class PegueiVideoExportModule(reactContext: ReactApplicationContext) :
     }
 
     /** The caption card: species, optional weight, optional sponsor logo slot on the right. */
-    private fun captionBitmap(caption: ReadableMap, frameWidth: Int): Bitmap? {
+    private fun captionBitmap(caption: ReadableMap, frame: Size): Bitmap? {
+        val frameWidth = frame.width
         val species = caption.getString("species").orEmpty().trim()
         val weight = caption.getString("weight").orEmpty().trim()
         if (species.isEmpty() && weight.isEmpty()) return null
         val logo = loadBitmap(caption.getString("logoPath"))
 
-        val scale = frameWidth / 1080f
+        val scale = CaptionLayout.scale(frame.width, frame.height)
         val padding = 28f * scale
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE

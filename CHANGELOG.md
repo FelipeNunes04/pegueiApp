@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [Não lançado]
+
+### Corrigido
+
+- Exportar: em vídeo horizontal, a legenda com espécie e peso ficava grande e no meio da altura da imagem. Agora tem o mesmo tamanho e a mesma distância da base que no vídeo vertical, e só sobe se um nome comprido fosse encostar na marca do canto. O vídeo vertical não muda.
+
 ## [1.5.2] - 2026-12-22
 
 ### Adicionado
