@@ -1,0 +1,13 @@
+diff --git a/RNFBAnalytics.podspec b/RNFBAnalytics.podspec
+index 3cd2d6028ac1c803c72e5936197da7402260c06a..dd75813643cb4769470ce8ee17ecb54fa0362349 100644
+--- a/RNFBAnalytics.podspec
++++ b/RNFBAnalytics.podspec
+@@ -110,7 +110,7 @@ Pod::Spec.new do |s|
+     spm_dependency(s,
+       url: 'https://github.com/google/GoogleUtilities.git',
+       requirement: { kind: 'upToNextMajorVersion', minimumVersion: '8.1.3' },
+-      products: ['GULNetwork', 'GULReachability', 'GULMethodSwizzler']
++      products: ['GULNetwork', 'GULReachability', 'GULMethodSwizzler', 'GULAppDelegateSwizzler']
+     )
+   end
+ 

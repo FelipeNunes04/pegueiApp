@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import { recordError, startTrace, track, type Formato } from '../../analytics';
@@ -11,6 +12,15 @@ import { exportVideo, type ExportCaption, type ExportResult, type ExportWatermar
 export const COMMON_SPECIES = ['Tucunaré', 'Tilápia', 'Traíra', 'Tambaqui', 'Pacu', 'Dourado', 'Robalo', 'Pintado'] as const;
 
 const EXPORT_DIR = `${RNFS.CachesDirectoryPath}/exports`;
+
+/**
+ * iOS burns the "Gravado com PegueiApp" mark into every clip while recording
+ * (ios/CircularBuffer/WatermarkStamper.swift), so an export must not add the
+ * old brand watermark on top of it. Android doesn't do it at recording time yet.
+ */
+export function recordingCarriesBrandMark(): boolean {
+  return Platform.OS === 'ios';
+}
 const MAX_WEIGHT_KG = 500;
 
 /** "2.4", "2,4" or "2,40 kg" -> "2,4 kg". Empty or nonsense -> "". */
@@ -77,8 +87,9 @@ export async function exportClip(request: ExportRequest): Promise<ExportOutcome>
     // Offline with nothing cached: the video goes out without the mark.
     track('export_failed', { erro: 'marca_indisponivel', etapa: 'marca' });
   }
-  // Without a sponsor mark, our own "Gravado com Peguei" (no sponsor id: no sponsor_impression).
-  const brandPath = !watermarkPath && brandWatermarkUrl() ? await fetchAsset(brandWatermarkUrl()) : null;
+  // Without a sponsor mark, our own "Gravado com PegueiApp" (no sponsor id: no sponsor_impression).
+  const brandPath =
+    !watermarkPath && !recordingCarriesBrandMark() && brandWatermarkUrl() ? await fetchAsset(brandWatermarkUrl()) : null;
   const watermark: ExportWatermark | null = watermarkPath
     ? { imagePath: watermarkPath, position: config.sponsorPosition, sponsorId: config.sponsorId }
     : brandPath

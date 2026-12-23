@@ -4,6 +4,7 @@ import {
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   View,
   useWindowDimensions,
@@ -59,7 +60,7 @@ const SLIDES: Slide[] = [
 
 export function OnboardingScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const completeOnboarding = useOnboardingStore(s => s.completeOnboarding);
 

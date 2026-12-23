@@ -1,3 +1,3 @@
-• New "Max" beep, louder, to hear it over an engine or water. Settings shows the media volume, which controls the beep, with a button to raise it.
-• Quick on-screen tips and a Settings tour show the features few people find.
-• New "Pause when off screen" option to save battery. It ships off, so no bite is missed.
+• The app's libraries are updated for the latest Android versions.
+• The species and weight card on exported videos sits a little higher.
+• Stability and security fixes.

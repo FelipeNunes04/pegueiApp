@@ -185,10 +185,12 @@ final class PegueiVideoExport: NSObject {
         if let caption, let image = captionImage(renderWidth: renderSize.width, caption: caption) {
             let layer = CALayer()
             layer.contents = image.cgImage
-            // Bottom-left, above the bottom edge; a bottom watermark sits on the right.
+            // Bottom-left, its bottom edge 0.16 W up: clear of the "Gravado com
+            // PegueiApp" mark burned in at the bottom right (top at ~0.14 W)
+            // even when a long species name makes the card wide.
             layer.frame = CGRect(
                 x: margin,
-                y: renderSize.height - image.size.height - margin * 3,
+                y: renderSize.height - image.size.height - margin * 4,
                 width: image.size.width,
                 height: image.size.height
             )

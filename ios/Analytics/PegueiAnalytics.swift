@@ -35,7 +35,7 @@ final class PegueiAnalytics: RCTEventEmitter {
         return [PegueiAnalytics.eventName, PegueiAnalytics.connectionEventName]
     }
 
-    override func constantsToExport() -> [AnyHashable: Any]! {
+    override func constantsToExport() -> [AnyHashable: Any] {
         let info = Bundle.main.infoDictionary ?? [:]
         let os = ProcessInfo.processInfo.operatingSystemVersion
         return [

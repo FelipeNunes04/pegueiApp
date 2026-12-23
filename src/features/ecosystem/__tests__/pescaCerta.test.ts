@@ -60,7 +60,7 @@ describe('Pesca Certa link', () => {
 
   it('opens the diary and logs catch_sent_to_pesca_certa', async () => {
     setAnalyticsRegion('7pkd3');
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
     expect(await sendCatchToPescaCerta('Tucunaré', new Date(2026, 10, 28).getTime())).toBe('enviado');
     expect(open).toHaveBeenCalledWith(expect.stringContaining('especie=tucunare'));
     expect(open).toHaveBeenCalledWith(expect.stringContaining('geohash5=7pkd3'));
@@ -69,7 +69,7 @@ describe('Pesca Certa link', () => {
   });
 
   it('opens the store when Pesca Certa is not installed, without the catch event', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('no app')).mockResolvedValueOnce(true);
+    const open = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('no app')).mockResolvedValueOnce(undefined);
     expect(await sendCatchToPescaCerta('Traíra', Date.now())).toBe('loja');
     expect(open).toHaveBeenLastCalledWith('https://apps.apple.com/app/id6760917467');
     expect(track).not.toHaveBeenCalledWith('catch_sent_to_pesca_certa', expect.anything());

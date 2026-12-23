@@ -1,3 +1,4 @@
-• New "Max" beep, louder and higher, to hear it over an engine or running water (Settings → Sound).
-• Quick on-screen tips and a Settings tour show the features few people find.
-• A warning 5 minutes before, if you choose to turn the camera off when idle. The default stays "Never", so no bite is missed.
+• Your videos now carry a small, see-through "Gravado com PegueiApp" mark in the bottom corner. It doesn't show on the live camera and doesn't change anything about recording.
+• The app's libraries are updated for the latest iOS versions.
+• The species and weight card on exported videos no longer covers the mark.
+• Stability and security fixes.

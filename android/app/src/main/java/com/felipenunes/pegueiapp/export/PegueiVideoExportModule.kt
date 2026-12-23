@@ -191,7 +191,8 @@ class PegueiVideoExportModule(reactContext: ReactApplicationContext) :
     private fun captionOverlay(caption: ReadableMap, frame: Size): TextureOverlay? {
         val bitmap = captionBitmap(caption, frame.width) ?: return null
         val marginX = 0.08f
-        val marginY = 2f * (frame.width * 0.12f) / frame.height
+        // 0.16 W up, clear of a bottom-right mark (0.04 W margin + ~0.11 W tall).
+        val marginY = 2f * (frame.width * 0.16f) / frame.height
         val settings = StaticOverlaySettings.Builder()
             .setBackgroundFrameAnchor(-1f + marginX, -1f + marginY)
             .setOverlayFrameAnchor(-1f, -1f)

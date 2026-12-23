@@ -142,8 +142,20 @@ export const CircularBufferModule: CircularBufferNativeInterface = {
   },
 };
 
+/** Payload of each event the native module emits, for NativeEventEmitter's typing. */
+type CircularBufferEventMap = {
+  CircularBufferError: [CircularBufferErrorEvent];
+  /** Native may send no payload (older binaries): listeners must accept a missing event. */
+  CircularBufferStoppedExternally: [{ reason?: string }];
+  CircularBufferHealth: [CircularBufferHealthEvent];
+  CircularBufferRecordingFinalized: [CircularBufferRecordingFinalizedEvent];
+  CircularBufferHardwareTrigger: [CircularBufferHardwareTriggerEvent];
+  CircularBufferVoiceTrigger: [CircularBufferVoiceTriggerEvent];
+  CircularBufferVoiceError: [CircularBufferVoiceErrorEvent];
+};
+
 export const circularBufferEvents = NativeCircularBuffer
-  ? new NativeEventEmitter(NativeModules.CircularBufferModule)
+  ? new NativeEventEmitter<CircularBufferEventMap>(NativeModules.CircularBufferModule)
   : undefined;
 
 export type NativeBufferStatus = { bufferedSeconds: number; torchAvailable: boolean; torchOn: boolean };

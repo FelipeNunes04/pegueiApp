@@ -191,6 +191,11 @@ final class CameraEncoderController: NSObject {
     private let audioDataOutputQueue = DispatchQueue(label: "com.peguei.audiodata")
 
     private var compressionSession: VTCompressionSession?
+    /// "Gravado com PegueiApp" mark burned into each frame before encoding (see
+    /// WatermarkStamper). Built on sessionQueue, swapped under stateLock and
+    /// only read by captureOutput, which encodes the frame untouched whenever
+    /// it is nil or doesn't match the frame.
+    private var watermarkStamper: WatermarkStamper?
     private var formatDescription: CMFormatDescription?
     private var audioFormatDescription: CMFormatDescription?
 
@@ -626,6 +631,9 @@ final class CameraEncoderController: NSObject {
             self.delegate?.cameraEncoderController(self, didFailWithCode: CircularBufferErrorCode.encoderInitFailed, message: "Falha ao iniciar o encoder H.264.")
             return
         }
+        // Built here, off the capture queue (rendering the text takes a few
+        // ms), and reused while the resolution stays the same.
+        let stamper = self.watermarkStamper(for: config)
         // New encoder generation: anything the previous VTCompressionSession
         // still emits from now on is dropped in handleEncodedSampleBuffer
         // instead of landing in the ring buffer under the wrong
@@ -633,6 +641,7 @@ final class CameraEncoderController: NSObject {
         self.stateLock.lock()
         self.encoderGeneration &+= 1
         self.compressionSession = compressionSession
+        self.watermarkStamper = stamper
         self.formatDescription = nil
         self.encoderErrorPolicy.reset()
         self.lastEncodedFrameUptime = nil
@@ -904,6 +913,21 @@ final class CameraEncoderController: NSObject {
         VTSessionSetProperty(compressionSession, key: kVTCompressionPropertyKey_AverageBitRate, value: bitRate as CFNumber)
         VTCompressionSessionPrepareToEncodeFrames(compressionSession)
         return compressionSession
+    }
+
+    /// The mark for this config's frame size: the current one when the size
+    /// is unchanged, a new one otherwise, nil when disabled or not possible
+    /// (frames are then encoded without it). Call on sessionQueue.
+    private func watermarkStamper(for config: BufferConfig) -> WatermarkStamper? {
+        guard WatermarkStamper.isEnabled else { return nil }
+        let format = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        stateLock.lock()
+        let current = watermarkStamper
+        stateLock.unlock()
+        if let current, current.frameWidth == config.width, current.frameHeight == config.height, current.pixelFormat == format {
+            return current
+        }
+        return WatermarkStamper(frameWidth: config.width, frameHeight: config.height, pixelFormat: format)
     }
 
     private func estimateBitRate(config: BufferConfig) -> Int {
@@ -1644,8 +1668,15 @@ extension CameraEncoderController: AVCaptureVideoDataOutputSampleBufferDelegate,
         stateLock.lock()
         let compressionSession = self.compressionSession
         let generation = encoderGeneration
+        let stamper = watermarkStamper
         stateLock.unlock()
         guard let compressionSession else { return }
+        // In place, before the encoder sees the frame. stamp() writes nothing
+        // unless the frame is exactly what the mark was built for, so on any
+        // mismatch the frame is simply encoded as captured.
+        if let stamper, stamper.matches(pixelBuffer) {
+            stamper.stamp(pixelBuffer)
+        }
         let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         let encodeStatus = VTCompressionSessionEncodeFrame(
             compressionSession,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import Clipboard from '@react-native-clipboard/clipboard';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -478,7 +478,7 @@ function TipJarGroup({ onOpen }: { onOpen: () => void }) {
  * group ("1 de 4", "Próxima", "Pular"), scrolled into view. Settings is the one
  * calm screen where a short sequence fits (see hintsStore).
  */
-function useSettingsTour(scrollRef: React.RefObject<ScrollView | null>) {
+function useSettingsTour(scrollRef: React.RefObject<ScrollViewInstance | null>) {
   const steps = useMemo(() => settingsTourSteps(), []);
   const tour = useHint('settings_tour', 'settings', true, steps[0]);
   const [step, setStep] = useState(0);
@@ -625,7 +625,7 @@ export function SettingsScreen({ navigation }: Props) {
     navigation.setOptions({ headerLeft: renderBackButton });
   }, [navigation, renderBackButton]);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const tour = useSettingsTour(scrollRef);
 
   return (
