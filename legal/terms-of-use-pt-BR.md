@@ -1,9 +1,6 @@
-> ⚠️ **AVISO — RASCUNHO GERADO AUTOMATICAMENTE, NÃO É ACONSELHAMENTO JURÍDICO.**
-> Este documento foi gerado como ponto de partida e **precisa ser revisado por um advogado** antes de ser publicado nas lojas de aplicativos ou usado com usuários reais. Preencha os campos entre colchetes `[...]` antes de publicar.
-
 # Termos de Uso — Peguei
 
-**Última atualização:** 21 de dezembro de 2026
+**Última atualização:** 23 de dezembro de 2026
 
 Ao instalar ou usar o aplicativo **Peguei** ("o App"), você concorda com estes Termos de Uso. Se você não concorda, não instale ou desinstale o App.
 
@@ -48,7 +45,7 @@ Você pode parar de usar o App e desinstalá-lo a qualquer momento. Podemos desc
 
 ## 10. Lei aplicável
 
-Estes Termos são regidos pelas leis de [jurisdição a definir pelo desenvolvedor/empresa], sem prejuízo dos direitos do consumidor previstos na legislação local aplicável a você.
+Estes Termos são regidos pelas leis do Brasil, sem prejuízo dos direitos do consumidor previstos na legislação local aplicável a você.
 
 ## 11. Alterações nestes Termos
 
