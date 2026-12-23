@@ -5,146 +5,852 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peguei: câmera de pesca que grava a fisgada</title>
 <meta name="description" content="O Peguei deixa a câmera do celular sempre gravando e salva a fisgada que aconteceu antes do seu toque. Grátis para Android e iPhone.">
+<link rel="canonical" href="https://felipenunes04.github.io/pegueiApp/">
+<meta property="og:url" content="https://felipenunes04.github.io/pegueiApp/">
+<meta property="og:site_name" content="Peguei">
+<meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Peguei: nunca mais perca a fisgada">
 <meta property="og:description" content="A câmera de pesca que guarda os segundos antes do seu toque. Grátis para Android e iPhone.">
 <meta property="og:image" content="https://felipenunes04.github.io/pegueiApp/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Peguei: nunca mais perca a fisgada. Tela do app com a câmera ligada e o aviso Sempre gravando 60s.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0A1414">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F7F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1414" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <!-- Abre o Peguei pela App Store quando instalado (Smart App Banner). -->
 <meta name="apple-itunes-app" content="app-id=6790596334">
 <style>
-@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url("fonts/Inter_400Regular.ttf")}
-@font-face{font-family:Inter;font-weight:800;font-display:swap;src:url("fonts/Inter_800ExtraBold.ttf")}
-:root{--primary:#0B4F4F;--primary-light:#3FA79A;--secondary:#1C7EA6;--accent:#F5A623;--bg:#0A1414;--surface:#14201F;--text:#F2F5F5;--muted:#cfdedc}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-a{color:var(--accent)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.hero{background:radial-gradient(120% 70% at 50% 0%,#0B4F4F 0%,#0A2E2E 55%,#0A1414 100%)}
-.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-top:40px;padding-bottom:56px}
-.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;margin-bottom:32px}
-.brand img{width:44px;height:44px;border-radius:11px}
-h1{font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
-h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 20px;font-weight:800}
-.a{color:var(--accent)}
-.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34em}
-.stores{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 22px;border-radius:14px;text-decoration:none;font-weight:800;font-size:18px;color:#1a1100;background:var(--accent)}
-.btn small{font-weight:400;font-size:12px;opacity:.85}
-.btn.alt{background:transparent;color:var(--text);border:2px solid rgba(242,245,245,.35)}
-.note{font-size:14px;color:var(--muted);margin-top:14px}
-.phone{justify-self:center;width:min(300px,80vw);background:#050a0a;padding:10px;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.08)}
-.phone img{display:block;width:100%;border-radius:35px}
-section{padding:56px 0;border-top:1px solid rgba(255,255,255,.06)}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s;padding:0;margin:0;list-style:none}
-.steps li{background:var(--surface);border-radius:18px;padding:22px;counter-increment:s}
-.steps li::before{content:counter(s);display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--primary-light);color:#062626;font-weight:800;align-items:center;justify-content:center;margin-bottom:12px}
-.steps b{display:block;margin-bottom:4px}
-.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.feat div{background:var(--surface);border-radius:18px;padding:24px}
-.feat h3{margin:0 0 8px;font-size:22px}
-.feat p,.steps p{margin:0;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:16px}
-th,td{overflow-wrap:anywhere;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}
-th.p{color:var(--accent)}
-td:first-child{color:var(--muted)}
-.cta{background:var(--surface);border-radius:22px;padding:32px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
-footer{padding:32px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid rgba(255,255,255,.06)}
-footer nav{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px}
-@media (max-width:820px){
-  .hero .wrap{grid-template-columns:1fr;padding-top:24px}
-  .steps{grid-template-columns:1fr 1fr}
-  .feat{grid-template-columns:1fr}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url("fonts/Inter_400Regular.ttf") format("truetype")}
+@font-face{font-family:Inter;font-weight:800;font-display:swap;src:url("fonts/Inter_800ExtraBold.ttf") format("truetype")}
+
+/* Tokens exatos de BRAND.md */
+:root{
+  --primary:#0B4F4F;
+  --primary-light:#3FA79A;
+  --accent:#F5A623;
+  --accent-alt:#FFD166;
+  --success:#2FBF71;
+  --bg-light:#F5F7F7;
+  --surface-light:#FFFFFF;
+  --text-light:#0B1F1F;
+  --bg-dark:#0A1414;
+  --surface-dark:#14201F;
+  --text-dark:#F2F5F5;
+
+  /* Tema claro principal */
+  --bg:var(--bg-light);
+  --surface:var(--surface-light);
+  --surface-alt:rgba(11,79,79,.05);
+  --text:var(--text-light);
+  --text-muted:rgba(11,31,31,.76);
+  --brand-ink:var(--primary);
+  --link:var(--primary);
+  --border:rgba(11,31,31,.12);
+  --border-strong:rgba(11,79,79,.28);
+  --hero-grad:radial-gradient(120% 80% at 85% 0%,rgba(28,126,166,.12) 0%,rgba(11,79,79,.06) 45%,transparent 75%);
+  --cta-bg:var(--primary);
+  --cta-text:#FFFFFF;
+  --cta-muted:rgba(242,245,245,.86);
+  --phone-bezel:#0A1414;
+  --shadow:0 20px 50px rgba(11,31,31,.14),0 2px 8px rgba(11,31,31,.08);
+  --card-shadow:0 2px 12px rgba(11,31,31,.05);
+  --focus-ring:var(--primary);
 }
-@media (max-width:480px){.steps{grid-template-columns:1fr}.btn{flex:1 1 100%}}
+
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:var(--bg-dark);
+    --surface:var(--surface-dark);
+    --surface-alt:rgba(63,167,154,.08);
+    --text:var(--text-dark);
+    --text-muted:rgba(242,245,245,.78);
+    --brand-ink:var(--primary-light);
+    --link:var(--accent);
+    --border:rgba(242,245,245,.12);
+    --border-strong:rgba(63,167,154,.35);
+    --hero-grad:radial-gradient(120% 75% at 50% 0%,#0B4F4F 0%,#0A2E2E 45%,#0A1414 100%);
+    --cta-bg:var(--primary);
+    --cta-text:#FFFFFF;
+    --cta-muted:rgba(242,245,245,.88);
+    --phone-bezel:#050A0A;
+    --shadow:0 28px 70px rgba(0,0,0,.55),0 0 0 1px rgba(242,245,245,.1);
+    --card-shadow:none;
+    --focus-ring:var(--accent);
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.55;
+  font-size:1rem;
+}
+
+img{max-width:100%;height:auto}
+a{color:var(--link);text-underline-offset:.2em}
+a:focus-visible,button:focus-visible{
+  outline:3px solid var(--focus-ring);
+  outline-offset:3px;
+}
+
+.skip-link{
+  position:absolute;
+  left:-9999px;
+  top:0;
+  z-index:100;
+  padding:12px 18px;
+  min-height:44px;
+  background:var(--accent);
+  color:var(--text-light);
+  font-weight:800;
+  text-decoration:none;
+  border-radius:0 0 10px 0;
+}
+.skip-link:focus{left:0}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* Cabeçalho + Hero */
+.hero{
+  background-color:var(--bg);
+  background-image:var(--hero-grad);
+  padding-bottom:48px;
+  border-bottom:1px solid var(--border);
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:18px 0 20px;
+}
+
+.brand{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  font-weight:800;
+  font-size:1.35rem;
+  color:var(--text);
+  text-decoration:none;
+  min-height:44px;
+}
+.brand img{
+  width:40px;
+  height:40px;
+  border-radius:10px;
+  display:block;
+}
+
+.topnav{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.topnav a{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 12px;
+  font-size:.9375rem;
+  font-weight:800;
+  text-decoration:none;
+  color:var(--brand-ink);
+  border-radius:10px;
+}
+.topnav a:hover{background:var(--surface-alt)}
+@media (prefers-color-scheme:dark){
+  .topnav a{color:var(--text)}
+}
+
+.hero-grid{
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:36px;
+  align-items:center;
+  padding-top:28px;
+}
+.hero-grid>*,.steps>*,.feat-grid>*,.screens-row>*,.screen-card>*{min-width:0}
+
+.status-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 14px;
+  border-radius:999px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  font-size:.875rem;
+  font-weight:800;
+  color:var(--text);
+  margin-bottom:18px;
+  box-shadow:var(--card-shadow);
+}
+.dot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:var(--success);
+  flex:0 0 auto;
+}
+
+h1{
+  font-size:clamp(2.25rem,5.4vw,3.75rem);
+  line-height:1.05;
+  letter-spacing:-.025em;
+  margin:0 0 16px;
+  font-weight:800;
+}
+.hl{
+  color:inherit;
+  background:linear-gradient(180deg,transparent 62%,var(--accent-alt) 62% 94%,transparent 94%);
+  padding:0 2px;
+}
+@media (prefers-color-scheme:dark){
+  .hl{background:none;color:var(--accent);padding:0}
+}
+
+.lead{
+  font-size:clamp(1.0625rem,2vw,1.25rem);
+  color:var(--text-muted);
+  margin:0 0 24px;
+  max-width:36em;
+}
+
+.stores{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.btn-store{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  min-height:54px;
+  padding:10px 20px;
+  border-radius:14px;
+  text-decoration:none;
+  font-weight:800;
+  font-size:1.0625rem;
+  line-height:1.15;
+  color:var(--text-light);
+  background:var(--accent);
+  border:2px solid transparent;
+  box-shadow:0 4px 14px rgba(11,31,31,.12);
+  transition:transform .16s ease,background-color .16s ease;
+}
+.btn-store:hover{
+  background:var(--accent-alt);
+  transform:translateY(-1px);
+}
+.btn-store svg{width:22px;height:22px;flex:0 0 auto;fill:currentColor}
+.btn-store span{display:flex;flex-direction:column;text-align:left}
+.btn-store small{font-weight:400;font-size:.75rem;letter-spacing:.01em}
+
+.hero-note{
+  margin:14px 0 0;
+  font-size:.9375rem;
+  color:var(--text-muted);
+}
+
+.phone-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+.phone{
+  width:min(280px,76vw);
+  background:var(--phone-bezel);
+  padding:10px;
+  border-radius:40px;
+  box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.12);
+}
+.phone img{
+  display:block;
+  width:100%;
+  border-radius:31px;
+}
+.phone-caption{
+  margin:0;
+  font-size:.875rem;
+  color:var(--text-muted);
+  text-align:center;
+}
+
+/* Seções */
+section{
+  padding:56px 0;
+  border-bottom:1px solid var(--border);
+}
+section:last-of-type{border-bottom:none}
+
+.sec-head{
+  max-width:40rem;
+  margin-bottom:28px;
+}
+.eyebrow{
+  display:inline-block;
+  font-size:.8125rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--brand-ink);
+  margin:0 0 8px;
+}
+h2{
+  font-size:clamp(1.625rem,3.6vw,2.25rem);
+  line-height:1.12;
+  letter-spacing:-.02em;
+  margin:0 0 10px;
+  font-weight:800;
+}
+.sec-sub{
+  margin:0;
+  color:var(--text-muted);
+  font-size:1.0625rem;
+}
+
+/* Como funciona (3 passos) */
+.steps{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:18px;
+  counter-reset:step;
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+.steps li{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:24px;
+  box-shadow:var(--card-shadow);
+  counter-increment:step;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.steps li::before{
+  content:counter(step);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:var(--primary);
+  color:#FFFFFF;
+  font-weight:800;
+  font-size:1rem;
+  margin-bottom:6px;
+}
+@media (prefers-color-scheme:dark){
+  .steps li::before{
+    background:var(--primary-light);
+    color:var(--bg-dark);
+  }
+}
+.steps h3{margin:0;font-size:1.1875rem;line-height:1.25;font-weight:800}
+.steps p{margin:0;color:var(--text-muted);font-size:.975rem}
+
+/* Recursos + telas reais */
+.features-layout{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:28px;
+}
+.feat-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+.feat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:22px;
+  box-shadow:var(--card-shadow);
+}
+.feat-icon{
+  width:40px;
+  height:40px;
+  border-radius:11px;
+  background:var(--surface-alt);
+  color:var(--brand-ink);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:12px;
+}
+.feat-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat-card h3{margin:0 0 6px;font-size:1.125rem;line-height:1.25;font-weight:800}
+.feat-card p{margin:0;color:var(--text-muted);font-size:.95rem}
+
+.screens-row{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:18px;
+}
+.screen-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:22px;
+  box-shadow:var(--card-shadow);
+  display:grid;
+  grid-template-columns:140px 1fr;
+  gap:20px;
+  align-items:center;
+}
+.screen-thumb{
+  background:var(--phone-bezel);
+  padding:6px;
+  border-radius:22px;
+  border:1px solid rgba(255,255,255,.1);
+}
+.screen-thumb img{display:block;width:100%;border-radius:16px}
+.screen-card h3{margin:0 0 8px;font-size:1.125rem;font-weight:800}
+.screen-card p{margin:0;color:var(--text-muted);font-size:.95rem}
+
+/* Comparativo Peguei ou GoPro */
+.table-wrap{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  overflow-x:auto;
+  box-shadow:var(--card-shadow);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:.975rem;
+}
+th,td{
+  padding:15px 18px;
+  border-bottom:1px solid var(--border);
+  text-align:left;
+  vertical-align:top;
+  overflow-wrap:anywhere;
+}
+tr:last-child th,tr:last-child td{border-bottom:none}
+thead th{
+  font-weight:800;
+  font-size:1rem;
+  background:var(--surface-alt);
+}
+th.col-peguei{color:var(--brand-ink)}
+tbody th{font-weight:800;color:var(--text);width:24%}
+.fine-print{margin:14px 0 0;font-size:.875rem;color:var(--text-muted)}
+
+/* Promessa de privacidade */
+.privacy-box{
+  background:var(--surface);
+  border:1px solid var(--border-strong);
+  border-left:5px solid var(--primary);
+  border-radius:18px;
+  padding:28px;
+  box-shadow:var(--card-shadow);
+}
+@media (prefers-color-scheme:dark){
+  .privacy-box{border-left-color:var(--primary-light)}
+}
+.privacy-box h2{margin-bottom:10px}
+.privacy-box p{margin:0 0 14px;color:var(--text-muted);max-width:56ch}
+.privacy-link{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  font-weight:800;
+}
+
+/* CTA final */
+.cta-card{
+  background:var(--cta-bg);
+  color:var(--cta-text);
+  border-radius:24px;
+  padding:36px 32px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:24px;
+  align-items:center;
+  justify-content:space-between;
+  border:1px solid var(--border);
+}
+@media (prefers-color-scheme:dark){
+  .cta-card{border-color:var(--border-strong)}
+}
+.cta-card a:focus-visible{outline-color:var(--surface-light)}
+.cta-copy{max-width:34rem}
+.cta-copy h2{margin:0 0 8px;color:var(--cta-text)}
+.cta-copy p{margin:0;color:var(--cta-muted);font-size:1.0625rem}
+
+.btn-outline{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:46px;
+  padding:10px 18px;
+  border-radius:12px;
+  border:2px solid var(--border-strong);
+  color:var(--brand-ink);
+  font-weight:800;
+  font-size:.95rem;
+  text-decoration:none;
+  white-space:normal;
+  text-align:center;
+}
+.btn-outline:hover{background:var(--surface-alt)}
+
+/* Rodapé */
+footer{
+  padding:32px 0 48px;
+  color:var(--text-muted);
+  font-size:.9375rem;
+  border-top:1px solid var(--border);
+}
+footer nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 20px;
+  margin-bottom:8px;
+}
+footer nav a{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+}
+.footer-meta{
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 8px;
+}
+.footer-meta a{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr;gap:28px;padding-top:12px}
+  .steps{grid-template-columns:1fr}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .screens-row{grid-template-columns:1fr}
+}
+
+@media (max-width:760px){
+  .topnav{display:none}
+}
+
+@media (max-width:600px){
+  .hero{padding-bottom:36px}
+  section{padding:44px 0}
+  .feat-grid{grid-template-columns:1fr}
+  .screen-card{grid-template-columns:1fr;text-align:left}
+  .screen-thumb{width:min(190px,58vw);margin:0 auto}
+  .btn-store{flex:1 1 100%;justify-content:center}
+  .cta-card{padding:28px 20px}
+  .btn-outline{width:100%}
+
+  table,tbody,tr,tbody th,td{display:block;width:100%}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  tbody tr{padding:14px 16px;border-bottom:1px solid var(--border)}
+  tbody tr:last-child{border-bottom:none}
+  tbody th{padding:0 0 8px;border:none;font-size:1.05rem;width:100%}
+  td{padding:6px 0;border:none}
+  td::before{
+    content:attr(data-col) ": ";
+    display:block;
+    font-size:.78rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--text-muted);
+    margin-bottom:2px;
+  }
+  td[data-peguei]::before{color:var(--brand-ink)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn-store{transition:none}
+  .btn-store:hover{transform:none}
+}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
 <header class="hero">
   <div class="wrap">
-    <div>
-      <div class="brand"><img src="img/icon-192.png" alt="">Peguei</div>
-      <h1>Nunca mais perca a <span class="a">fisgada</span></h1>
-      <p class="lead">O Peguei deixa a câmera do celular sempre gravando e guarda só os últimos segundos. Quando o peixe pegar, toque na tela: o vídeo já começa antes do toque.</p>
-      <div class="stores">
-        <a class="btn" data-store="play" href="https://play.google.com/store/apps/details?id=com.felipenunes.pegueiapp&amp;referrer=utm_source%3Dsite%26utm_medium%3Dlanding%26utm_campaign%3Dlancamento_2026_12"><small>Baixar no</small>Google Play</a>
-        <a class="btn" data-store="appstore" href="https://apps.apple.com/br/app/peguei/id6790596334?ct=site_landing_lancamento_2026_12&amp;mt=8"><small>Baixar na</small>App Store</a>
-      </div>
-      <p class="note">Grátis, sem assinatura e sem anúncio em tela.</p>
+    <div class="topbar">
+      <a class="brand" href="./">
+        <img src="img/icon-192.png" alt="" width="40" height="40">
+        <span>Peguei</span>
+      </a>
+      <nav class="topnav" aria-label="Navegação rápida">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#comparativo">Peguei ou GoPro?</a>
+        <a href="#privacidade">Privacidade</a>
+      </nav>
     </div>
-    <div class="phone"><img src="img/app-buffering.png" alt="Tela da câmera do Peguei com o buffer ligado e os botões de lente 0,5x, 1x e 2x" width="440" height="956"></div>
+
+    <div class="hero-grid">
+      <div>
+        <div class="status-pill"><span class="dot" aria-hidden="true"></span>Sempre gravando · últimos 15 a 60&nbsp;s</div>
+        <h1>Nunca mais perca a <mark class="hl">fisgada</mark>.</h1>
+        <p class="lead">A câmera de pesca para iPhone e Android que guarda os últimos segundos na memória e salva o momento da fisgada quando você toca na tela ou aperta o volume.</p>
+
+        <div class="stores">
+          <a class="btn-store" data-store="play" href="https://play.google.com/store/apps/details?id=com.felipenunes.pegueiapp&amp;referrer=utm_source%3Dsite%26utm_medium%3Dlanding%26utm_campaign%3Dlancamento_2026_12">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 2.2a1.3 1.3 0 0 0-.6 1.1v17.4c0 .5.2.9.6 1.1l9.8-9.8L3.6 2.2zm11 11-2.5 2.5 6.8 3.9c.8.5 1.8.2 1.8-.8 0-.4-.2-.8-.6-1.1L14.6 13.2zm2.5-2.5L20.1 9c.4-.2.6-.6.6-1.1 0-.9-1-1.3-1.8-.8l-4.3 2.5 2.5 1.1zM4.7 1.4l8.8 8.8 2.4-2.4L5.6 1.8c-.3-.2-.6-.3-.9-.4zm0 21.2c.3-.1.6-.2.9-.4l10.3-6-2.4-2.4-8.8 8.8z"/></svg>
+            <span><small>Baixar no</small>Google Play</span>
+          </a>
+          <a class="btn-store" data-store="appstore" href="https://apps.apple.com/br/app/peguei/id6790596334?ct=site_landing_lancamento_2026_12&amp;mt=8">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8s-1.6-.7-2.7-.7c-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.3.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.3 0 1.6.7 2.7.7 1.1 0 1.9-1 2.6-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.3-.9-2.3-3.3zM14.4 6.3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/></svg>
+            <span><small>Baixar na</small>App Store</span>
+          </a>
+        </div>
+        <p class="hero-note">Grátis, sem assinatura e sem anúncio em tela.</p>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <picture>
+            <source srcset="img/app-buffering.webp" type="image/webp">
+            <img src="img/app-buffering.png" alt="Tela da câmera do Peguei mostrando o rio, o aviso Sempre gravando 60s, os botões de lente 0,5x, 1x e 2x e o botão de gravação" width="520" height="1130" fetchpriority="high">
+          </picture>
+        </div>
+        <p class="phone-caption">Tela real do app sempre gravando os últimos 60&nbsp;s</p>
+      </div>
+    </div>
   </div>
 </header>
 
-<main>
-<section>
-  <div class="wrap">
-    <h2>Como funciona</h2>
-    <ol class="steps">
-      <li><b>Abra o Peguei</b><p>Apoie o celular apontando para a vara ou para a água.</p></li>
-      <li><b>Ele grava sozinho</b><p>O buffer guarda os últimos segundos, sem encher a memória.</p></li>
-      <li><b>Fisgou? Toque</b><p>Toque na tela, no botão de volume ou num controle Bluetooth.</p></li>
-      <li><b>Vídeo com o antes</b><p>O clipe já começa antes do toque, com a fisgada inteira.</p></li>
-    </ol>
-  </div>
-</section>
+<main id="conteudo">
+  <section id="como-funciona" aria-labelledby="t-como">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Como funciona</p>
+        <h2 id="t-como">O vídeo já começa antes da sua reação</h2>
+        <p class="sec-sub">Em vez de gravar horas de espera, o Peguei mantém só os últimos segundos na memória.</p>
+      </div>
 
-<section>
-  <div class="wrap">
-    <div class="feat">
-      <div><h3>Até <span class="a">60 s</span> de buffer</h3><p>Você escolhe de 15 a 60 segundos guardados antes do toque, e a qualidade conforme a câmera do celular.</p></div>
-      <div><h3>Lente <span class="a">0,5x</span></h3><p>Barco, vara e peixe no mesmo quadro, nos celulares com câmera ultra-angular.</p></div>
-      <div><h3>Pronto para <span class="a">Reels e TikTok</span></h3><p>Exporta em 9:16 com a espécie e o peso no vídeo. O original fica guardado.</p></div>
+      <ol class="steps">
+        <li>
+          <h3>Deixe a câmera ligada</h3>
+          <p>Apoie o celular apontando para a vara ou para a água. O buffer grava de 15 a 60 segundos sem encher a memória.</p>
+        </li>
+        <li>
+          <h3>A fisgada acontece</h3>
+          <p>Você não precisa apertar nada enquanto espera. Quando o peixe bater, os segundos anteriores já estão ali.</p>
+        </li>
+        <li>
+          <h3>Toque ou aperte o volume</h3>
+          <p>Toque na tela, aperte o volume, use um controle Bluetooth ou diga "Peguei!" (em aparelhos compatíveis): o vídeo salvo já traz o momento da fisgada com áudio.</p>
+        </li>
+      </ol>
     </div>
-  </div>
-</section>
+  </section>
 
-<section>
-  <div class="wrap">
-    <h2>Peguei ou GoPro?</h2>
-    <p class="lead">Para quem já tem um celular com boa câmera.</p>
-    <table>
-      <tr><th></th><th class="p">Peguei</th><th>GoPro</th></tr>
-      <tr><td>Custo</td><td>Grátis, usa o celular que você já tem</td><td>Mais um aparelho para comprar</td></tr>
-      <tr><td>Antes do toque</td><td>15 a 60 s, você escolhe</td><td>HindSight em alguns modelos</td></tr>
-      <tr><td>Para postar</td><td>O vídeo já está no celular, 9:16 pronto</td><td>Passa da câmera para o celular</td></tr>
-      <tr><td>Água e pancada</td><td>Use capa ou suporte</td><td>Feita para isso</td></tr>
-    </table>
-    <p class="note">Ferramentas diferentes, dá para usar as duas. GoPro é marca da GoPro, Inc., sem relação com o Peguei.</p>
-  </div>
-</section>
+  <section id="recursos" aria-labelledby="t-recursos">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Na beira da água</p>
+        <h2 id="t-recursos">Feito para pescar com as mãos livres</h2>
+        <p class="sec-sub">Recursos pensados para quem está no barco, no barranco ou no pesqueiro — e também para outros esportes ao ar livre.</p>
+      </div>
 
-<section>
-  <div class="wrap">
-    <h2>Seus vídeos ficam com você</h2>
-    <p class="lead">O Peguei grava no próprio aparelho e não manda vídeo para servidor nenhum. Não tem login, não usa ID de publicidade e não rastreia você entre apps. Os dados de uso, falhas e desempenho podem ser desligados em Configurações → Privacidade. Detalhes na <a href="privacidade.html">política de privacidade</a>.</p>
-  </div>
-</section>
+      <div class="features-layout">
+        <div class="feat-grid">
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M5 7v3M5 12v3M12 18h.01"/></svg>
+            </div>
+            <h3>Volume e controle Bluetooth</h3>
+            <p>Um clique no botão de volume do celular ou num controle Bluetooth de selfie começa e termina a gravação sem tocar na tela.</p>
+          </article>
 
-<section>
-  <div class="wrap">
-    <div class="cta">
-      <div><h2 style="margin:0 0 6px">Grupo de pescadores da região</h2><p style="margin:0;color:var(--muted)">Previsão do fim de semana às quintas (Pesca Certa) e as fisgadas da turma.</p></div>
-      <!-- TROCAR pelo link de convite do grupo (chat.whatsapp.com/...). O convite não aceita UTM:
-           quem chega aqui já veio com a UTM da landing. -->
-      <a class="btn alt" id="grupo" href="#grupo-whatsapp-link-aqui">Entrar no grupo do WhatsApp</a>
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+            </div>
+            <h3>Comando de voz "Peguei!"</h3>
+            <p>Quando ligado (em aparelhos compatíveis), basta falar "Peguei!" para começar e parar a gravação. O reconhecimento roda no próprio aparelho.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <h3>Modo bolso</h3>
+            <p>Tela preta para economizar bateria no bolso ou no suporte enquanto o buffer continua gravando. Toque na tela para voltar.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 17v-5M9.5 14.5 12 12l2.5 2.5"/></svg>
+            </div>
+            <h3>Vídeo vertical 9:16 com espécie e peso</h3>
+            <p>Gere uma cópia vertical pronta para Reels, TikTok e WhatsApp com a espécie e o peso no canto. O vídeo original fica guardado.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </div>
+            <h3>Vídeos ficam só no seu celular</h3>
+            <p>Tudo é gravado e salvo no seu aparelho. Nenhum vídeo vai para servidor nosso e você decide o que compartilhar.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            </div>
+            <h3>Lente 0,5x e qualidade ajustável</h3>
+            <p>Use 0,5x (nos aparelhos com ultra-angular), 1x ou 2x, em 720p, 1080p ou 4K e 24, 30 ou 60 quadros por segundo conforme a sua câmera.</p>
+          </article>
+        </div>
+
+        <div class="screens-row">
+          <div class="screen-card">
+            <div class="screen-thumb">
+              <img src="img/app-settings.webp" alt="Tela de configurações do Peguei com tempo guardado de 60s, qualidade de vídeo, modo bolso e botões de volume e controle Bluetooth" width="520" height="1130" loading="lazy">
+            </div>
+            <div>
+              <h3>Configure do seu jeito</h3>
+              <p>Ajuste o buffer de 15 a 60 segundos, escolha resolução e quadros por segundo e ative o modo bolso, o desligamento automático e os botões físicos.</p>
+            </div>
+          </div>
+
+          <div class="screen-card">
+            <div class="screen-thumb">
+              <img src="img/app-export.webp" alt="Tela Exportar vídeo do Peguei com formato vertical 9:16 ligado, opções de espécie como Tucunaré, Tilápia e Traíra, e campo para peso em kg" width="520" height="1130" loading="lazy">
+            </div>
+            <div>
+              <h3>Pronto para Reels e TikTok</h3>
+              <p>Marque a espécie (tucunaré, tilápia, traíra, tambaqui e outras) e o peso em kg para exportar uma cópia vertical 9:16 pronta para compartilhar.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="fine-print">Vídeos gravados no iPhone levam uma pequena marca "Gravado com PegueiApp" no canto.</p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+
+  <section id="comparativo" aria-labelledby="t-comp">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Comparativo</p>
+        <h2 id="t-comp">Peguei ou GoPro?</h2>
+        <p class="sec-sub">Para quem já tem um celular com boa câmera e quer guardar a fisgada sem gastar com outro equipamento.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Critério</th>
+              <th scope="col" role="columnheader" class="col-peguei">Peguei no seu celular</th>
+              <th scope="col" role="columnheader">GoPro</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader">Custo</th>
+              <td role="cell" data-col="Peguei no seu celular" data-peguei>Grátis, sem assinatura — usa o celular que você já tem</td>
+              <td role="cell" data-col="GoPro">Mais um aparelho para comprar, além de cartão e suportes</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Antes do toque</th>
+              <td role="cell" data-col="Peguei no seu celular" data-peguei>15 a 60&nbsp;s guardados antes do toque, você escolhe</td>
+              <td role="cell" data-col="GoPro">HindSight em alguns modelos</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Para postar</th>
+              <td role="cell" data-col="Peguei no seu celular" data-peguei>O vídeo já fica no celular, com cópia vertical 9:16 pronta</td>
+              <td role="cell" data-col="GoPro">Passa da câmera para o celular antes de editar</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Água e pancada</th>
+              <td role="cell" data-col="Peguei no seu celular" data-peguei>Depende do celular — use capa ou suporte</td>
+              <td role="cell" data-col="GoPro">Feita para isso</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine-print">São ferramentas diferentes — dá para usar as duas. GoPro é marca da GoPro, Inc., sem relação com o Peguei.</p>
+    </div>
+  </section>
+
+  <section id="privacidade" aria-labelledby="t-priv">
+    <div class="wrap">
+      <div class="privacy-box">
+        <p class="eyebrow">Privacidade</p>
+        <h2 id="t-priv">Seus vídeos ficam com você</h2>
+        <p>O Peguei grava direto no próprio aparelho e não manda vídeo, áudio nem imagem da câmera para nenhum servidor. Não tem login, não exibe anúncio em tela e não rastreia você entre apps. O comando de voz (em aparelhos compatíveis) roda localmente no celular, e você pode desligar o envio de dados anônimos de uso, falhas e desempenho a qualquer momento em Configurações → Privacidade.</p>
+        <a class="privacy-link" href="privacidade.html">Ler política de privacidade</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-cta">
+    <div class="wrap">
+      <div class="cta-card">
+        <div class="cta-copy">
+          <h2 id="t-cta">Leve o Peguei para a próxima pescaria</h2>
+          <p>Grátis para Android e iPhone, sem assinatura e sem anúncio em tela.</p>
+        </div>
+        <div class="stores">
+          <a class="btn-store" data-store="play" href="https://play.google.com/store/apps/details?id=com.felipenunes.pegueiapp&amp;referrer=utm_source%3Dsite%26utm_medium%3Dlanding%26utm_campaign%3Dlancamento_2026_12">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 2.2a1.3 1.3 0 0 0-.6 1.1v17.4c0 .5.2.9.6 1.1l9.8-9.8L3.6 2.2zm11 11-2.5 2.5 6.8 3.9c.8.5 1.8.2 1.8-.8 0-.4-.2-.8-.6-1.1L14.6 13.2zm2.5-2.5L20.1 9c.4-.2.6-.6.6-1.1 0-.9-1-1.3-1.8-.8l-4.3 2.5 2.5 1.1zM4.7 1.4l8.8 8.8 2.4-2.4L5.6 1.8c-.3-.2-.6-.3-.9-.4zm0 21.2c.3-.1.6-.2.9-.4l10.3-6-2.4-2.4-8.8 8.8z"/></svg>
+            <span><small>Baixar no</small>Google Play</span>
+          </a>
+          <a class="btn-store" data-store="appstore" href="https://apps.apple.com/br/app/peguei/id6790596334?ct=site_landing_lancamento_2026_12&amp;mt=8">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8s-1.6-.7-2.7-.7c-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.3.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.3 0 1.6.7 2.7.7 1.1 0 1.9-1 2.6-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.3-.9-2.3-3.3zM14.4 6.3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/></svg>
+            <span><small>Baixar na</small>App Store</span>
+          </a>
+        </div>
+      </div>
+
+      <p class="fine-print">Quando houver um patrocinador, o vídeo exportado pode levar a marca dele, e o app avisa antes de você exportar.</p>
+      <!-- Grupo de WhatsApp regional (restaurar quando o link chat.whatsapp.com/... existir):
+      <div class="community-strip">
+        <div>
+          <strong>Grupo de pescadores da região</strong>
+          <p>Previsão do fim de semana às quintas (Pesca Certa) e as fisgadas da turma.</p>
+        </div>
+        <a class="btn-outline" id="grupo" href="https://chat.whatsapp.com/...">Entrar no grupo do WhatsApp</a>
+      </div>
+      -->
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <nav>
+    <nav aria-label="Documentos legais">
       <a href="privacidade.html">Política de privacidade</a>
       <a href="termos.html">Termos de uso</a>
       <a href="privacy.html" hreflang="en">Privacy policy (EN)</a>
       <a href="terms.html" hreflang="en">Terms of use (EN)</a>
     </nav>
-    <p>Peguei · felipennunes04@icloud.com · Instagram @pegueiapp</p>
+    <p class="footer-meta"><span>Peguei ·</span> <a href="mailto:felipennunes04@icloud.com">felipennunes04@icloud.com</a> <span>· Instagram @pegueiapp</span></p>
   </div>
 </footer>
 
@@ -153,7 +859,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px}
 // Sem UTM na visita, vale utm_source=site&utm_medium=landing&utm_campaign=lancamento_2026_12.
 (function () {
   var q = new URLSearchParams(location.search);
-  var ok = /^[a-z0-9_]+$/;
+  var ok = /^[a-z0-9_-]+$/;
   var get = function (k, d) { var v = (q.get(k) || '').toLowerCase(); return ok.test(v) ? v : d; };
   var src = get('utm_source', 'site'), med = get('utm_medium', 'landing'), camp = get('utm_campaign', 'lancamento_2026_12');
   var content = get('utm_content', '');
