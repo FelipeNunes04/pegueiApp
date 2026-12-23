@@ -597,6 +597,52 @@ describe('useCircularBuffer', () => {
     expect(requestNotifications).toHaveBeenCalled();
   });
 
+  it('Android, first start: waits for the notification answer before starting the buffer', async () => {
+    Platform.OS = 'android';
+    const { requestNotifications } = require('react-native-permissions');
+    let answer: (value: unknown) => void = () => undefined;
+    requestNotifications.mockImplementationOnce(() => new Promise(resolve => (answer = resolve)));
+    const { result } = await renderHook(() => useCircularBuffer());
+
+    let started: Promise<void> = Promise.resolve();
+    await act(async () => {
+      started = result.current.start();
+    });
+    // The prompt is open: the foreground service (and its notification) must not start yet.
+    expect(mockedModule.startBuffering).not.toHaveBeenCalled();
+
+    await act(async () => {
+      answer({ status: 'denied', settings: {} });
+      await started;
+    });
+    // Denied or not, recording starts once the user answered.
+    expect(mockedModule.startBuffering).toHaveBeenCalled();
+  });
+
+  it('Android, first start: starts the buffer anyway when the notification prompt never answers', async () => {
+    jest.useFakeTimers();
+    try {
+      Platform.OS = 'android';
+      const { requestNotifications } = require('react-native-permissions');
+      requestNotifications.mockImplementationOnce(() => new Promise(() => undefined));
+      const { result } = await renderHook(() => useCircularBuffer());
+
+      let started: Promise<void> = Promise.resolve();
+      await act(async () => {
+        started = result.current.start();
+      });
+      expect(mockedModule.startBuffering).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+        await started;
+      });
+      expect(mockedModule.startBuffering).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('asks for the notification permission only once per session, across restarts and remounts', async () => {
     Platform.OS = 'android';
     const { requestNotifications } = require('react-native-permissions');

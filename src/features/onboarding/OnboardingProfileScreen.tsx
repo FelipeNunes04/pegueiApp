@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { UFS, track, type Estado, type TipoPesca } from '../../analytics';
 import { useProfileStore } from './store/profileStore';
@@ -20,6 +20,8 @@ const TIPO_OPTIONS: Array<{ value: Exclude<TipoPesca, 'nao_informado'>; label: s
 /** Optional last onboarding step: kind of fishing and state. "Pular" skips it. */
 export function OnboardingProfileScreen({ navigation }: Props) {
   const saveProfile = useProfileStore(s => s.saveProfile);
+  // Absolutely positioned children ignore SafeAreaView's padding (see OnboardingScreen).
+  const insets = useSafeAreaInsets();
   const [tipo, setTipo] = useState<TipoPesca>('nao_informado');
   const [estado, setEstado] = useState<Estado>('nao_informado');
 
@@ -34,7 +36,7 @@ export function OnboardingProfileScreen({ navigation }: Props) {
     <View style={styles.container} testID="onboarding-profile-screen">
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Pressable
-          style={styles.skip}
+          style={[styles.skip, { top: insets.top + 8 }]}
           onPress={() => finish(false)}
           accessibilityRole="button"
           testID="onboarding-profile-skip"
