@@ -1,4 +1,2 @@
-• Seus vídeos agora saem com uma marca pequena e translúcida, "Gravado com PegueiApp", no canto de baixo. Ela não aparece na câmera ao vivo e não muda nada na gravação.
-• Atualização das bibliotecas do app para as versões mais recentes do iOS.
-• O cartão de espécie e peso no vídeo exportado não cobre mais a marca.
-• Correções de estabilidade e de segurança.
+• No vídeo exportado na horizontal, o cartão de espécie e peso agora fica embaixo e no mesmo tamanho do vídeo em pé, em vez de grande no meio da imagem.
+• Correções de estabilidade.

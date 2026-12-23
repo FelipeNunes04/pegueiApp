@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
-## [Não lançado]
+## [1.5.3] - 2026-12-23
 
 ### Corrigido
 
