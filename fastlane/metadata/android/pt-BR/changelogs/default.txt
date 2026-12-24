@@ -1,3 +1,4 @@
-• Vídeos exportados saem com a marca "Gravado com PegueiApp", pequena e translúcida, no canto de baixo.
-• No vídeo exportado na horizontal, o cartão de espécie e peso agora fica embaixo e no mesmo tamanho do vídeo em pé.
+• Textos do app mais claros: quando algo dá errado com a câmera, o aviso diz o que fazer.
+• Botões maiores e mais fáceis de tocar, e telas que se ajustam melhor com fonte grande.
+• Melhor contraste nos controles sobre o vídeo.
 • Correções de estabilidade.

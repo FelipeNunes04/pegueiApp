@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.5.4] - 2026-12-24
+
+### Mudado
+
+- Textos do app mais claros (revisão de UX writing): erros da câmera dizem o que fazer em vez de mostrar a mensagem técnica; "vídeo" no lugar de "clipe", "Apagar" no lugar de "Excluir" e "você" em todo o app, inclusive no Suporte (agora "Apoie o Peguei"). Status da câmera "Pronto" / "Sem gravar"; na Exportação, "Peixe e peso (opcional)". Textos de permissão (Info.plist), notificações do Android e frase do Atalhos revisados.
+- Acessibilidade (revisão de design): botões e controles com pelo menos 44 pt (zoom, botões sobre o vídeo, espécies, confirmação de apagar, permissões); com fonte grande, os botões da Exportação rolam com o formulário, as linhas das Configurações empilham e "Que peixe foi?" ganha linha própria; lixeira e rótulos do zoom em branco, placeholders e duração das miniaturas mais legíveis; rótulos de acessibilidade no aviso de erro, nos avisos e na prévia.
+
 ## [1.5.3] - 2026-12-23
 
 ### Corrigido
