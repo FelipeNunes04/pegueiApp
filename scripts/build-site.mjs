@@ -69,8 +69,8 @@ for (const [src, dst, lang, back] of PAGES) {
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><link rel="icon" href="img/icon-192.png"><meta name="theme-color" content="#0A1414">
 <style>
-@font-face{font-family:Inter;font-weight:400;src:url("fonts/Inter_400Regular.ttf")}
-@font-face{font-family:Inter;font-weight:800;src:url("fonts/Inter_800ExtraBold.ttf")}
+@font-face{font-family:Inter;font-weight:400;src:url("fonts/Inter_400Regular.woff2") format("woff2")}
+@font-face{font-family:Inter;font-weight:800;src:url("fonts/Inter_800ExtraBold.woff2") format("woff2")}
 *{box-sizing:border-box}body{margin:0;background:#0A1414;color:#F2F5F5;font-family:Inter,-apple-system,sans-serif;line-height:1.6}
 main{max-width:760px;margin:0 auto;padding:24px 16px 64px}a{color:#F5A623}h1{font-size:30px;line-height:1.15}h2{margin-top:32px;font-size:22px}
 table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}th,td{border-bottom:1px solid rgba(255,255,255,.12);padding:8px;text-align:left;vertical-align:top}
@@ -84,7 +84,8 @@ ${markdown(md)}
 
 mkdirSync(join(SITE, 'fonts'), { recursive: true });
 mkdirSync(join(SITE, 'img'), { recursive: true });
-for (const f of ['Inter_400Regular.ttf', 'Inter_800ExtraBold.ttf']) copyFileSync(join(ROOT, 'marketing/templates/fonts', f), join(SITE, 'fonts', f));
+// Latin subset in woff2 (~50 KB each, from the .ttf with pyftsubset --flavor=woff2).
+for (const f of ['Inter_400Regular.woff2', 'Inter_800ExtraBold.woff2']) copyFileSync(join(ROOT, 'marketing/templates/fonts', f), join(SITE, 'fonts', f));
 const sips = (...a) => execFileSync('sips', a, { stdio: 'ignore' });
 sips('-z', '192', '192', join(ROOT, 'marketing/templates/icon-1024.png'), '--out', join(SITE, 'img/icon-192.png'));
 // Same size as the <img> in site/index.html (520 × 1130); the .webp files are made with cwebp -q 82.
