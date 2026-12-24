@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Confere os limites dos textos das lojas em fastlane/metadata (fonte: marketing/README.md).
-// App Store: nome 30, subtítulo 30, palavras-chave 100 BYTES, promocional 170, descrição 4000,
+// App Store: nome 30, subtítulo 30, palavras-chave 100 caracteres (a Apple conta caracteres, acentos incluídos), promocional 170, descrição 4000,
 // novidades 4000. Play: título 30, descrição curta 80, descrição completa 4000, novidades 500.
 // Sai com código 1 se algum campo passar do limite ou estiver vazio.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const bytes = s => Buffer.byteLength(s, 'utf8');
 const IOS = {
   'name.txt': { max: 30 },
   'subtitle.txt': { max: 30 },
-  'keywords.txt': { max: 100, unit: 'bytes' },
+  'keywords.txt': { max: 100 },
   'promotional_text.txt': { max: 170 },
   'description.txt': { max: 4000 },
   'release_notes.txt': { max: 4000 },
