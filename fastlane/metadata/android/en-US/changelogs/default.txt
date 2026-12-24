@@ -1,3 +1,4 @@
-• Exported videos carry a small, see-through "Gravado com PegueiApp" mark in the bottom corner.
-• On landscape exports, the species and weight card now sits at the bottom, at the same size as on portrait videos.
+• Clearer wording across the app: when something goes wrong with the camera, the message tells you what to do.
+• Bigger, easier-to-tap buttons, and screens that adapt better to large text.
+• Better contrast on the controls over the video.
 • Stability fixes.
