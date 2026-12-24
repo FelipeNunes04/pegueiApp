@@ -75,7 +75,7 @@ const C = [
     <p style="font-size:36px;margin-top:30px">E guarda só os últimos segundos, sem encher a memória do celular.</p></div>
     <div class="phone" style="width:400px"><img src="${shot('01-buffering')}"></div></div>`,
   // 4 toque
-  () => `<div style="padding:120px 64px 0"><h1 style="font-size:80px">${hl('Fisgou? [Toque na tela.]')}</h1>
+  () => `<div style="padding:120px 64px 0"><h1 style="font-size:80px">${hl('Fisgou? [Toque em gravar.]')}</h1>
     <p style="font-size:38px;margin-top:26px">O vídeo salvo já começa antes do toque.</p>
     <div class="tl"><div class="before">até 60 s antes</div><div class="tap">●</div><div class="after">depois do toque</div></div></div>
     <div class="phone" style="width:360px;margin:56px auto 0"><img src="${shot('02-recording')}" style="height:620px;object-fit:cover;object-position:bottom"></div>`,
@@ -114,7 +114,7 @@ const S = [
   () => `<div style="padding:300px 72px 0"><h1 style="font-size:104px">${hl('Você já perdeu a [fisgada] por não estar gravando?')}</h1></div>
     <div class="photo placeholder" style="margin:90px 72px 0;height:420px;border-radius:40px"><span>ÁREA DA ENQUETE (SIM / NÃO)<small>adicionar o adesivo de enquete no Instagram</small></span></div>`,
   () => `<div style="padding:260px 72px 0"><h1 style="font-size:96px">${hl('Como o Peguei [funciona]')}</h1>
-    <p style="font-size:46px;margin-top:70px;color:#fff;line-height:1.5">1. Abra e apoie o celular.<br>2. Ele fica gravando sozinho.<br>3. Fisgou? Toque na tela.<br>4. O vídeo já vem com o antes.</p></div>`,
+    <p style="font-size:46px;margin-top:70px;color:#fff;line-height:1.5">1. Abra e apoie o celular.<br>2. Ele fica gravando sozinho.<br>3. Fisgou? Toque em gravar.<br>4. O vídeo já vem com o antes.</p></div>`,
   () => `<div style="padding:190px 72px 0"><h1 style="font-size:92px">${hl('Toque quando [fisgar]')}</h1></div>
     <div class="phone" style="width:640px;margin:80px auto 0"><img src="${shot('02-recording')}"></div>`,
   () => `<div style="padding:300px 72px 0"><h1 style="font-size:100px">${hl('Até [60 s] antes do toque')}</h1>

@@ -49,6 +49,6 @@ Não temos dados de volume de busca (nenhuma ferramenta paga de ASO e nenhum his
 
 Troque sem enviar versão nova:
 
-- O peixe fisgou antes de você apertar gravar? O Peguei já guardou os últimos segundos. Toque na tela e o vídeo sai com a fisgada, pronto para Reels e TikTok. *(atual)*
+- O peixe fisgou antes de você apertar gravar? O Peguei já guardou os últimos segundos. Toque em gravar e o vídeo sai com a fisgada, pronto para Reels e TikTok. *(atual)*
 - Câmera sempre gravando para a pescaria: até 60 s guardados antes do seu toque, lente 0,5x e export 9:16 com espécie e peso. Grátis e sem assinatura.
 - Pescaria de fim de semana? Deixe o Peguei ligado no modo bolso e toque só quando fisgar. A fisgada que já passou vai junto no vídeo.
