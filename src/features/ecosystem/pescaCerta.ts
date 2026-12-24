@@ -3,6 +3,7 @@ import { setUserProperties, track, type EspeciePescaCerta } from '../../analytic
 import { getAnalyticsContext } from '../../analytics/context';
 import { sanitizeGeohash5 } from '../../analytics/geohash';
 import { getConfigString, getFlag } from '../../config/remoteConfig';
+import { DEMO_MODE } from '../../demo/demoMode';
 
 /**
  * Peguei → Pesca Certa. The link contract, the same on both apps:
@@ -56,8 +57,9 @@ export function buildDiaryLink(especie: EspeciePescaCerta, capturedAt: number, g
   return `pescacerta://diario?${params.join('&')}`;
 }
 
+/** Off in demo mode: Peguei's own store screenshots don't advertise the sister app. */
 export function isPescaCertaCtaEnabled(): boolean {
-  return getFlag('pesca_certa_cta_enabled');
+  return !DEMO_MODE && getFlag('pesca_certa_cta_enabled');
 }
 
 export function pescaCertaStoreUrl(os: string = Platform.OS): string {

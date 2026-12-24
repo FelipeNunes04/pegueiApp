@@ -10,7 +10,7 @@ scripts/swap-footage.sh pescaria.mp4 [foto.jpg] [trilha.m4a]   # troca os placeh
 node scripts/validate-store-text.mjs     # limites de caractere dos textos
 ```
 
-Requisitos: Xcode 26.5 em `/Volumes/DevSSD/Applications/Xcode-26.5.0.app` (o script exporta `DEVELOPER_DIR`, nunca usa `xcode-select`), simulador iOS 26.5, Google Chrome (renderiza os templates HTML no lugar do Playwright), ffmpeg e Node. Sem fastlane instalado: os comandos de upload estão documentados abaixo.
+Requisitos: Xcode 27 como Xcode padrão do `xcode-select` (o script confere com `xcodebuild -version` e para se não for o 27; nunca troca o `xcode-select`), simulador iOS 27.2 (o script cria "Peguei Shots 6.9 iOS27" e "Peguei Shots iPad 13 iOS27"), Google Chrome (renderiza os templates HTML no lugar do Playwright), ffmpeg e Node. Sem fastlane instalado: os comandos de upload estão documentados abaixo.
 
 ## Limites e tamanhos das lojas (conferidos em 28/11/2026)
 

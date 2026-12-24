@@ -1,4 +1,4 @@
-Nunca mais perca a fisgada.
+Fale “Peguei!” ou toque em gravar: o vídeo já começa ANTES da fisgada. O Peguei é uma câmera de pesca com pré-gravação que fica sempre gravando e guarda só os últimos segundos, para você filmar a pescaria inteira sem perder o momento do peixe.
 
 O Peguei deixa a câmera sempre gravando e guarda só os últimos segundos, sem encher a memória do celular. Quando o peixe fisgar, toque no botão de gravar: o vídeo salvo já começa ANTES do seu toque, com a fisgada inteira e com áudio.
 
@@ -7,6 +7,9 @@ COMO FUNCIONA
 • O buffer roda sozinho. Você não precisa apertar nada enquanto espera.
 • Fisgou? Toque no botão. O clipe junta os segundos de antes com tudo o que você gravar até tocar de novo.
 • Pronto: o vídeo fica na galeria do app para rever, exportar e compartilhar.
+
+COMANDO DE VOZ
+Com as mãos na vara, é só falar “Peguei!”. O app ouve a palavra e salva o clipe com os segundos de antes da fisgada, sem precisar tocar no celular.
 
 ATÉ 60 SEGUNDOS DE BUFFER
 Escolha quanto tempo fica guardado antes do toque: de 15 a 60 segundos. Qualidade em 720p, 1080p ou 4K e 24, 30 ou 60 quadros por segundo, conforme o que a câmera do seu celular suporta.

@@ -6,7 +6,7 @@
 #
 # Passos:
 #   footage    placeholders de vídeo/foto de pescaria (se não houver material real)
-#   build      build Debug do app para simulador (Xcode 26, ver CLAUDE.md global)
+#   build      build Debug do app para simulador (Xcode 27 do xcode-select, ver CLAUDE.md global)
 #   capture    abre o app em modo demo (-pegueiDemo) e captura as telas cruas
 #   frame      monta as artes finais (moldura + título) nos tamanhos das lojas
 #   video      grava e monta os vídeos de preview (App Store e YouTube/Play)
@@ -16,7 +16,7 @@
 # Nada aqui envia arquivo para loja nenhuma. Upload: ver marketing/README.md.
 #
 # Variáveis opcionais: PEGUEI_METRO_PORT (8097), PEGUEI_SIM_PHONE / PEGUEI_SIM_IPAD
-# (UDID de simuladores iOS 26.5), DEVELOPER_DIR (Xcode 26.5).
+# (UDID de simuladores iOS 27), DEVELOPER_DIR (padrão: o Xcode do xcode-select, que deve ser o 27).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,9 +30,10 @@ WORK="${TMPDIR:-/tmp}/peguei-store-assets"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 BUNDLE=com.felipenunes.pegueiapp
 PORT="${PEGUEI_METRO_PORT:-8097}"
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Volumes/DevSSD/Applications/Xcode-26.5.0.app/Contents/Developer}"
-APP="$ROOT/ios/build/StoreAssets/Build/Products/Debug-iphonesimulator/Peguei.app"
-RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
+xcodebuild -version | head -1 | grep -q "Xcode 27" || { echo "store-assets.sh precisa do Xcode 27 (xcodebuild -version)" >&2; exit 1; }
+APP="$ROOT/ios/build/StoreAssets27/Build/Products/Debug-iphonesimulator/Peguei.app"
+RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2
 mkdir -p "$WORK"
 
 log() { printf '\033[1;36m==> %s\033[0m\n' "$*"; }
@@ -69,7 +70,7 @@ step_footage() {
   render 1320 2868 "$FOOT/placeholder/frame.png" "file://$TPL/footage-placeholder.html?compact=1"
   # Clipe de 12 s: espera, fisgada (antes do toque), toque, peixe. Mostra o que o
   # clipe salvo pelo Peguei contém: os segundos de ANTES do toque.
-  local steps=("0 a 3 s: esperando" "3 a 6 s: a fisgada (antes do toque)" "6 s: toque na tela" "6 a 12 s: peixe na mão")
+  local steps=("0 a 3 s: esperando" "3 a 6 s: a fisgada (antes do toque)" "6 s: toque em gravar" "6 a 12 s: peixe na mão")
   local i=0 list="$WORK/footage.txt"; : >"$list"
   for s in "${steps[@]}"; do
     i=$((i + 1))
@@ -90,7 +91,7 @@ step_build() {
   log "build Debug para simulador com $(xcodebuild -version | head -1)"
   xcodebuild -workspace "$ROOT/ios/Peguei.xcworkspace" -scheme Peguei -configuration Debug \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-    -derivedDataPath "$ROOT/ios/build/StoreAssets" build -quiet
+    -derivedDataPath "$ROOT/ios/build/StoreAssets27" build -quiet
   echo "ok $APP"
 }
 
@@ -160,8 +161,8 @@ step_capture() {
   [ -d "$APP" ] || step_build
   ensure_metro
   local phone ipad
-  phone="${PEGUEI_SIM_PHONE:-$(sim_for 'Peguei Shots 6.9' 'iPhone 17 Pro Max')}"
-  ipad="${PEGUEI_SIM_IPAD:-$(sim_for 'Peguei Shots iPad 13' 'iPad Pro 13-inch (M5)')}"
+  phone="${PEGUEI_SIM_PHONE:-$(sim_for 'Peguei Shots 6.9 iOS27' 'iPhone 17 Pro Max')}"
+  ipad="${PEGUEI_SIM_IPAD:-$(sim_for 'Peguei Shots iPad 13 iOS27' 'iPad Pro 13-inch (M5)')}"
   log "capturas iPhone 6,9\" ($phone)"
   capture_device "$phone" "$RAW/iphone-6.9"
   log "capturas iPad 13\" ($ipad)"
@@ -173,7 +174,7 @@ step_capture() {
 # n|cena|título ([destaque])|linha de apoio
 CAPTIONS=(
   "01|buffering|Nunca mais perca a [fisgada]|O Peguei fica gravando e guarda só os últimos segundos"
-  "02|recording|Grava os segundos [antes] de você tocar|Tocou na tela: o clipe já começa antes do toque"
+  "02|recording|Grava os segundos [antes] de você tocar|Tocou em gravar: o clipe já começa antes do toque"
   "03|settings|Até [60 segundos] de buffer|Escolha de 15 a 60 s e a qualidade do vídeo"
   "04|wide|Lente [0,5x] para pegar a cena toda|Nos celulares com câmera ultra-angular"
   "05|export|Pronto para [Reels e TikTok]|Exporta em 9:16 com espécie e peso no vídeo"
@@ -241,7 +242,7 @@ caption_png() { # caption_png <out> <text> [pos] [tap]
 step_video() {
   [ -d "$APP" ] || step_build
   ensure_metro
-  local u; u="${PEGUEI_SIM_PHONE:-$(sim_for 'Peguei Shots 6.9' 'iPhone 17 Pro Max')}"
+  local u; u="${PEGUEI_SIM_PHONE:-$(sim_for 'Peguei Shots 6.9 iOS27' 'iPhone 17 Pro Max')}"
   log "gravando as cenas no simulador ($u)"
   prepare_sim "$u"
   launch_scene "$u" buffering; sleep 15
@@ -257,7 +258,7 @@ step_video() {
 
   log "legendas"
   caption_png "$WORK/c1.png" "Esperando a [fisgada]…" bottom
-  caption_png "$WORK/c2.png" "Fisgou? [Toque na tela]" top "50,86.5"
+  caption_png "$WORK/c2.png" "Fisgou? [Toque em gravar]" top "50,86.5"
   caption_png "$WORK/c3.png" "Salvo com os [segundos de antes]" bottom
   caption_png "$WORK/c4.png" "O clipe já tem a fisgada que veio [antes do toque]"
   render 886 1920 "$WORK/end-ios.png" "file://$TPL/endcard.html?cta=$(urlenc 'Grátis e sem assinatura')"

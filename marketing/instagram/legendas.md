@@ -15,7 +15,7 @@ Publicar como um carrossel único, na ordem 01 a 09. Se preferir posts soltos, a
 ```
 Nunca mais perca a fisgada. 🎣
 
-O Peguei deixa a câmera sempre gravando e guarda só os últimos segundos. Quando o peixe pegar, toque na tela: o vídeo salvo já começa ANTES do toque, com a fisgada inteira.
+O Peguei deixa a câmera sempre gravando e guarda só os últimos segundos. Quando o peixe pegar, toque no botão de gravar: o vídeo salvo já começa ANTES do toque, com a fisgada inteira.
 
 • Até 60 s guardados antes do toque
 • Lente 0,5x para pegar a cena toda (nos celulares com ultra-angular)
@@ -30,7 +30,7 @@ Já tem um celular com boa câmera? Comece pelo Peguei. Link na bio.
 ## Legendas dos posts soltos (se publicar separado)
 
 - **01:** `Nunca mais perca a fisgada. O Peguei guarda os segundos antes do seu toque. Grátis, link na bio. #pescaria #fisgada`
-- **04:** `Fisgou? Toque na tela. O vídeo já vem com até 60 s de antes. #pescaria #pescaesportiva`
+- **04:** `Fisgou? Toque em gravar. O vídeo já vem com até 60 s de antes. #pescaria #pescaesportiva`
 - **07:** `Do rio pro Reels: export 9:16 com espécie e peso no vídeo. #pescaria #reels`
 - **08:** `Peguei ou GoPro? Para quem já tem um celular com boa câmera, comece pelo Peguei: é grátis. A comparação completa está nos comentários fixados.` Fixe nos comentários a versão curta de `marketing/peguei-vs-gopro.md`. Sem logo nem foto da GoPro.
 
