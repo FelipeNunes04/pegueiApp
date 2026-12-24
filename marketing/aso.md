@@ -7,13 +7,13 @@ Os textos das lojas ficam em **`fastlane/metadata`** (fonte única; a antiga pas
 | Nome / título (30) | `name.txt`: **Peguei: câmera de pesca** | `title.txt`: **Peguei: câmera de pesca** |
 | Subtítulo (30, só iOS) | `subtitle.txt`: **Grave a fisgada que já passou** | não existe |
 | Descrição curta (80, só Play) | não existe | `short_description.txt` |
-| Palavras-chave (100 bytes, só iOS) | `keywords.txt` | não existe: a Play indexa título e descrições |
+| Palavras-chave (100 caracteres, só iOS) | `keywords.txt` | não existe: a Play indexa título e descrições |
 | Texto promocional (170, só iOS) | `promotional_text.txt` (troca sem nova revisão) | não existe |
 | Descrição (4000) | `description.txt` | `full_description.txt` |
 | Novidades | `release_notes.txt` (4000) | `changelogs/default.txt` (500) |
 | URLs | `privacy_url.txt`, `support_url.txt`, `marketing_url.txt` | definidas no Play Console |
 
-Valide antes de enviar: `node scripts/validate-store-text.mjs` (também roda em `scripts/store-assets.sh validate`). Ele conta caracteres, conta **bytes** nas palavras-chave (acento vale 2 bytes, por isso `tucunare` e `tilapia` vão sem acento: a busca da App Store ignora acento) e avisa quando uma palavra-chave repete o nome ou o subtítulo.
+Valide antes de enviar: `node scripts/validate-store-text.mjs` (também roda em `scripts/store-assets.sh validate`). Ele conta caracteres, inclusive nas palavras-chave (a Apple limita a 100 caracteres, e acento conta como um caractere só; a regra antiga de 100 bytes caiu em 2013), e avisa quando uma palavra-chave repete o nome ou o subtítulo.
 
 ## Por que o nome mudou
 
@@ -28,22 +28,22 @@ Não temos dados de volume de busca (nenhuma ferramenta paga de ASO e nenhum his
 | pesca | nome (iOS e Play) | Termo-raiz do público. No nome tem o maior peso. Concorrência alta (apps de previsão, jogos), mas "câmera de pesca" junto deixa claro que o app é outra coisa. |
 | câmera de pesca | nome | Descreve o produto em três palavras. Quem procura isso quer gravar a pescaria, que é exatamente o que o Peguei faz. Pouca concorrência direta em pt-BR. |
 | gravar fisgada / fisgada | subtítulo, descrição, texto promocional | É a dor que o app resolve ("o peixe fisgou antes de eu apertar gravar"). "fisgada" quase não aparece em outros apps, então é termo de cauda longa com intenção alta. |
-| pescaria | palavras-chave iOS, descrição | Variação muito usada no Brasil ("vídeo de pescaria"). A Apple não junta "pesca" e "pescaria" sozinha. |
-| pescar | palavras-chave iOS | Forma verbal ("app para pescar"). Barato em bytes. |
+Lista atual (iOS pt-BR, 99/100): `gravar,filmar,pescaria,pescador,peixe,vídeo,tucunaré,tilápia,traíra,vara,barco,reels,tiktok,voz,rio`. Revisada em 24/12/2026: "comando" virou "voz" (combina com "câmera" e "pesca" e é como se procura o recurso "Peguei!") e entrou "rio".
+
+| pescaria, pescador | palavras-chave iOS, descrição | Variações muito usadas no Brasil ("vídeo de pescaria", "app para pescador"). A Apple não junta "pesca" e "pescaria" sozinha. |
 | peixe | palavras-chave iOS, descrição | Busca genérica, ajuda a combinar com "vídeo de peixe" e "câmera peixe". |
-| video, gravar, clipe | palavras-chave iOS, descrição | Combinam com "pesca" e "fisgada" para formar "gravar vídeo pesca", "clipe pescaria". Sem acento para economizar bytes. |
-| buffer | palavras-chave iOS, descrição | Quem conhece o recurso (gravação retroativa, "replay") procura assim. Pouca gente, mas com intenção certa. |
-| anzol | palavras-chave iOS | Vocabulário de pesca, liga o app ao tema em buscas de equipamento. Concorrência baixa. |
-| tucunaré (tucunare), tilápia (tilapia) | palavras-chave iOS, descrição (lista de espécies do export) | As espécies que mais aparecem nos vídeos de pesca de água doce no Brasil e nas pills do export. Quem busca a espécie está postando vídeo dela. |
-| pesqueiro | palavras-chave iOS | Pesque-pague é onde muita gente grava a primeira fisgada. Também é o público dos parceiros (pesqueiros). |
+| gravar, filmar, vídeo | palavras-chave iOS, descrição | Combinam com "pesca" e "fisgada" para formar "gravar vídeo pesca", "filmar pescaria". |
+| voz | palavras-chave iOS, descrição | Comando "Peguei!": com "câmera" e "pesca" forma "câmera por voz", "gravar por voz". É o diferencial do título na Play. |
+| tucunaré, tilápia, traíra | palavras-chave iOS, descrição (lista de espécies do export) | As espécies que mais aparecem nos vídeos de pesca de água doce no Brasil e nas pills do export. Quem busca a espécie está postando vídeo dela. |
+| vara, barco, rio | palavras-chave iOS | Vocabulário de pesca curto e barato, liga o app a buscas como "suporte vara celular" e "pesca no rio". |
 | reels, tiktok | palavras-chave iOS, descrição, legenda da tela 5 | O app exporta em 9:16 com legenda. Citar as redes em texto é permitido; não usamos logo nenhum. |
-| lente | palavras-chave iOS, legenda da tela 4 | Liga com "lente 0,5x" e "grande-angular" para quem quer enquadrar o barco inteiro. |
+| saíram: buffer, anzol, pesqueiro, clipe, lente, pescar | — | Pouca busca ou repetidas por termos melhores (pescador, vídeo). "pesqueiro" pode voltar no lugar de "rio" se a análise de buscas mostrar procura. |
 | previsão de pesca, tábua de pesca, lua para pesca | **não usar no Peguei** | São do Pesca Certa. Usar aqui traria quem quer previsão e geraria avaliação ruim. Ficam no ASO do Pesca Certa, e o Peguei cita o Pesca Certa só pelo nome. |
 | GoPro, nomes de concorrentes | **não usar** | A Apple proíbe marca de terceiros nas palavras-chave (diretriz 2.3.7). O comparativo fica só em texto de marketing, fora da loja. |
 
 ### en-US (opcional)
 
-`fish, catch, angler, angling, bass, video, buffer, hook, reels, tiktok, clip, replay, outdoor, lens, wide`, com "fishing camera" no nome e "Record the strike you missed" no subtítulo. Mesma lógica: dor (strike), produto (fishing camera), espécie mais buscada nos EUA (bass).
+`fish,catch,angler,angling,bass,video,voice,hook,reels,tiktok,clip,replay,outdoor,lens,wide,boat` (95/100), com "fishing camera" no nome e "Record the strike you missed" no subtítulo. Mesma lógica: dor (strike), produto (fishing camera), espécie mais buscada nos EUA (bass). Em 24/12/2026 "buffer" saiu (quase ninguém procura assim) e entraram "voice" (comando de voz) e "boat".
 
 ## Textos promocionais alternativos (iOS, 170)
 
