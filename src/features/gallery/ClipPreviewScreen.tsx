@@ -116,7 +116,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
       await deleteClip(clip.path);
     } catch {
       deletingRef.current = false;
-      Alert.alert('Não deu para apagar o vídeo', 'Tenta de novo daqui a pouco.');
+      Alert.alert('Não foi possível apagar o vídeo', 'Tente de novo daqui a pouco.');
       return;
     }
     removeClip(clip.id);
@@ -147,6 +147,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
         style={StyleSheet.absoluteFill}
         onPress={togglePlayback}
         accessibilityRole="button"
+        accessibilityLabel={paused ? 'Reproduzir vídeo' : 'Pausar vídeo'}
       >
         <Video
           ref={videoRef}
@@ -207,10 +208,10 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
           </ScrimIconButton>
           <ScrimIconButton
             onPress={() => setPendingDelete(true)}
-            accessibilityLabel="Excluir"
+            accessibilityLabel="Apagar"
             testID="preview-delete"
           >
-            <TrashIcon color={colors.error} />
+            <TrashIcon color={colors.textLight} />
           </ScrimIconButton>
         </View>
       </SafeAreaView>
@@ -242,6 +243,7 @@ export function ClipPreviewScreen({ route, navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel={paused ? 'Reproduzir' : 'Pausar'}
           testID="preview-play-pause"
+          hitSlop={12}
           style={styles.playPauseButton}
         >
           {paused ? <PlayIcon size={22} /> : <PauseIcon size={22} />}

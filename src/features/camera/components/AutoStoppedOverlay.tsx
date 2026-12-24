@@ -26,10 +26,10 @@ export function AutoStoppedOverlay({ minutes, onResume }: Props) {
     <View style={styles.overlay} testID="auto-stopped-overlay">
       <View style={styles.card}>
         <Text style={styles.title} accessibilityRole="header">
-          Buffer desligado
+          Câmera desligada
         </Text>
         <Text style={styles.body}>
-          O Peguei parou de gravar após {formatMinutes(minutes)} sem uso, para
+          Depois de {formatMinutes(minutes)} sem uso, o Peguei desligou a câmera para
           poupar bateria. Nada está sendo guardado agora.
         </Text>
         <Pressable

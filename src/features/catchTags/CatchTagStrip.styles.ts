@@ -12,6 +12,7 @@ export const styles = StyleSheet.create({
     textShadowRadius: 4,
     textShadowOffset: { width: 0, height: 1 },
   },
+  questionOwnLine: { alignSelf: 'flex-start', marginBottom: 8 },
   chips: { gap: 8, paddingRight: 16, alignItems: 'center' },
   chip: {
     minHeight: 44,

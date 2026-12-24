@@ -64,17 +64,17 @@ const TIPS: Tip[] = [
   {
     key: 'beep',
     title: 'Bipe mais alto',
-    body: 'Com motor ou água por perto, escolha "Máximo" em Configurações > Som.',
+    body: 'Com motor ou água por perto, escolha "Máx." em Configurações > Som.',
   },
   {
     key: 'battery',
     title: 'Leve uma bateria extra',
-    body: 'Gravação contínua consome mais bateria que uma câmera parada. Em pescarias ou trilhas longas, uma power bank resolve.',
+    body: 'Gravação contínua consome mais bateria que uma câmera parada. Em pescarias ou trilhas longas, um carregador portátil (power bank) resolve.',
   },
   {
     key: 'storage',
     title: 'De olho no armazenamento',
-    body: 'Clipes em 4K ocupam mais espaço. Se o celular estiver cheio, baixe a qualidade de vídeo nas configurações.',
+    body: 'Vídeos em 4K ocupam mais espaço. Se o celular estiver cheio, baixe a qualidade de vídeo nas configurações.',
   },
 ];
 

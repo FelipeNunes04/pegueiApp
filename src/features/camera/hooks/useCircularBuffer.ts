@@ -21,6 +21,7 @@ import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince, tr
 import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
+import { captureErrorText } from '../utils/captureErrorText';
 
 type BackgroundStopReason = 'idle' | 'bateria_baixa';
 
@@ -87,9 +88,9 @@ async function renameClipWithDuration(path: string, createdAt: number, durationS
 const handledFinalizedEvents = new WeakSet<CircularBufferRecordingFinalizedEvent>();
 
 const FINALIZED_REASON_TEXT: Record<CircularBufferRecordingFinalizedEvent['reason'], string> = {
-  stopped: 'o buffer foi desligado',
+  stopped: 'a câmera foi desligada',
   recovery: 'a câmera foi reiniciada',
-  memoryLimit: 'limite de memória atingido',
+  memoryLimit: 'a memória do celular encheu',
 };
 
 function finalizedMessage(reason: CircularBufferRecordingFinalizedEvent['reason'], outcome: string): string {
@@ -230,7 +231,7 @@ export function useCircularBuffer(isFocused = true) {
       (event: CircularBufferErrorEvent) => {
         trackCaptureFailure('native', event);
         if (isMountedRef.current) {
-          setError(event.message);
+          setError(captureErrorText('native', event));
         }
       },
     );
@@ -437,7 +438,7 @@ export function useCircularBuffer(isFocused = true) {
         lente: lensForZoom(useCameraStore.getState().zoomFactor),
       });
       if (isMountedRef.current && generation === lifecycleGenerationRef.current) {
-        setError(err instanceof Error ? err.message : 'Não foi possível iniciar o buffer de vídeo.');
+        setError(captureErrorText('buffer_start', err));
       }
     }
   }, [bufferSeconds, videoQuality, fps, setVideoQuality, setFps, loadCaptureCapabilities, setPhase, setError, setBufferHealth, logBufferStopped]);
@@ -552,7 +553,7 @@ export function useCircularBuffer(isFocused = true) {
           } catch (retryErr) {
             trackCaptureFailure('record_start', retryErr);
             if (isMountedRef.current) {
-              setError(retryErr instanceof Error ? retryErr.message : 'Não foi possível iniciar a gravação.');
+              setError(captureErrorText('record_start', retryErr));
             }
           }
           return;
@@ -560,7 +561,7 @@ export function useCircularBuffer(isFocused = true) {
       }
       trackCaptureFailure('record_start', err);
       if (isMountedRef.current) {
-        setError(err instanceof Error ? err.message : 'Não foi possível iniciar a gravação.');
+        setError(captureErrorText('record_start', err));
       }
     }
   }, [setPhase, setError]);
@@ -637,7 +638,7 @@ export function useCircularBuffer(isFocused = true) {
       trackCaptureFailure('record_stop', err);
       track('capture_discarded', { motivo: 'erro_salvar' });
       if (isMountedRef.current) {
-        setError(err instanceof Error ? err.message : 'Não foi possível salvar o clipe.');
+        setError(captureErrorText('record_stop', err));
         // The native buffer normally keeps running when one save fails, and
         // staying on 'error' would read as if it had stopped.
         if (await CircularBufferModule.isBuffering().catch(() => true)) {

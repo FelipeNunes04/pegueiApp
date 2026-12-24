@@ -199,7 +199,7 @@ describe('useCircularBuffer', () => {
       await result.current.start();
     });
 
-    expect(useRecordingStore.getState().errorMessage).toBe('Câmera indisponível');
+    expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível ligar a câmera. Feche e abra o Peguei de novo.');
   });
 
   it('startRecording() moves phase to "recording" on success', async () => {
@@ -238,7 +238,7 @@ describe('useCircularBuffer', () => {
       await result.current.startRecording();
     });
 
-    expect(useRecordingStore.getState().errorMessage).toBe('O buffer não está ativo.');
+    expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível começar a gravar. Tente de novo.');
   });
 
   it('stopRecording() adds the saved clip to the store, renamed to embed its real duration', async () => {
@@ -282,7 +282,7 @@ describe('useCircularBuffer', () => {
     });
 
     expect(clip).toBeNull();
-    expect(useRecordingStore.getState().errorMessage).toBe('Armazenamento insuficiente');
+    expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível salvar o vídeo. Tente de novo.');
   });
 
   it('routes an async CircularBufferError device event (e.g. camera busy) into the error banner', async () => {
@@ -295,7 +295,7 @@ describe('useCircularBuffer', () => {
       });
     });
 
-    await waitFor(() => expect(useRecordingStore.getState().errorMessage).toBe('Câmera ocupada por outro app.'));
+    await waitFor(() => expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível ligar a câmera. Feche e abra o Peguei de novo.'));
   });
 
   it('keeps the "error" phase when the setup-failure event beats startBuffering()\'s resolution', async () => {
@@ -314,7 +314,7 @@ describe('useCircularBuffer', () => {
     });
 
     expect(useRecordingStore.getState().phase).toBe('error');
-    expect(useRecordingStore.getState().errorMessage).toBe('Nenhuma câmera traseira disponível.');
+    expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível ligar a câmera. Feche e abra o Peguei de novo.');
   });
 
   it('stop() resets phase to "idle"', async () => {
@@ -803,15 +803,15 @@ describe('useCircularBuffer', () => {
         await result.current.start();
       });
 
-      expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível iniciar o buffer de vídeo.');
+      expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível ligar a câmera. Feche e abra o Peguei de novo.');
     });
   });
 
   describe('CircularBufferRecordingFinalized', () => {
     const REASONS = [
-      ['memoryLimit', 'buffering', 'Gravação encerrada: limite de memória atingido.'],
+      ['memoryLimit', 'buffering', 'Gravação encerrada: a memória do celular encheu.'],
       ['recovery', 'buffering', 'Gravação encerrada: a câmera foi reiniciada.'],
-      ['stopped', 'idle', 'Gravação encerrada: o buffer foi desligado.'],
+      ['stopped', 'idle', 'Gravação encerrada: a câmera foi desligada.'],
     ] as const;
 
     async function recording() {
@@ -1096,7 +1096,7 @@ describe('useCircularBuffer', () => {
           await result.current.stopRecording();
         });
 
-        expect(useRecordingStore.getState().errorMessage).toBe('Armazenamento insuficiente');
+        expect(useRecordingStore.getState().errorMessage).toBe('Não foi possível salvar o vídeo. Tente de novo.');
         expect(useRecordingStore.getState().phase).toBe('buffering');
       });
     });

@@ -27,11 +27,11 @@ describe('PermissionsScreen', () => {
       <PermissionsScreen navigation={fakeNavigation} route={{} as never} />,
     );
 
-    expect(getAllByText('Ainda não concedida')).toHaveLength(2);
+    expect(getAllByText('Ainda não permitida')).toHaveLength(2);
     expect(getByTestId('permission-card-camera')).toBeTruthy();
     expect(getByTestId('permission-card-microphone')).toBeTruthy();
     expect(queryByTestId('permission-card-storage')).toBeNull();
-    expect(getByText(/bloqueada permanentemente/)).toBeTruthy();
+    expect(getByText(/Se você negou alguma permissão/)).toBeTruthy();
     expect(replaceMock).not.toHaveBeenCalled();
   });
 

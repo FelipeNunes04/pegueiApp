@@ -15,13 +15,13 @@ describe('BufferIndicator', () => {
 
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={45} bufferFull />);
     expect(getByText('Pronto')).toBeTruthy();
-    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Pronto, guardando os últimos 45 segundos');
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Guardando os últimos 45 segundos');
   });
 
   it('never claims to be ready when native reports none', async () => {
     const { getByText } = await render(<BufferIndicator phase="buffering" bufferSeconds={20} />);
 
-    expect(getByText('Sempre gravando')).toBeTruthy();
+    expect(getByText('Guardando')).toBeTruthy();
   });
 
   it('shows the voice command as an icon, with the words for screen readers', async () => {

@@ -35,7 +35,7 @@ describe('DeleteConfirmModal', () => {
       />,
     );
 
-    expect(getByText('Excluir vídeo?')).toBeTruthy();
+    expect(getByText('Apagar vídeo?')).toBeTruthy();
   });
 
   it('uses plural copy with the count for multiple clips', async () => {
@@ -48,7 +48,7 @@ describe('DeleteConfirmModal', () => {
       />,
     );
 
-    expect(getByText('Excluir 3 vídeos?')).toBeTruthy();
+    expect(getByText('Apagar 3 vídeos?')).toBeTruthy();
   });
 
   it('calls onCancel and onConfirm from their respective buttons', async () => {
@@ -81,7 +81,7 @@ describe('DeleteConfirmModal', () => {
     );
 
     expect(queryByTestId('delete-confirm-modal')).toBeNull();
-    expect(queryByText('Excluir vídeo?')).toBeNull();
+    expect(queryByText('Apagar vídeo?')).toBeNull();
   });
 
   it('warns that the action cannot be undone', async () => {

@@ -422,7 +422,7 @@ describe('SettingsScreen', () => {
     expect(getByText(/continua guardando o vídeo com a tela bloqueada/)).toBeTruthy();
     await fireEvent(getByTestId('background-saver-switch'), 'valueChange', true);
     expect(useSettingsStore.getState().backgroundSaverEnabled).toBe(true);
-    expect(getByText(/Um peixe nesse intervalo não fica no vídeo/)).toBeTruthy();
+    expect(getByText(/Enquanto estiver pausado, nada é guardado/)).toBeTruthy();
   });
 
   it('has no "Pausar fora da tela" on iOS', async () => {

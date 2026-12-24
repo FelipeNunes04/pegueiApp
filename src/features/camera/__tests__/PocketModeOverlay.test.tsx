@@ -24,7 +24,7 @@ describe('PocketModeOverlay', () => {
       <PocketModeOverlay phase="buffering" health="throttled" onExit={jest.fn()} />,
     );
 
-    expect(getByTestId('pocket-mode-status').props.children).toBe('Sempre gravando · Celular quente');
+    expect(getByTestId('pocket-mode-status').props.children).toBe('Guardando · Celular quente');
   });
 
   it('says when the voice command and the torch are on', async () => {

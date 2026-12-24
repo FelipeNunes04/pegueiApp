@@ -38,7 +38,7 @@ export function SelectionToolbar({ count, onShare, onDelete }: Props) {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Excluir selecionados"
+        accessibilityLabel="Apagar selecionados"
         testID="selection-delete"
         disabled={disabled}
         onPress={onDelete}

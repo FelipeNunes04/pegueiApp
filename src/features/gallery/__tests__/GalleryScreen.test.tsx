@@ -124,7 +124,7 @@ describe('GalleryScreen', () => {
     await fireEvent.press(getByTestId('selection-delete'));
     await fireEvent.press(getByTestId('delete-confirm-delete'));
 
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não deu para apagar 1 vídeo', expect.any(String)));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não foi possível apagar 1 vídeo', expect.any(String)));
     expect(getByTestId('clip-clip_1000_d12000.mp4')).toBeTruthy();
     expect(getByTestId('selection-toolbar')).toBeTruthy();
     expect(mockedTrack).not.toHaveBeenCalledWith('clip_deleted', expect.anything());
@@ -282,7 +282,7 @@ describe('GalleryScreen', () => {
       await fireEvent(getByTestId(`clip-${A}`), 'longPress');
       await fireEvent.press(getByTestId(`clip-${C}`));
       await fireEvent.press(getByTestId('selection-delete'));
-      expect(getByText('Excluir 2 vídeos?')).toBeTruthy();
+      expect(getByText('Apagar 2 vídeos?')).toBeTruthy();
 
       await fireEvent.press(getByTestId('delete-confirm-delete'));
 

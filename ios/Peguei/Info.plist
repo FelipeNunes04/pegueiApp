@@ -47,13 +47,13 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>O Peguei usa a câmera para gravar continuamente o buffer de vídeo e exibir o preview ao vivo.</string>
+	<string>O Peguei usa a câmera para mostrar a imagem ao vivo e guardar os últimos segundos de vídeo, para você salvar a fisgada mesmo depois que ela aconteceu.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>O Peguei usa o microfone para gravar o áudio dos clipes.</string>
+	<string>O Peguei usa o microfone para gravar o som dos seus vídeos e, se você ligar, para ouvir o comando de voz "Peguei!". O áudio do comando não sai do celular.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>O Peguei salva os clipes gravados na sua galeria de fotos.</string>
+	<string>O Peguei salva seus vídeos de pesca no app Fotos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>O Peguei pode acessar sua galeria de fotos ao compartilhar um clipe gravado.</string>
+	<string>O Peguei abre sua galeria só quando você escolhe um vídeo para compartilhar.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import type { EspecieMarcada } from '../../analytics';
 import {
   BAIT_OPTIONS,
@@ -31,6 +31,8 @@ export function CatchTagStrip({ clipId, onPick }: Props) {
   const [species, setSpecies] = useState<EspecieMarcada | null>(null);
 
   const step: Step = tag && !editing ? 'pronto' : species ? 'isca' : 'especie';
+  const { fontScale } = useWindowDimensions();
+  const questionOnOwnLine = fontScale > 1.3;
 
   if (step === 'pronto' && tag) {
     return (
@@ -65,13 +67,24 @@ export function CatchTagStrip({ clipId, onPick }: Props) {
     setEditing(false);
   };
 
+  const question = (
+    <Text
+      style={[styles.question, questionOnOwnLine && styles.questionOwnLine]}
+      accessibilityRole="header"
+      accessibilityLiveRegion="polite"
+    >
+      {step === 'especie' ? 'Que peixe foi?' : 'Qual isca?'}
+    </Text>
+  );
+
   return (
     <View style={styles.container} testID="catch-tag-strip">
-      {/* One row only: the question is the first item, so the video keeps its space. */}
+      {/* One row at normal font sizes, so the video keeps its space: the question is the
+          first item. With large fonts the question would fill the row and push the chips
+          off screen, so it gets its own line above them. */}
+      {questionOnOwnLine && question}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        <Text style={styles.question} accessibilityRole="header" accessibilityLiveRegion="polite">
-          {step === 'especie' ? 'Que peixe foi?' : 'Qual isca?'}
-        </Text>
+        {!questionOnOwnLine && question}
         {step === 'isca' && (
           <Chip
             label="‹ Peixe"

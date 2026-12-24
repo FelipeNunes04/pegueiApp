@@ -20,7 +20,7 @@ export function ScrimIconButton({
   onPress,
   accessibilityLabel,
   testID,
-  size = 40,
+  size = 44,
   children,
 }: Props) {
   return (

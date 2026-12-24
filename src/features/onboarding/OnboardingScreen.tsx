@@ -35,25 +35,25 @@ const SLIDES: Slide[] = [
   {
     key: 'buffer',
     title: 'Nunca mais perca o momento',
-    body: 'Assim que você abre a câmera, o Peguei já está gravando em segundo plano, guardando só os últimos segundos. Quando rolar aquele momento, o que já tinha acontecido também vai pro clipe salvo.',
+    body: 'Com a câmera aberta, o Peguei guarda sempre os últimos segundos. Quando o peixe morder, toque em gravar: o vídeo já começa antes do toque.',
     Illustration: BufferIllustration,
   },
   {
     key: 'tap',
     title: 'Toque para gravar, toque para parar',
-    body: 'Sem gravar do zero e sem correr contra o tempo: um toque começa a gravar e já traz junto o que tinha acontecido antes. Toque de novo quando quiser parar — o clipe salvo sempre começa antes do primeiro toque.',
+    body: 'Um toque começa a gravar, outro para. O vídeo salvo sempre inclui os segundos antes do primeiro toque.',
     Illustration: TapIllustration,
   },
   {
     key: 'versatility',
     title: 'Pesca ou qualquer esporte ao ar livre',
-    body: 'Pensado pra pescaria, mas funciona pra qualquer momento rápido que você queira guardar — trilha, surf, skate, o que for.',
+    body: 'Pensado para a pescaria, mas funciona para qualquer momento rápido que você queira guardar: trilha, surf, skate, o que for.',
     Illustration: VersatilityIllustration,
   },
   {
     key: 'welcome',
     title: 'Tudo pronto',
-    body: 'Só faltam duas permissões rápidas pra começar. Boa pescaria — ou o que você for capturar por aí.',
+    body: 'Faltam só duas permissões para começar. Boa pescaria!',
     Illustration: WelcomeIllustration,
   },
 ];

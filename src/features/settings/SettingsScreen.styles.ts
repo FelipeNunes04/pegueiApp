@@ -58,6 +58,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
+  rowHeaderStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 4,
+  },
   rowHeaderTitle: {
     flex: 1,
   },

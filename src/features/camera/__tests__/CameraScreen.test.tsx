@@ -98,7 +98,7 @@ describe('CameraScreen', () => {
     beforeEach(() => {
       jest.useFakeTimers();
       mockedUseCircularBuffer.mockReturnValue(baseCircularBuffer());
-      useRecordingStore.setState({ noticeMessage: 'Gravação encerrada: limite de memória atingido. O vídeo foi salvo.' });
+      useRecordingStore.setState({ noticeMessage: 'Gravação encerrada: a memória do celular encheu. O vídeo foi salvo.' });
     });
 
     afterEach(async () => {
@@ -110,7 +110,7 @@ describe('CameraScreen', () => {
 
     it('shows the message and clears it on its own', async () => {
       const { getByText, queryByTestId } = await render(<CameraScreen navigation={fakeNavigation} route={{} as never} />);
-      expect(getByText(/limite de memória atingido/)).toBeTruthy();
+      expect(getByText(/a memória do celular encheu/)).toBeTruthy();
 
       await act(async () => {
         jest.advanceTimersByTime(10_000);
@@ -437,7 +437,7 @@ describe('CameraScreen reliability/battery features', () => {
     });
 
     it('stays out of the way of a banner', async () => {
-      useRecordingStore.setState({ clips: [clip], savedCount: 1, noticeMessage: 'Clipe salvo' });
+      useRecordingStore.setState({ clips: [clip], savedCount: 1, noticeMessage: 'Vídeo salvo' });
       const { queryByTestId } = await renderScreen({ phase: 'buffering' });
       expect(queryByTestId('hint-hands-free')).toBeNull();
     });
@@ -451,7 +451,7 @@ describe('CameraScreen reliability/battery features', () => {
         fireEvent.press(getByTestId('enter-pocket-mode'));
       });
       expect(getByTestId('pocket-mode-overlay')).toBeTruthy();
-      expect(getByTestId('pocket-mode-status').props.children).toBe('Sempre gravando');
+      expect(getByTestId('pocket-mode-status').props.children).toBe('Guardando');
       expect(mockedNative.setPocketMode).toHaveBeenLastCalledWith(true);
 
       await act(async () => {

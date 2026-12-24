@@ -463,9 +463,14 @@ export function CameraScreen({ navigation }: Props) {
 
         {/* In the flow, so they sit below the badge however tall it is. */}
         {errorMessage && (
-          <View style={styles.errorBanner} testID="error-banner">
+          <View style={styles.errorBanner} testID="error-banner" accessibilityLiveRegion="assertive">
             <Text style={styles.errorText}>{errorMessage}</Text>
-            <Pressable onPress={clearError}>
+            <Pressable
+              onPress={clearError}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar aviso de erro"
+              hitSlop={12}
+            >
               <Text style={styles.errorDismiss}>Fechar</Text>
             </Pressable>
           </View>
@@ -487,6 +492,7 @@ export function CameraScreen({ navigation }: Props) {
             onPress={clearNotice}
             style={styles.noticeBanner}
             testID="notice-banner"
+            accessibilityRole="button"
             accessibilityLiveRegion="polite"
             accessibilityHint="Toque para fechar"
           >

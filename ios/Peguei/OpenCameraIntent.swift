@@ -22,7 +22,7 @@ struct PegueiShortcuts: AppShortcutsProvider {
             intent: OpenCameraIntent(),
             phrases: [
                 "Abrir \(.applicationName)",
-                "\(.applicationName) peguei",
+                "Gravar com o \(.applicationName)",
             ],
             shortTitle: "Abrir Peguei",
             systemImageName: "camera.fill"

@@ -2,7 +2,7 @@ import { HEALTH_LABEL, PHASE_LABEL, visibleHealthLabel } from '../utils/bufferSt
 
 describe('bufferStatus', () => {
   it('has a PT-BR label for every phase and every non-healthy state', () => {
-    expect(PHASE_LABEL.buffering).toBe('Sempre gravando');
+    expect(PHASE_LABEL.buffering).toBe('Guardando');
     expect(HEALTH_LABEL.healthy).toBeNull();
     expect(HEALTH_LABEL.recovering).toBe('Recuperando…');
     expect(HEALTH_LABEL.interrupted).toBe('Interrompido');

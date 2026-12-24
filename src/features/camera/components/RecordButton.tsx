@@ -90,9 +90,9 @@ export function RecordButton({
   }, [savedCount]);
 
   const accessibilityLabel = showConfirm
-    ? 'Clipe salvo'
+    ? 'Vídeo salvo'
     : isSaving
-    ? 'Salvando clipe'
+    ? 'Salvando o vídeo'
     : isRecording
     ? 'Parar gravação'
     : 'Iniciar gravação';
@@ -105,6 +105,7 @@ export function RecordButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={!isRecording && !isSaving && !showConfirm ? 'O vídeo inclui os segundos antes do toque' : undefined}
       testID="record-button"
       onPress={onPress}
       disabled={isDisabled}

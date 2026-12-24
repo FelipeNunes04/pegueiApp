@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { useRecordingStore } from '../../../shared/store/recordingStore';
 
 export const IOS_BACKGROUND_NOTICE =
-  'A câmera para se você bloquear a tela ou sair do app.';
+  'A gravação é interrompida se você bloquear a tela ou sair do app.';
 
 let shownThisSession = false;
 

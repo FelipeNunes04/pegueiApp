@@ -17,9 +17,9 @@ type LoadState =
   | { kind: 'ready'; products: TipProduct[] };
 
 export const SUPPORT_INTRO =
-  'O Peguei é grátis, sem anúncio e sem assinatura. Se ele já salvou uma fisgada tua e tu quiser ajudar a manter, apoia com qualquer valor. Apoio não desbloqueia nada, quem não apoia continua usando tudo igual.';
+  'O Peguei é grátis, sem anúncios e sem assinatura. Se ele já salvou uma fisgada sua, você pode apoiar com qualquer valor. O apoio não desbloqueia nada: todo mundo usa tudo igual.';
 
-export const THANK_YOU = 'Valeu demais pelo apoio. É isso que mantém o Peguei grátis pra todo mundo. Bora pescar.';
+export const THANK_YOU = 'Valeu demais pelo apoio. É isso que mantém o Peguei grátis para todo mundo. Bora pescar.';
 
 /**
  * iOS tip jar: three consumables with the store's own price. Opened only from
@@ -118,7 +118,7 @@ export function SupportScreen(_props: Props) {
 
       {load.kind === 'error' && (
         <View style={styles.stateBox} testID="support-error">
-          <Text style={styles.stateText}>Não deu pra carregar os apoios agora. Confere a internet e tenta de novo.</Text>
+          <Text style={styles.stateText}>Não foi possível carregar os apoios agora. Confira a internet e tente de novo.</Text>
           <Pressable
             onPress={() => fetchProducts()}
             style={styles.retryButton}
@@ -132,7 +132,7 @@ export function SupportScreen(_props: Props) {
 
       {load.kind === 'ready' && load.products.length === 0 && (
         <View style={styles.stateBox} testID="support-unavailable">
-          <Text style={styles.stateText}>Os apoios não estão disponíveis agora. Tenta de novo mais tarde.</Text>
+          <Text style={styles.stateText}>Os apoios não estão disponíveis agora. Tente de novo mais tarde.</Text>
           <Pressable
             onPress={() => fetchProducts()}
             style={styles.retryButton}
@@ -182,19 +182,19 @@ export function SupportScreen(_props: Props) {
       )}
       {notice === 'nao_verificada' && (
         <Text style={styles.notice} testID="support-unverified">
-          A Apple não confirmou essa compra. Se aparecer uma cobrança, fala com a gente antes de tentar de novo.
+          A Apple não confirmou essa compra. Se aparecer uma cobrança, fale com a gente antes de tentar de novo.
         </Text>
       )}
       {notice === 'erro' && (
         <Text style={styles.notice} testID="support-purchase-error">
-          Não deu certo agora. Tenta de novo daqui a pouco. Se continuar, fala com a gente.
+          Não deu certo agora. Tente de novo daqui a pouco. Se continuar, fale com a gente.
         </Text>
       )}
 
       <View style={styles.help}>
         <Text style={styles.helpText}>
-          A compra é feita pela Apple. Pra pedir reembolso, abre os Ajustes do iPhone, toca no teu nome e vai em Mídia e
-          Compras.
+          A compra é feita pela Apple. Para pedir reembolso, abra os Ajustes do iPhone, toque no seu nome e vá em Mídia
+          e Compras.
         </Text>
         <Pressable onPress={openSupportEmail} accessibilityRole="button" testID="support-contact" hitSlop={8}>
           <Text style={styles.helpLink}>Falar com o suporte: {SUPPORT_EMAIL}</Text>

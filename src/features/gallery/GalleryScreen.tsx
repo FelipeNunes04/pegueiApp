@@ -56,6 +56,7 @@ function SelectionCancelButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       testID="selection-cancel"
       onPress={onPress}
+      hitSlop={12}
     >
       <Text style={styles.headerAction}>Cancelar</Text>
     </Pressable>
@@ -211,8 +212,8 @@ export function GalleryScreen({ navigation }: Props) {
     deletingRef.current = false;
     if (failed.length > 0) {
       Alert.alert(
-        failed.length === 1 ? 'Não deu para apagar 1 vídeo' : `Não deu para apagar ${failed.length} vídeos`,
-        'Tenta de novo daqui a pouco.',
+        failed.length === 1 ? 'Não foi possível apagar 1 vídeo' : `Não foi possível apagar ${failed.length} vídeos`,
+        'Tente de novo daqui a pouco.',
       );
     }
   }, [pendingDeleteIds, clips, removeClip]);

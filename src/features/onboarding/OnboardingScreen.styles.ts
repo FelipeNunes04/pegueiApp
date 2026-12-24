@@ -12,7 +12,7 @@ export const styles = StyleSheet.create({
   body: { ...typography.body, color: 'rgba(242,245,245,0.75)', textAlign: 'center', lineHeight: 22 },
   footer: { paddingHorizontal: 24, paddingBottom: 16, alignItems: 'center' },
   dots: { flexDirection: 'row', marginBottom: 20 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', marginHorizontal: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.4)', marginHorizontal: 4 },
   dotActive: { backgroundColor: colors.accent, width: 20 },
   nextButton: {
     backgroundColor: colors.accent,
