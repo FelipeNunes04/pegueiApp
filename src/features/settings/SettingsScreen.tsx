@@ -237,7 +237,7 @@ function SoundGroup() {
     <SettingsGroup title="Som">
       <SettingRow
         title="Volume do bipe"
-        helper="Toca ao começar e ao terminar. Com motor ou água, use Máximo. A vibração continua mesmo sem som."
+        helper="Toca ao começar e ao terminar. Com motor ou água, use Máx. A vibração continua mesmo sem som."
         headerRight={
           <Pressable
             onPress={handleTest}
@@ -354,7 +354,7 @@ function VideosAndHelpGroup({
       />
       <SettingLinkRow
         title="Relatar um problema"
-        helper="Abre um email com a versão do app e o modelo do celular."
+        helper="Abre um e-mail com a versão do app e o modelo do celular."
         onPress={handleReport}
         testID="settings-report-problem"
         footer={
@@ -369,7 +369,7 @@ function VideosAndHelpGroup({
                 testID="settings-copy-support"
               >
                 <Text style={styles.fallbackButtonLabel}>
-                  {copied ? 'Copiado!' : 'Copiar email'}
+                  {copied ? 'Copiado!' : 'Copiar e-mail'}
                 </Text>
               </Pressable>
             </View>
@@ -397,7 +397,7 @@ function PrivacyGroup() {
         title="Compartilhar espécie e isca"
         helper={
           analyticsEnabled
-            ? 'Quando você marca o peixe e a isca de um vídeo, vai junto só o estado escolhido no início. Ajuda a mostrar o que está dando em cada região.'
+            ? 'Quando você marca o peixe e a isca, enviamos só essa marcação e o estado que você escolheu no início. Isso ajuda a mostrar o que está dando em cada região.'
             : 'Desligado junto com os dados de uso.'
         }
         value={analyticsEnabled && fishingDataEnabled}
@@ -707,8 +707,8 @@ export function SettingsScreen({ navigation }: Props) {
                screen awake while buffering. */
             Platform.OS === 'android' && hardwareTriggersEnabled && !pocketModeAutoEnabled ? (
               <Text style={styles.inlineHint} testID="hardware-triggers-screen-hint">
-                Só funcionam com a tela acesa. Com o modo bolso automático desligado, a tela apaga e
-                é preciso desbloquear.
+                Só funcionam com a tela acesa. Sem o modo bolso automático, a tela pode apagar sozinha e aí
+                é preciso desbloquear o celular.
               </Text>
             ) : null
           }
@@ -788,7 +788,7 @@ export function SettingsScreen({ navigation }: Props) {
             title="Pausar fora da tela"
             helper={
               backgroundSaverEnabled
-                ? 'Com a tela bloqueada ou em outro app, pausa após 1 h sem gravar (15 min na economia de bateria) ou com bateria em 15%. Um peixe nesse intervalo não fica no vídeo.'
+                ? 'Com a tela bloqueada ou em outro app, o Peguei pausa após 1 h sem gravar (15 min no modo economia) ou com 15% de bateria. Enquanto estiver pausado, nada é guardado.'
                 : 'Desligado: continua guardando o vídeo com a tela bloqueada, até você voltar. Ligue para poupar bateria quando não estiver pescando.'
             }
             value={backgroundSaverEnabled}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePermissions } from './hooks/usePermissions';
 import type {
@@ -20,11 +20,11 @@ const EXPLANATIONS: Record<
   camera: {
     title: 'Câmera',
     description:
-      'Usada para gravar continuamente os últimos segundos e mostrar a imagem ao vivo.',
+      'Para mostrar a imagem ao vivo e guardar os últimos segundos de vídeo.',
   },
   microphone: {
     title: 'Microfone',
-    description: 'Usado para gravar o áudio dos clipes.',
+    description: 'Para gravar o som dos vídeos e, se você ligar, ouvir o comando "Peguei!".',
   },
 };
 
@@ -33,8 +33,8 @@ const EXPLANATIONS: Record<
 const STATUS_LABEL: Record<PermissionStatus, string> = {
   granted: 'Permitida',
   blocked: 'Bloqueada nas configurações do sistema',
-  denied: 'Ainda não concedida',
-  unknown: 'Verificando...',
+  denied: 'Ainda não permitida',
+  unknown: 'Verificando…',
 };
 
 const ORDER: PermissionKey[] = ['camera', 'microphone'];
@@ -67,8 +67,8 @@ export function PermissionsScreen({ navigation }: Props) {
           <Text style={styles.status}>{STATUS_LABEL[statuses[key]]}</Text>
           <PermissionActionButton
             testID={`permission-action-${key}`}
-            label="Continuar"
-            disabledLabel="Concedido"
+            label="Permitir"
+            disabledLabel="Permitida ✓"
             onPress={() => requestPermission(key)}
             disabled={statuses[key] === 'granted'}
           />
@@ -79,8 +79,9 @@ export function PermissionsScreen({ navigation }: Props) {
       <BatteryOptimizationCard />
       {!allGranted && (
         <Text style={styles.hint}>
-          Se uma permissão foi bloqueada permanentemente, abra as configurações
-          do sistema para este app.
+          {Platform.OS === 'android'
+            ? 'Se você negou alguma permissão, abra Configurações > Apps > Peguei > Permissões e ative Câmera e Microfone.'
+            : 'Se você negou alguma permissão, abra Ajustes > Peguei e ative Câmera e Microfone.'}
         </Text>
       )}
     </ScrollView>

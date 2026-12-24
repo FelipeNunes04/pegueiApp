@@ -9,8 +9,8 @@ describe('AutoStoppedOverlay', () => {
       <AutoStoppedOverlay minutes={30} onResume={onResume} />,
     );
 
-    expect(getByText('Buffer desligado')).toBeTruthy();
-    expect(getByText(/após 30 minutos sem uso/)).toBeTruthy();
+    expect(getByText('Câmera desligada')).toBeTruthy();
+    expect(getByText(/Depois de 30 minutos sem uso/)).toBeTruthy();
 
     await fireEvent.press(getByTestId('resume-buffer'));
     expect(onResume).toHaveBeenCalledTimes(1);
@@ -18,9 +18,9 @@ describe('AutoStoppedOverlay', () => {
 
   it('formats whole hours', async () => {
     const { getByText, rerender } = await render(<AutoStoppedOverlay minutes={60} onResume={jest.fn()} />);
-    expect(getByText(/após 1 hora sem uso/)).toBeTruthy();
+    expect(getByText(/Depois de 1 hora sem uso/)).toBeTruthy();
 
     await rerender(<AutoStoppedOverlay minutes={120} onResume={jest.fn()} />);
-    expect(getByText(/após 2 horas sem uso/)).toBeTruthy();
+    expect(getByText(/Depois de 2 horas sem uso/)).toBeTruthy();
   });
 });

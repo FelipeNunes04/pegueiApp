@@ -72,13 +72,13 @@ describe('BatteryOptimizationCard', () => {
     expect(getByTestId('battery-optimization-action').props.accessibilityState.disabled).toBe(true);
   });
 
-  it('falls back to "Verificando..." when the check fails, and swallows an open failure', async () => {
+  it('falls back to "Verificando…" when the check fails, and swallows an open failure', async () => {
     mockedModule.isIgnoringBatteryOptimizations.mockRejectedValue(new Error('boom'));
     mockedModule.openBatteryOptimizationSettings.mockRejectedValueOnce(new Error('no activity'));
     const { getByTestId } = await render(<BatteryOptimizationCard />);
     await act(async () => {});
 
-    expect(getByTestId('battery-optimization-status').props.children).toBe('Verificando...');
+    expect(getByTestId('battery-optimization-status').props.children).toBe('Verificando…');
     await fireEvent.press(getByTestId('battery-optimization-action'));
     expect(mockedModule.openBatteryOptimizationSettings).toHaveBeenCalled();
   });

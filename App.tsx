@@ -149,12 +149,12 @@ function App() {
           <Stack.Screen
             name="Settings"
             component={SettingsScreen}
-            options={{ title: 'Configurações' }}
+            options={{ title: 'Configurações', headerBackTitle: 'Câmera' }}
           />
           <Stack.Screen
             name="Gallery"
             component={GalleryScreen}
-            options={{ title: 'Galeria' }}
+            options={{ title: 'Galeria', headerBackTitle: 'Câmera' }}
           />
           <Stack.Screen
             name="ClipPreview"
@@ -174,7 +174,7 @@ function App() {
           <Stack.Screen
             name="Support"
             component={SupportScreen}
-            options={{ title: 'Apoiar o Peguei', headerBackTitle: 'Voltar' }}
+            options={{ title: 'Apoie o Peguei', headerBackTitle: 'Voltar' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

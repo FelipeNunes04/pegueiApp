@@ -25,6 +25,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  durationText: { ...typography.caption, color: '#fff', fontSize: 11 },
+  durationText: { ...typography.caption, color: '#fff', fontSize: 12, fontWeight: '600' },
   checkboxWrapper: { position: 'absolute', top: 6, right: 6 },
 });

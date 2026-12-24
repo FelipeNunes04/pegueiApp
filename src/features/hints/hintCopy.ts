@@ -18,7 +18,7 @@ export function pocketModeHint({ auto, delaySeconds }: { auto: boolean; delaySec
 }
 
 export const CAMERA_SETTINGS_HINT =
-  'Em Configurações tem mais: bipe Máx. para o barulho do motor, gravar pela voz e quanto tempo antes do toque entra no vídeo.';
+  'Em Configurações você ajusta o bipe, liga o comando de voz e escolhe quantos segundos antes do toque entram no vídeo.';
 
 /** The Settings tour, one step per group, in screen order. */
 export function settingsTourSteps(): readonly string[] {
@@ -33,6 +33,6 @@ export function settingsTourSteps(): readonly string[] {
 
 export const GALLERY_MULTISELECT_HINT = 'Toque e segure um vídeo para selecionar vários e apagar ou compartilhar de uma vez.';
 
-export const PREVIEW_TAG_HINT = 'Que peixe foi? Marque o peixe e a isca deste vídeo aqui embaixo.';
+export const PREVIEW_TAG_HINT = 'Marque aqui embaixo o peixe e a isca deste vídeo.';
 
 export const PREVIEW_EXPORT_HINT = 'Exportar: vídeo vertical com o peixe e o peso na tela, pronto para Reels e Status.';

@@ -67,13 +67,13 @@ describe('ScrimIconButton', () => {
     expect(getByRole('button', { name: 'Compartilhar' })).toBeTruthy();
   });
 
-  it('renders a 40pt circle by default and honours a custom size', async () => {
+  it('renders a 44pt circle by default and honours a custom size', async () => {
     const { getByTestId, rerender } = await render(
       <ScrimIconButton onPress={jest.fn()} accessibilityLabel="x" testID="btn">
         <Text>icon</Text>
       </ScrimIconButton>,
     );
-    expect(getByTestId('btn')).toHaveStyle({ width: 40, height: 40, borderRadius: 20 });
+    expect(getByTestId('btn')).toHaveStyle({ width: 44, height: 44, borderRadius: 22 });
 
     await rerender(
       <ScrimIconButton onPress={jest.fn()} accessibilityLabel="x" testID="btn" size={56}>

@@ -61,12 +61,12 @@ describe('RecordButton while paused (pocket mode)', () => {
     expect(loopSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('briefly flashes a "Clipe salvo" confirmation once the clip is really saved', async () => {
+  it('briefly flashes a "Vídeo salvo" confirmation once the clip is really saved', async () => {
     const { getByTestId, rerender } = await render(
       <RecordButton phase="saving" onPress={jest.fn()} savedCount={2} />,
     );
     await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={3} />);
-    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Clipe salvo');
+    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Vídeo salvo');
 
     await act(async () => {
       jest.advanceTimersByTime(700);
@@ -74,7 +74,7 @@ describe('RecordButton while paused (pocket mode)', () => {
     expect(getByTestId('record-button').props.accessibilityLabel).toBe('Iniciar gravação');
   });
 
-  it('never says "Clipe salvo" when the save failed', async () => {
+  it('never says "Vídeo salvo" when the save failed', async () => {
     const { getByTestId, rerender } = await render(
       <RecordButton phase="saving" onPress={jest.fn()} savedCount={2} />,
     );
@@ -85,7 +85,7 @@ describe('RecordButton while paused (pocket mode)', () => {
   it('shows the new recording, not the saved check, when recording again right after a save', async () => {
     const { getByTestId, rerender } = await render(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={0} />);
     await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={1} />);
-    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Clipe salvo');
+    expect(getByTestId('record-button').props.accessibilityLabel).toBe('Vídeo salvo');
 
     await rerender(<RecordButton phase="recording" onPress={jest.fn()} savedCount={1} />);
 

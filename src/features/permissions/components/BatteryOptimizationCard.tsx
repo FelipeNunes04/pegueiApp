@@ -5,7 +5,7 @@ import { PermissionActionButton } from './PermissionActionButton';
 import { styles } from './BatteryOptimizationCard.styles';
 
 const STATUS_LABEL = {
-  unknown: 'Verificando...',
+  unknown: 'Verificando…',
   restricted: 'Otimizada: o Android pode pausar o Peguei em segundo plano',
   unrestricted: 'Sem restrição',
 } as const;
@@ -29,8 +29,8 @@ export function BatteryOptimizationCard() {
     <View style={styles.card} testID="battery-optimization-card">
       <Text style={styles.title}>Bateria (opcional)</Text>
       <Text style={styles.description}>
-        Para o buffer não ser pausado com a tela desligada, deixe o Peguei sem
-        restrição de bateria nas configurações do Android.
+        Para o Peguei continuar guardando os últimos segundos com a tela apagada,
+        deixe-o sem restrição de bateria nas configurações do Android.
       </Text>
       <Text
         style={[styles.status, status === 'restricted' && styles.statusWarning]}

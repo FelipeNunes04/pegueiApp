@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRecordingStore } from '../../shared/store/recordingStore';
@@ -24,6 +34,8 @@ const SWITCH_TRACK = { false: colors.surfaceDark, true: colors.accent };
 export function ExportScreen({ route }: Props) {
   const clip = useRecordingStore(s => s.clips.find(c => c.id === route.params.clipId));
   const sponsor = useMemo(() => getSponsorConfig(), []);
+  const { fontScale } = useWindowDimensions();
+  const footerInScroll = fontScale > 1.3;
   const [portrait, setPortrait] = useState(true);
   const [species, setSpecies] = useState('');
   const [weight, setWeight] = useState('');
@@ -75,6 +87,33 @@ export function ExportScreen({ route }: Props) {
     }
   };
 
+  // With large fonts a fixed footer covers most of the form, so the buttons scroll with it.
+  const footer = (
+        <View style={styles.footer}>
+          <Pressable
+            testID="export-submit"
+            accessibilityRole="button"
+            disabled={!clip || busy || !available || weightInvalid}
+            onPress={handleExport}
+            style={[styles.button, (!clip || busy || !available || weightInvalid) && styles.buttonDisabled]}
+          >
+            {busy && <ActivityIndicator color={colors.textLight} />}
+            <Text style={styles.buttonLabel}>{busy ? 'Exportando…' : 'Exportar e compartilhar'}</Text>
+          </Pressable>
+          {showPescaCerta && (
+            <Pressable
+              testID="export-pesca-certa"
+              accessibilityRole="button"
+              disabled={!clip}
+              onPress={handlePescaCerta}
+              style={styles.secondaryButton}
+            >
+              <Text style={styles.secondaryButtonLabel}>Registrar no diário do Pesca Certa</Text>
+            </Pressable>
+          )}
+        </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']} testID="export-screen">
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -94,7 +133,7 @@ export function ExportScreen({ route }: Props) {
           />
         </View>
 
-        <Text style={styles.section}>Legenda (opcional)</Text>
+        <Text style={styles.section}>Peixe e peso (opcional)</Text>
         <Text style={styles.hint}>Espécie e peso aparecem no canto do vídeo.</Text>
         <View style={styles.row}>
           {COMMON_SPECIES.map(name => (
@@ -116,7 +155,7 @@ export function ExportScreen({ route }: Props) {
           value={species}
           onChangeText={setSpecies}
           placeholder="Outra espécie"
-          placeholderTextColor="rgba(242,245,245,0.4)"
+          placeholderTextColor="rgba(242,245,245,0.55)"
           maxLength={40}
           autoCapitalize="words"
         />
@@ -126,7 +165,7 @@ export function ExportScreen({ route }: Props) {
           value={weight}
           onChangeText={setWeight}
           placeholder="Peso em kg (ex.: 2,4)"
-          placeholderTextColor="rgba(242,245,245,0.4)"
+          placeholderTextColor="rgba(242,245,245,0.55)"
           keyboardType="decimal-pad"
           maxLength={8}
         />
@@ -145,31 +184,10 @@ export function ExportScreen({ route }: Props) {
         )}
         {!available && <Text style={styles.error}>Atualize o app para exportar vídeos.</Text>}
         {error && <Text style={styles.error}>{error}</Text>}
+        {footerInScroll && footer}
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Pressable
-          testID="export-submit"
-          accessibilityRole="button"
-          disabled={!clip || busy || !available || weightInvalid}
-          onPress={handleExport}
-          style={[styles.button, (!clip || busy || !available || weightInvalid) && styles.buttonDisabled]}
-        >
-          {busy && <ActivityIndicator color={colors.textLight} />}
-          <Text style={styles.buttonLabel}>{busy ? 'Exportando…' : 'Exportar e compartilhar'}</Text>
-        </Pressable>
-        {showPescaCerta && (
-          <Pressable
-            testID="export-pesca-certa"
-            accessibilityRole="button"
-            disabled={!clip}
-            onPress={handlePescaCerta}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryButtonLabel}>Registrar no diário do Pesca Certa</Text>
-          </Pressable>
-        )}
-      </View>
+      {!footerInScroll && footer}
     </SafeAreaView>
   );
 }

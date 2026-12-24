@@ -23,7 +23,7 @@ export function DeleteConfirmModal({
   onCancel,
   onConfirm,
 }: Props) {
-  const title = count === 1 ? 'Excluir vídeo?' : `Excluir ${count} vídeos?`;
+  const title = count === 1 ? 'Apagar vídeo?' : `Apagar ${count} vídeos?`;
 
   return (
     <Modal
@@ -59,7 +59,7 @@ export function DeleteConfirmModal({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.destructiveText}>Excluir</Text>
+              <Text style={styles.destructiveText}>Apagar</Text>
             </Pressable>
           </View>
         </View>

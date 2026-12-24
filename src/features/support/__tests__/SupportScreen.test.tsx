@@ -50,7 +50,7 @@ describe('SupportScreen', () => {
     native.getProducts.mockReturnValue(products.promise);
     const { getByTestId, getByText, findByTestId } = await renderScreen();
 
-    expect(getByText(/O Peguei é grátis, sem anúncio e sem assinatura/)).toBeTruthy();
+    expect(getByText(/O Peguei é grátis, sem anúncios e sem assinatura/)).toBeTruthy();
     expect(getByTestId('support-loading')).toBeTruthy();
     await act(async () => products.resolve(PRODUCTS));
 

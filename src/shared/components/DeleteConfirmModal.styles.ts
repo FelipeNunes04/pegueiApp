@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.textDark, marginBottom: 8 },
   body: { ...typography.body, color: 'rgba(242,245,245,0.75)', marginBottom: 20 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  button: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 10 },
+  button: { minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 10 },
   pressed: { opacity: 0.75 },
   cancelText: { ...typography.bodyStrong, color: colors.textDark },
   destructiveButton: { backgroundColor: colors.error, marginLeft: 8 },

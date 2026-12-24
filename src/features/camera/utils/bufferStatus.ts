@@ -3,10 +3,10 @@ import type { BufferHealth, RecordingPhase } from '../../../shared/types';
 /** Shared by BufferIndicator and PocketModeOverlay so both describe the buffer with the same words. */
 export const PHASE_LABEL: Record<RecordingPhase, string> = {
   idle: 'Parado',
-  buffering: 'Sempre gravando',
+  buffering: 'Guardando',
   recording: 'Gravando',
-  saving: 'Salvando...',
-  error: 'Erro',
+  saving: 'Salvando…',
+  error: 'Sem gravar',
 };
 
 /** null = healthy, nothing worth saying. */
@@ -85,7 +85,7 @@ export function describeBuffer({ phase, health, bufferSeconds, bufferFull, elaps
     case 'recording':
       return { mark: 'recording', title: formatElapsed(elapsedMs), detail: healthLabel, spoken: `Gravando${spokenHeat}` };
     case 'saving':
-      return { mark: 'busy', title: 'Salvando...', detail: null, spoken: 'Salvando o vídeo' };
+      return { mark: 'busy', title: 'Salvando…', detail: null, spoken: 'Salvando o vídeo' };
     case 'error':
       return { mark: 'problem', title: 'Sem gravar', detail: null, spoken: 'Erro, sem gravar agora' };
     case 'idle':
@@ -96,7 +96,7 @@ export function describeBuffer({ phase, health, bufferSeconds, bufferFull, elaps
           mark: 'ready',
           title: PHASE_LABEL.buffering,
           detail: healthLabel,
-          spoken: `Sempre gravando, buffer de ${bufferSeconds} segundos${spokenHeat}`,
+          spoken: `Guardando os últimos ${bufferSeconds} segundos${spokenHeat}`,
         };
       }
       if (bufferFull) {
@@ -104,7 +104,7 @@ export function describeBuffer({ phase, health, bufferSeconds, bufferFull, elaps
           mark: 'ready',
           title: 'Pronto',
           detail: healthLabel,
-          spoken: `Pronto, guardando os últimos ${bufferSeconds} segundos${spokenHeat}`,
+          spoken: `Guardando os últimos ${bufferSeconds} segundos${spokenHeat}`,
         };
       }
       return {

@@ -514,7 +514,7 @@ final class CameraEncoderController: NSObject {
             let input = try AVCaptureDeviceInput(device: device)
             guard self.session.canAddInput(input) else {
                 self.session.commitConfiguration()
-                self.delegate?.cameraEncoderController(self, didFailWithCode: CircularBufferErrorCode.cameraBusy, message: "Não foi possível conectar à câmera. Verifique se outro app não está usando-a.")
+                self.delegate?.cameraEncoderController(self, didFailWithCode: CircularBufferErrorCode.cameraBusy, message: "A câmera está ocupada. Feche outros apps que usam a câmera e tente de novo.")
                 return
             }
             self.session.addInput(input)

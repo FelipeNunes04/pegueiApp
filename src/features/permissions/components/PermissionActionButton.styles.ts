@@ -5,6 +5,8 @@ export const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.accent,
     borderRadius: 24,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 20,
     alignSelf: 'flex-start',

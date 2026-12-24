@@ -244,7 +244,7 @@ describe('ClipPreviewScreen', () => {
     await fireEvent.press(getByTestId('preview-delete'));
     await fireEvent.press(getByTestId('delete-confirm-delete'));
 
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não deu para apagar o vídeo', expect.any(String)));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Não foi possível apagar o vídeo', expect.any(String)));
     expect(useRecordingStore.getState().clips).toHaveLength(1);
     expect(goBackMock).not.toHaveBeenCalled();
     expect(mockedTrack).not.toHaveBeenCalledWith('clip_deleted', expect.anything());

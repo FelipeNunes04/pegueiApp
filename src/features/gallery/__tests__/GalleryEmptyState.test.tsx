@@ -30,7 +30,7 @@ describe('GalleryEmptyState', () => {
       <GalleryEmptyState onBackToCamera={jest.fn()} />,
     );
 
-    expect(getByText('Nenhum clipe salvo ainda')).toBeTruthy();
+    expect(getByText('Nenhum vídeo salvo ainda')).toBeTruthy();
   });
 
   it('calls onBackToCamera when the CTA is tapped', async () => {

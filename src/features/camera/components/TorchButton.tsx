@@ -21,7 +21,7 @@ export function TorchButton({ available, on, busy, onPress }: Props) {
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel="Lanterna"
-      accessibilityHint="Ilumina a cena"
+      accessibilityHint="Toque para ligar ou desligar"
       accessibilityState={{ checked: on, disabled: busy }}
       testID="torch-button"
       disabled={busy}
