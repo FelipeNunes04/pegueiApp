@@ -8,14 +8,16 @@
 #   footage    placeholders de vídeo/foto de pescaria (se não houver material real)
 #   build      build Debug do app para simulador (Xcode 27 do xcode-select, ver CLAUDE.md global)
 #   capture    abre o app em modo demo (-pegueiDemo) e captura as telas cruas
-#   frame      monta as artes finais (moldura + título) nos tamanhos das lojas
+#   frame      monta as artes finais (moldura + título) nos tamanhos das lojas (pt-BR e en-US)
+#   frame-en   só as artes en-US da App Store (legendas em inglês sobre as mesmas telas)
 #   video      grava e monta os vídeos de preview (App Store e YouTube/Play)
 #   marketing  posts, stories, one-pager PDF, media kit e site/ (marketing-assets.mjs, build-site.mjs)
 #   validate   confere os limites de caractere dos textos das lojas
 #
 # Nada aqui envia arquivo para loja nenhuma. Upload: ver marketing/README.md.
 #
-# Variáveis opcionais: PEGUEI_METRO_PORT (8097), PEGUEI_SIM_PHONE / PEGUEI_SIM_IPAD
+# Variáveis opcionais: PEGUEI_METRO_PORT (8097), PEGUEI_SCENES ("03 05"), PEGUEI_DEVICES (phone|ipad),
+# PEGUEI_SIM_PHONE / PEGUEI_SIM_IPAD
 # (UDID de simuladores iOS 27), DEVELOPER_DIR (padrão: o Xcode do xcode-select, que deve ser o 27).
 set -euo pipefail
 
@@ -144,14 +146,33 @@ launch_scene() { # launch_scene <udid> <scene>
 # n|cena|espera (s)
 SCENES=("01|buffering|7" "02|recording|8" "03|settings|8" "04|wide|7" "05|export|10")
 
+# Faixa azul de debug do React Native ("Fast Refresh disconnected...", rgb ~15,101,175) no
+# topo da captura: aparece quando o Metro perde a conexão no relançamento. Já foi parar na loja.
+has_dev_banner() { # has_dev_banner <png>
+  ffmpeg -y -loglevel error -i "$1" -vf "crop=iw:400:0:0,scale=1:400:flags=area" -f rawvideo -pix_fmt rgb24 "$WORK/col.raw"
+  python3 -I -c '
+import sys
+b = open(sys.argv[1], "rb").read()
+n = sum(1 for i in range(len(b) // 3) if b[3*i+2] > 140 and b[3*i+2] > b[3*i] + 70)
+sys.exit(0 if n > 40 else 1)' "$WORK/col.raw"
+}
+
+# PEGUEI_SCENES="03 05" recaptura só essas cenas (padrão: todas).
 capture_device() { # capture_device <udid> <outdir>
   local u=$1 out=$2; mkdir -p "$out"
   prepare_sim "$u"
   launch_scene "$u" buffering; sleep 15 # primeira carga do bundle
   for row in "${SCENES[@]}"; do
     IFS='|' read -r n scene wait <<<"$row"
-    launch_scene "$u" "$scene"; sleep "$wait"
-    xcrun simctl io "$u" screenshot "$out/$n-$scene.png" >/dev/null 2>&1
+    [ -z "${PEGUEI_SCENES:-}" ] || [[ " $PEGUEI_SCENES " == *" $n "* ]] || continue
+    local try
+    for try in 1 2 3; do
+      launch_scene "$u" "$scene"; sleep "$wait"
+      xcrun simctl io "$u" screenshot "$out/$n-$scene.png" >/dev/null 2>&1
+      has_dev_banner "$out/$n-$scene.png" || break
+      echo "aviso de debug na captura $n-$scene (tentativa $try), relançando" >&2
+      [ "$try" -lt 3 ] || { echo "captura $n-$scene saiu com o aviso de debug 3 vezes" >&2; exit 1; }
+    done
     echo "ok $out/$n-$scene.png"
   done
   xcrun simctl terminate "$u" "$BUNDLE" 2>/dev/null || true
@@ -163,10 +184,15 @@ step_capture() {
   local phone ipad
   phone="${PEGUEI_SIM_PHONE:-$(sim_for 'Peguei Shots 6.9 iOS27' 'iPhone 17 Pro Max')}"
   ipad="${PEGUEI_SIM_IPAD:-$(sim_for 'Peguei Shots iPad 13 iOS27' 'iPad Pro 13-inch (M5)')}"
-  log "capturas iPhone 6,9\" ($phone)"
-  capture_device "$phone" "$RAW/iphone-6.9"
-  log "capturas iPad 13\" ($ipad)"
-  capture_device "$ipad" "$RAW/ipad-13"
+  # PEGUEI_DEVICES="phone" ou "ipad" captura só um dos aparelhos (padrão: os dois).
+  if [[ " ${PEGUEI_DEVICES:-phone ipad} " == *" phone "* ]]; then
+    log "capturas iPhone 6,9\" ($phone)"
+    capture_device "$phone" "$RAW/iphone-6.9"
+  fi
+  if [[ " ${PEGUEI_DEVICES:-phone ipad} " == *" ipad "* ]]; then
+    log "capturas iPad 13\" ($ipad)"
+    capture_device "$ipad" "$RAW/ipad-13"
+  fi
   xcrun simctl shutdown "$ipad" 2>/dev/null || true
 }
 
@@ -179,11 +205,21 @@ CAPTIONS=(
   "04|wide|Lente [0,5x] para pegar a cena toda|Nos celulares com câmera ultra-angular"
   "05|export|Pronto para [Reels e TikTok]|Exporta em 9:16 com espécie e peso no vídeo"
 )
+# Mesmas telas (o app só tem interface em português), legendas em inglês para o en-US da App Store.
+CAPTIONS_EN=(
+  "01|buffering|Never miss the [strike] again|Peguei keeps recording and saves only the last few seconds"
+  "02|recording|Saves the seconds [before] you tap|Hit record: the clip already starts before your tap"
+  "03|settings|Up to [60 seconds] of buffer|Choose 15 to 60 s and the video quality"
+  "04|wide|[0.5x] lens for the whole scene|On phones with an ultra-wide camera"
+  "05|export|Ready for [Reels and TikTok]|Exports in 9:16 with species and weight on the video"
+)
+CAPS=("${CAPTIONS[@]}")
+LANG_TAG=pt-BR
 
 frame_set() { # frame_set <W> <H> <rawdir> <outdir> <prefix> [android]
   local W=$1 H=$2 raw=$3 out=$4 prefix=$5 android=${6:-}
   mkdir -p "$out"
-  for row in "${CAPTIONS[@]}"; do
+  for row in "${CAPS[@]}"; do
     IFS='|' read -r n scene title sub <<<"$row"
     local src="$raw/$n-$scene.png"
     [ -f "$src" ] || { echo "falta $src (rode o passo capture)" >&2; exit 1; }
@@ -195,7 +231,7 @@ frame_set() { # frame_set <W> <H> <rawdir> <outdir> <prefix> [android]
     else
       dst="$out/${n}_${prefix}_${scene}.png"
     fi
-    render "$W" "$H" "$dst" "file://$TPL/screenshot.html?img=$(urlenc "file://$src")&title=$(urlenc "$title")&sub=$(urlenc "$sub")&island=$island"
+    render "$W" "$H" "$dst" "file://$TPL/screenshot.html?img=$(urlenc "file://$src")&title=$(urlenc "$title")&sub=$(urlenc "$sub")&island=$island&lang=$LANG_TAG"
     no_alpha "$dst"
     echo "ok $dst"
   done
@@ -212,6 +248,15 @@ step_frame() {
   # Play pede PNG de 32 bits (com canal alfa) para o ícone.
   ffmpeg -y -loglevel error -i "$TPL/icon-1024.png" -vf scale=512:512 -pix_fmt rgba "$img/icon.png"
   echo "ok $img/featureGraphic.png $img/icon.png"
+  step_frame_en
+}
+
+step_frame_en() {
+  log "artes finais en-US (App Store)"
+  CAPS=("${CAPTIONS_EN[@]}"); LANG_TAG=en-US
+  frame_set 1320 2868 "$RAW/iphone-6.9" "$FL/screenshots/en-US" iphone69
+  frame_set 2064 2752 "$RAW/ipad-13" "$FL/screenshots/en-US" ipad13
+  CAPS=("${CAPTIONS[@]}"); LANG_TAG=pt-BR
 }
 
 # ---------------------------------------------------------------- video
@@ -321,6 +366,7 @@ STEPS=("$@")
 for s in "${STEPS[@]}"; do
   case "$s" in
     footage | build | capture | frame | video | marketing | validate) "step_$s" ;;
+    frame-en) step_frame_en ;;
     *) echo "passo desconhecido: $s" >&2; exit 2 ;;
   esac
 done

@@ -44,6 +44,7 @@ Requisitos: Xcode 27 como Xcode padrão do `xcode-select` (o script confere com 
 | `fastlane/metadata/pt-BR`, `en-US` | Textos da App Store (formato do `deliver`) |
 | `fastlane/metadata/android/pt-BR`, `en-US` | Textos da Play e `images/` (ícone, feature graphic, 5 screenshots) no formato do `supply` |
 | `fastlane/screenshots/pt-BR` | 5 artes iPhone 6,9" (1320 × 2868) e 5 iPad 13" (2064 × 2752) |
+| `fastlane/screenshots/en-US` | as mesmas 10 artes com legendas em inglês (`scripts/store-assets.sh frame-en`) |
 | `marketing/screenshots/raw` | Capturas cruas do simulador, antes da moldura |
 | `marketing/video` | `app-preview-ios-886x1920.mp4` (App Store, 28 s), `preview-vertical-1080x1920.mp4` (Shorts/Reels/TikTok), `preview-youtube-1920x1080.mp4` (link da Play) |
 | `marketing/footage/placeholder` | Placeholders "VÍDEO REAL DE PESCARIA AQUI" (quadro e clipe de 12 s) |
