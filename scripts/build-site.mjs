@@ -87,6 +87,7 @@ mkdirSync(join(SITE, 'img'), { recursive: true });
 for (const f of ['Inter_400Regular.ttf', 'Inter_800ExtraBold.ttf']) copyFileSync(join(ROOT, 'marketing/templates/fonts', f), join(SITE, 'fonts', f));
 const sips = (...a) => execFileSync('sips', a, { stdio: 'ignore' });
 sips('-z', '192', '192', join(ROOT, 'marketing/templates/icon-1024.png'), '--out', join(SITE, 'img/icon-192.png'));
-sips('--resampleWidth', '440', join(ROOT, 'marketing/screenshots/raw/iphone-6.9/01-buffering.png'), '--out', join(SITE, 'img/app-buffering.png'));
+// Same size as the <img> in site/index.html (520 × 1130); the .webp files are made with cwebp -q 82.
+sips('--resampleWidth', '520', join(ROOT, 'marketing/screenshots/raw/iphone-6.9/01-buffering.png'), '--out', join(SITE, 'img/app-buffering.png'));
 writeFileSync(join(SITE, '.nojekyll'), '');
 console.log('ok site/fonts site/img site/.nojekyll');

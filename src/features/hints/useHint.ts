@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { getFlag } from '../../config/remoteConfig';
 import { track } from '../../analytics';
+import { DEMO_MODE } from '../../demo/demoMode';
 import { useHintsStore, type HintId, type HintScreen } from './hintsStore';
 
 /**
@@ -18,7 +19,9 @@ export function useHint(id: HintId, screen: HintScreen, eligible: boolean, text:
   const markSeen = useHintsStore(s => s.markSeen);
 
   const hydrated = useHintsStore(s => s.hydrated);
-  const visible = hydrated && eligible && !seen && (screenTakenBy === undefined || screenTakenBy === id) && getFlag('hints_enabled');
+  // Never in demo mode: store screenshots show the screen, not a first-run balloon.
+  const visible =
+    !DEMO_MODE && hydrated && eligible && !seen && (screenTakenBy === undefined || screenTakenBy === id) && getFlag('hints_enabled');
 
   // Once per showing: hiding for a banner or a recording and coming back is
   // the same showing. Only "Rever dicas" (seen going back to false) re-arms
