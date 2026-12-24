@@ -1,4 +1,4 @@
-import { Platform, Settings } from 'react-native';
+import { LogBox, Platform, Settings } from 'react-native';
 
 /**
  * Store-asset demo mode (screenshots and App Preview footage on the
@@ -57,4 +57,7 @@ export function parseDemoScene(value: unknown): DemoScene {
 export const DEMO_MODE: boolean = __DEV__ && readLaunchArg('pegueiDemo') != null;
 
 export const DEMO_SCENE: DemoScene | null = DEMO_MODE ? parseDemoScene(readLaunchArg('demoScene')) : null;
+
+// Store screenshots must not show the debug build's warning banner.
+if (DEMO_MODE) LogBox.ignoreAllLogs();
 
