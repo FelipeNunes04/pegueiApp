@@ -9,6 +9,10 @@ import * as useZoomModule from '../hooks/useZoom';
 import { CircularBufferModule, circularBufferEvents } from '../native/CircularBufferModule';
 import { track } from '../../../analytics';
 import { useHintsStore } from '../../hints/hintsStore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as RC from '@react-native-firebase/remote-config';
+import { recordConviteVideoSaved } from '../../ecosystem/pescaCertaConvite';
+import { CONVITE_POST_SAVE_DELAY_MS } from '../../ecosystem/usePescaCertaConvite';
 
 jest.mock('../native/CircularBufferModule', () => {
   const listeners: Record<string, ((event: unknown) => void)[]> = {};
@@ -839,6 +843,120 @@ describe('CameraScreen reliability/battery features', () => {
       expect(stopRecording).toHaveBeenCalledWith({ discard: true });
       expect(track).toHaveBeenCalledWith('voice_recording_discarded');
       expect(queryByTestId('voice-recording-banner')).toBeNull();
+    });
+  });
+
+  describe('Pesca Certa invite', () => {
+    const setRCValues = (RC as unknown as { __setValues: (v: Record<string, unknown>) => void }).__setValues;
+
+    beforeEach(async () => {
+      await AsyncStorage.clear();
+      setRCValues({});
+      useRecordingStore.setState({ savedCount: 0, clips: [], noticeMessage: null, errorMessage: null });
+    });
+
+    afterEach(() => {
+      setRCValues({});
+    });
+
+    it('never renders when Remote Config flag is off', async () => {
+      await Promise.all([recordConviteVideoSaved(), recordConviteVideoSaved()]);
+      const { queryByTestId } = await renderScreen({ phase: 'buffering' });
+
+      await act(async () => {
+        useRecordingStore.setState({ savedCount: 2 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(CONVITE_POST_SAVE_DELAY_MS);
+      });
+
+      expect(queryByTestId('pesca-certa-convite-card')).toBeNull();
+    });
+
+    it('stays hidden on the 1st save and appears after the 2nd save when enabled', async () => {
+      setRCValues({ pesca_certa_convite_enabled: true });
+      const { queryByTestId, getByTestId } = await renderScreen({ phase: 'buffering' });
+
+      await recordConviteVideoSaved();
+      await act(async () => {
+        useRecordingStore.setState({ savedCount: 1 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(CONVITE_POST_SAVE_DELAY_MS);
+      });
+      expect(queryByTestId('pesca-certa-convite-card')).toBeNull();
+
+      await recordConviteVideoSaved();
+      await act(async () => {
+        useRecordingStore.setState({ savedCount: 2 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(CONVITE_POST_SAVE_DELAY_MS);
+      });
+
+      expect(getByTestId('pesca-certa-convite-card')).toBeTruthy();
+      expect(track).toHaveBeenCalledWith('pesca_certa_convite_visto');
+    });
+
+    it('suppresses hints during the 750 ms delay when due (no flash), without blocking hints on the 1st save', async () => {
+      const { Platform } = require('react-native');
+      const originalOS = Platform.OS;
+      Platform.OS = 'android';
+      try {
+        setRCValues({ pesca_certa_convite_enabled: true });
+        useHintsStore.setState({ seen: {}, cameraOpens: 0, hydrated: true, sessionScreens: {} });
+
+        // 1st save: invite is NOT due -> hands-free hint renders immediately.
+        const first = await renderScreen({ phase: 'buffering' });
+        await recordConviteVideoSaved();
+        await act(async () => {
+          useRecordingStore.setState({ savedCount: 1 });
+        });
+        expect(first.queryByTestId('hint-hands-free')).toBeTruthy();
+        await first.unmount();
+
+        // 2nd save (saving -> buffering): invite IS due -> hint must not flash during the 750 ms delay or while card is visible.
+        useHintsStore.setState({ seen: {}, cameraOpens: 0, hydrated: true, sessionScreens: {} });
+        useRecordingStore.setState({ savedCount: 1, clips: [] });
+        const second = await renderScreen({ phase: 'saving' });
+        await recordConviteVideoSaved();
+        await act(async () => {
+          useRecordingStore.setState({ savedCount: 2 });
+        });
+        await second.rerenderWith({ phase: 'buffering' });
+        expect(second.queryByTestId('hint-hands-free')).toBeNull();
+        expect(second.queryByTestId('pesca-certa-convite-card')).toBeNull();
+
+        await act(async () => {
+          jest.advanceTimersByTime(CONVITE_POST_SAVE_DELAY_MS);
+        });
+        expect(second.getByTestId('pesca-certa-convite-card')).toBeTruthy();
+        expect(second.queryByTestId('hint-hands-free')).toBeNull();
+      } finally {
+        Platform.OS = originalOS;
+      }
+    });
+
+    it('keeps RecordButton pressable while the card is visible and hides the card when recording starts', async () => {
+      setRCValues({ pesca_certa_convite_enabled: true });
+      await Promise.all([recordConviteVideoSaved(), recordConviteVideoSaved()]);
+      const { getByTestId, queryByTestId, rerenderWith, buffer } = await renderScreen({ phase: 'buffering' });
+
+      await act(async () => {
+        useRecordingStore.setState({ savedCount: 2 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(CONVITE_POST_SAVE_DELAY_MS);
+      });
+      expect(getByTestId('pesca-certa-convite-card')).toBeTruthy();
+
+      await act(async () => {
+        fireEvent.press(getByTestId('record-button'));
+      });
+      expect(buffer.startRecording).toHaveBeenCalledTimes(1);
+
+      await rerenderWith({ phase: 'recording' });
+      expect(queryByTestId('pesca-certa-convite-card')).toBeNull();
     });
   });
 });
