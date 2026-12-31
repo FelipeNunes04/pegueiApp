@@ -1,8 +1,11 @@
 import { StyleSheet } from 'react-native';
+import { colors } from '../theme/colors';
 
 export const styles = StyleSheet.create({
   scrim: {
-    backgroundColor: 'rgba(10,20,20,0.55)',
+    backgroundColor: colors.scrim,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.scrimBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },

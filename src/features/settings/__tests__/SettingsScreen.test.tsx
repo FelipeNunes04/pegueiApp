@@ -118,7 +118,7 @@ describe('SettingsScreen', () => {
     expect(useSettingsStore.getState().beepVolume).toBe('high');
 
     await fireEvent.press(getByTestId('beep-test'));
-    expect(getByText('Testando...')).toBeTruthy();
+    expect(getByText('Testando…')).toBeTruthy();
     expect(mockedModule.setBeepVolume).toHaveBeenCalledWith('high');
     expect(mockedModule.playRecordingStartSound).toHaveBeenCalledTimes(1);
     expect(mockedModule.playRecordingStopSound).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe('SettingsScreen', () => {
       <SettingsScreen navigation={fakeNavigation} route={{} as never} />,
     );
 
-    expect(getAllByText(`${DEFAULT_SETTINGS.bufferSeconds}s`)).toHaveLength(2);
+    expect(getAllByText(`${DEFAULT_SETTINGS.bufferSeconds} s`)).toHaveLength(2);
 
     // Slider bridges JS onValueChange/onSlidingComplete to RNCSliderValueChange/RNCSliderSlidingComplete on the host view.
     await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderSlidingStart', {
@@ -196,14 +196,14 @@ describe('SettingsScreen', () => {
     await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderValueChange', {
       nativeEvent: { value: 42 },
     });
-    expect(getByText('42s')).toBeTruthy();
+    expect(getByText('42 s')).toBeTruthy();
     expect(useSettingsStore.getState().bufferSeconds).toBe(DEFAULT_SETTINGS.bufferSeconds);
 
     await fireEvent(getByTestId('buffer-seconds-slider'), 'RNCSliderSlidingComplete', {
       nativeEvent: { value: 45 },
     });
-    expect(getByText('45s')).toBeTruthy();
-    expect(queryByText('42s')).toBeNull();
+    expect(getByText('45 s')).toBeTruthy();
+    expect(queryByText('42 s')).toBeNull();
     expect(useSettingsStore.getState().bufferSeconds).toBe(45);
   });
 

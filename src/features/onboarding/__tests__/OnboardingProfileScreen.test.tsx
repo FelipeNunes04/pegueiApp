@@ -30,6 +30,8 @@ describe('OnboardingProfileScreen', () => {
 
   it('saves the answers, logs them and moves on to Permissions', async () => {
     const { getByTestId } = await renderScreen();
+    expect(getByTestId('profile-uf-PI').props.accessibilityLabel).toBe('Piauí');
+    expect(getByTestId('profile-uf-SP').props.accessibilityLabel).toBe('São Paulo');
     await fireEvent.press(getByTestId('profile-tipo-represa_acude'));
     await fireEvent.press(getByTestId('profile-uf-PI'));
     await fireEvent.press(getByTestId('onboarding-profile-done'));

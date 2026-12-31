@@ -41,7 +41,7 @@ export function ZoomControl({ levels, zoomFactor, onSelect }: Props) {
             onPress={() => onSelect(level)}
             style={[styles.pill, isActive && styles.pillActive]}
           >
-            <Text style={[styles.label, isActive && styles.labelActive]} maxFontSizeMultiplier={1.3}>
+            <Text style={[styles.label, isActive && styles.labelActive]} maxFontSizeMultiplier={1.5}>
               {formatZoomLabel(level)}
             </Text>
           </Pressable>

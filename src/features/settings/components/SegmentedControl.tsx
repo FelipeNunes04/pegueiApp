@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string | number>({
               style={[styles.segmentLabel, active && styles.segmentLabelActive]}
               numberOfLines={1}
               // Android ignores adjustsFontSizeToFit and would cut the word instead.
-              maxFontSizeMultiplier={1.2}
+              maxFontSizeMultiplier={1.5}
               adjustsFontSizeToFit
             >
               {option.label}

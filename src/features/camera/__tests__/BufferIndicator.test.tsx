@@ -3,18 +3,18 @@ import { act, render } from '@testing-library/react-native';
 import { BufferIndicator } from '../components/BufferIndicator';
 
 describe('BufferIndicator', () => {
-  it('shows only the dot while filling, then ready with the seconds set in Settings', async () => {
-    const { getByText, getByTestId, queryByTestId, rerender } = await render(
+  it('shows "Guardando" while filling, then ready with the seconds set in Settings', async () => {
+    const { getByText, getByTestId, rerender } = await render(
       <BufferIndicator phase="buffering" bufferSeconds={45} bufferFull={false} />,
     );
     expect(getByTestId('buffer-indicator-ring')).toBeTruthy();
-    expect(queryByTestId('buffer-indicator-title')).toBeNull();
+    expect(getByText('Guardando')).toBeTruthy();
     expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe(
       'Já pode gravar. Os últimos 45 segundos ainda não estão completos',
     );
 
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={45} bufferFull />);
-    expect(getByText('Pronto')).toBeTruthy();
+    expect(getByText('Pronto · 45 s')).toBeTruthy();
     expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Guardando os últimos 45 segundos');
   });
 
@@ -32,8 +32,11 @@ describe('BufferIndicator', () => {
     expect(queryByText(/Peguei/)).toBeNull();
     expect(getByTestId('buffer-indicator').props.accessibilityLabel).toContain('Diga "Peguei!"');
 
-    await rerender(<BufferIndicator phase="recording" bufferSeconds={30} voice="listening" />);
-    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe('Gravando. "Peguei!" para parar');
+    await rerender(<BufferIndicator phase="recording" bufferSeconds={30} bufferFull voice="listening" />);
+    expect(getByTestId('buffer-indicator').props.accessibilityLabel).toBe(
+      'Gravando, com 30 segundos antes do toque. "Peguei!" para parar',
+    );
+    expect(getByText('+30 s antes do toque')).toBeTruthy();
 
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} voice="error" />);
     expect(getByText('Sem voz')).toBeTruthy();
@@ -98,7 +101,7 @@ describe('BufferIndicator health and pause', () => {
     expect(queryByTestId('buffer-indicator-sublabel')).toBeNull();
 
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} bufferFull health="throttled" />);
-    expect(getByText('Pronto')).toBeTruthy();
+    expect(getByText('Pronto · 30 s')).toBeTruthy();
     expect(getByTestId('buffer-indicator-sublabel').props.children).toBe('Celular quente');
   });
 
@@ -117,6 +120,20 @@ describe('BufferIndicator health and pause', () => {
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} paused />);
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} paused health="throttled" />);
     await rerender(<BufferIndicator phase="buffering" bufferSeconds={30} health="throttled" />);
+    expect(loopSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not pulse when Reduce Motion is enabled', async () => {
+    const { AccessibilityInfo } = require('react-native');
+    const stop = jest.fn();
+    loopSpy.mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
+    (AccessibilityInfo.isReduceMotionEnabled as jest.Mock).mockResolvedValueOnce(true);
+
+    const { rerender } = await render(<BufferIndicator phase="buffering" bufferSeconds={30} />);
+    expect(stop).toHaveBeenCalled();
+
+    loopSpy.mockClear();
+    await rerender(<BufferIndicator phase="buffering" bufferSeconds={45} />);
     expect(loopSpy).not.toHaveBeenCalled();
   });
 });

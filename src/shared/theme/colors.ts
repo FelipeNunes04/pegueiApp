@@ -13,6 +13,8 @@ export const colors = {
   backgroundDark: '#0A1414',
   surfaceDark: '#14201F',
   textDark: '#F2F5F5',
+  scrim: 'rgba(10,20,20,0.80)',
+  scrimBorder: 'rgba(255,255,255,0.12)',
 } as const;
 
 export type ColorToken = keyof typeof colors;

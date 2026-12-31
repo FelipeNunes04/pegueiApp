@@ -61,12 +61,16 @@ describe('RecordButton while paused (pocket mode)', () => {
     expect(loopSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('briefly flashes a "Vídeo salvo" confirmation once the clip is really saved', async () => {
+  it('briefly flashes a "Vídeo salvo" confirmation and fires saved feedback once the clip is really saved', async () => {
+    const { AccessibilityInfo, Vibration } = require('react-native');
+    const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     const { getByTestId, rerender } = await render(
       <RecordButton phase="saving" onPress={jest.fn()} savedCount={2} />,
     );
     await rerender(<RecordButton phase="buffering" onPress={jest.fn()} savedCount={3} />);
     expect(getByTestId('record-button').props.accessibilityLabel).toBe('Vídeo salvo');
+    expect(vibrate).toHaveBeenCalledWith([0, 20, 60, 20]);
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Vídeo salvo');
 
     await act(async () => {
       jest.advanceTimersByTime(700);
@@ -90,5 +94,19 @@ describe('RecordButton while paused (pocket mode)', () => {
     await rerender(<RecordButton phase="recording" onPress={jest.fn()} savedCount={1} />);
 
     expect(getByTestId('record-button').props.accessibilityLabel).toBe('Parar gravação');
+  });
+
+  it('does not pulse while recording when Reduce Motion is enabled', async () => {
+    const { AccessibilityInfo } = require('react-native');
+    const stop = jest.fn();
+    const loopSpy = jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
+    (AccessibilityInfo.isReduceMotionEnabled as jest.Mock).mockResolvedValueOnce(true);
+
+    const { rerender } = await render(<RecordButton phase="recording" onPress={jest.fn()} />);
+    expect(stop).toHaveBeenCalled();
+
+    loopSpy.mockClear();
+    await rerender(<RecordButton phase="recording" onPress={jest.fn()} savedCount={0} />);
+    expect(loopSpy).not.toHaveBeenCalled();
   });
 });

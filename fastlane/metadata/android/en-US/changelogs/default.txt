@@ -1,4 +1,5 @@
-• Clearer wording across the app: when something goes wrong with the camera, the message tells you what to do.
-• Bigger, easier-to-tap buttons, and screens that adapt better to large text.
-• Better contrast on the controls over the video.
-• Stability fixes.
+• The camera badge now shows how many seconds are buffered.
+• Vibration and voice announcement when a video is saved, so you know without looking at the screen.
+• Easier-to-read zoom labels in sunlight and higher-contrast camera controls.
+• Better accessibility: large text, screen reader improvements, and Reduce Motion support.
+• Wording and stability fixes.

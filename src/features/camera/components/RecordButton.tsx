@@ -7,8 +7,10 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useReduceMotion } from '../../../shared/hooks/useReduceMotion';
 import { colors } from '../../../shared/theme/colors';
 import type { RecordingPhase } from '../../../shared/types';
+import { playSavedFeedback } from '../utils/recordingFeedback';
 import { styles } from './RecordButton.styles';
 
 interface Props {
@@ -48,12 +50,13 @@ export function RecordButton({
   const isDisabled = Boolean(disabled) || isSaving;
 
   const pulse = useRef(new Animated.Value(1)).current;
+  const reduceMotion = useReduceMotion();
   const [confirming, setConfirming] = useState(false);
   // A new recording or save always wins over the "saved" check.
   const showConfirm = confirming && !isRecording && !isSaving;
   const prevSavedCountRef = useRef(savedCount);
 
-  const shouldAnimate = isRecording && !paused;
+  const shouldAnimate = isRecording && !paused && !reduceMotion;
 
   useEffect(() => {
     if (!shouldAnimate) {
@@ -85,6 +88,7 @@ export function RecordButton({
     prevSavedCountRef.current = savedCount;
     if (!saved) return undefined;
     setConfirming(true);
+    playSavedFeedback();
     const timeout = setTimeout(() => setConfirming(false), CONFIRM_FLASH_MS);
     return () => clearTimeout(timeout);
   }, [savedCount]);

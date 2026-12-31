@@ -86,11 +86,11 @@ export function TipsScreen() {
       testID="tips-screen"
     >
       <Text style={styles.intro}>
-        Dicas rápidas pra aproveitar melhor o Peguei.
+        Dicas rápidas para aproveitar melhor o Peguei.
       </Text>
       {TIPS.map(tip => (
         <View key={tip.key} style={styles.card} testID={`tip-${tip.key}`}>
-          <Text style={styles.title}>{tip.title}</Text>
+          <Text style={styles.title} accessibilityRole="header">{tip.title}</Text>
           <Text style={styles.body}>{tip.body}</Text>
         </View>
       ))}

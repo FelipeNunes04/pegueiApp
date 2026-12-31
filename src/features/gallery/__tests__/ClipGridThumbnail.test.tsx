@@ -143,12 +143,15 @@ describe('ClipGridThumbnail', () => {
     );
     await flushThumbnailEffect();
     expect(getByTestId(`clip-${clip.id}`).props.accessibilityLabel).toBe('Abrir vídeo');
+    expect(getByTestId(`clip-${clip.id}`).props.accessibilityState.selected).toBeUndefined();
 
     await rerender(<ClipGridThumbnail {...props} selectionMode selected={false} />);
     expect(getByTestId(`clip-${clip.id}`).props.accessibilityLabel).toBe('Não selecionado');
+    expect(getByTestId(`clip-${clip.id}`).props.accessibilityState).toEqual({ selected: false });
 
     await rerender(<ClipGridThumbnail {...props} selectionMode selected />);
     expect(getByTestId(`clip-${clip.id}`).props.accessibilityLabel).toBe('Selecionado');
+    expect(getByTestId(`clip-${clip.id}`).props.accessibilityState).toEqual({ selected: true });
   });
 
   it('keeps the placeholder when no thumbnail can be generated', async () => {

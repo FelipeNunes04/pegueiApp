@@ -4,7 +4,7 @@ import { colors } from '../../../shared/theme/colors';
 import { styles } from '../SettingsScreen.styles';
 import { ChevronRightIcon } from './ChevronRightIcon';
 
-const SWITCH_TRACK = { false: colors.backgroundDark, true: colors.accent };
+const SWITCH_TRACK = { false: 'rgba(242,245,245,0.25)', true: colors.accent };
 
 interface SettingRowProps {
   title: string;

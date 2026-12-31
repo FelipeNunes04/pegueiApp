@@ -23,9 +23,11 @@ describe('PermissionsScreen', () => {
       allGranted: false,
     });
 
-    const { getByTestId, queryByTestId, getAllByText, getByText } = await render(
+    const { getByTestId, queryByTestId, getAllByText, getByText, getAllByRole } = await render(
       <PermissionsScreen navigation={fakeNavigation} route={{} as never} />,
     );
+
+    expect(getAllByRole('header').length).toBeGreaterThanOrEqual(3);
 
     expect(getAllByText('Ainda não permitida')).toHaveLength(2);
     expect(getByTestId('permission-card-camera')).toBeTruthy();

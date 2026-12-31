@@ -54,13 +54,13 @@ export function PermissionsScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
       testID="permissions-screen"
     >
-      <Text style={styles.title}>Antes de começar</Text>
+      <Text style={styles.title} accessibilityRole="header">Antes de começar</Text>
       <Text style={styles.subtitle}>
         O Peguei precisa de duas permissões. Explicamos cada uma antes de pedir.
       </Text>
       {ORDER.map(key => (
         <View key={key} style={styles.card} testID={`permission-card-${key}`}>
-          <Text style={styles.cardTitle}>{EXPLANATIONS[key].title}</Text>
+          <Text style={styles.cardTitle} accessibilityRole="header">{EXPLANATIONS[key].title}</Text>
           <Text style={styles.cardDescription}>
             {EXPLANATIONS[key].description}
           </Text>

@@ -18,7 +18,13 @@ import { setUserProperties, startTrace, track, type TraceHandle } from '../../..
 import { noteBufferStarted, noteBufferStopped, noteCaptureSaved } from '../../../analytics/fishingSession';
 import { recordVideoSaved } from '../../review/reviewPrompt';
 import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince, trackCaptureFailure } from '../utils/captureAnalytics';
-import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback';
+import {
+  announceRecordingStarted,
+  announceRecordingStopped,
+  playErrorFeedback,
+  playStartFeedback,
+  playStopFeedback,
+} from '../utils/recordingFeedback';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
 import { VIDEO_QUALITY_PRESETS, type RecordingPhase, type SavedClip } from '../../../shared/types';
 import { captureErrorText } from '../utils/captureErrorText';
@@ -232,6 +238,7 @@ export function useCircularBuffer(isFocused = true) {
         trackCaptureFailure('native', event);
         if (isMountedRef.current) {
           setError(captureErrorText('native', event));
+          playErrorFeedback();
         }
       },
     );
@@ -312,7 +319,6 @@ export function useCircularBuffer(isFocused = true) {
         return;
       }
       handledFinalizedEvents.add(event);
-      playStopFeedback();
 
       if (event.error || !event.path) {
         trackCaptureFailure('finalized', event.error ?? event.reason);
@@ -320,8 +326,12 @@ export function useCircularBuffer(isFocused = true) {
         const current = useRecordingStore.getState().phase;
         setError(finalizedMessage(event.reason, 'Não foi possível salvar o vídeo.'));
         setPhase(phaseAfterFinalized(current, event.reason));
+        if (isMountedRef.current) {
+          playErrorFeedback();
+        }
         return;
       }
+      playStopFeedback();
 
       const createdAt = Date.now();
       const durationSeconds = event.durationSeconds ?? 0;
@@ -439,6 +449,7 @@ export function useCircularBuffer(isFocused = true) {
       });
       if (isMountedRef.current && generation === lifecycleGenerationRef.current) {
         setError(captureErrorText('buffer_start', err));
+        playErrorFeedback();
       }
     }
   }, [bufferSeconds, videoQuality, fps, setVideoQuality, setFps, loadCaptureCapabilities, setPhase, setError, setBufferHealth, logBufferStopped]);
@@ -522,6 +533,7 @@ export function useCircularBuffer(isFocused = true) {
       if (isMountedRef.current) {
         setPhase('recording');
         playStartFeedback();
+        announceRecordingStarted();
       }
     } catch (err) {
       // Returning to this screen (e.g. from Gallery) detaches/reattaches
@@ -549,11 +561,13 @@ export function useCircularBuffer(isFocused = true) {
             if (isMountedRef.current) {
               setPhase('recording');
               playStartFeedback();
+              announceRecordingStarted();
             }
           } catch (retryErr) {
             trackCaptureFailure('record_start', retryErr);
             if (isMountedRef.current) {
               setError(captureErrorText('record_start', retryErr));
+              playErrorFeedback();
             }
           }
           return;
@@ -562,6 +576,7 @@ export function useCircularBuffer(isFocused = true) {
       trackCaptureFailure('record_start', err);
       if (isMountedRef.current) {
         setError(captureErrorText('record_start', err));
+        playErrorFeedback();
       }
     }
   }, [setPhase, setError]);
@@ -579,6 +594,9 @@ export function useCircularBuffer(isFocused = true) {
       }
       if (isMountedRef.current) {
         playStopFeedback();
+        if (!discard) {
+          announceRecordingStopped();
+        }
       }
       if (discard) {
         // Still on 'saving': leaving it refreshes the clip list, which must not find the file.
@@ -639,6 +657,7 @@ export function useCircularBuffer(isFocused = true) {
       track('capture_discarded', { motivo: 'erro_salvar' });
       if (isMountedRef.current) {
         setError(captureErrorText('record_stop', err));
+        playErrorFeedback();
         // The native buffer normally keeps running when one save fails, and
         // staying on 'error' would read as if it had stopped.
         if (await CircularBufferModule.isBuffering().catch(() => true)) {

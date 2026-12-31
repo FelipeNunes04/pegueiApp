@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { MicIcon } from '../../../shared/components/icons';
+import { useReduceMotion } from '../../../shared/hooks/useReduceMotion';
 import { colors } from '../../../shared/theme/colors';
 import type { BufferHealth, RecordingPhase } from '../../../shared/types';
 import { useElapsedTime } from '../hooks/useElapsedTime';
@@ -44,8 +45,9 @@ function voiceLine(voice: VoiceStatus, phase: RecordingPhase, health: BufferHeal
 }
 
 /**
- * Compact top-left status badge: just an amber dot until the configured seconds
- * are all held, then "Pronto"; the recording clock; and whether "Peguei!" is being heard.
+ * Compact top-left status badge: "Guardando" with an amber dot until the
+ * configured seconds are all held, then "Pronto · N s"; the recording clock
+ * with "+N s antes do toque"; and whether "Peguei!" is being heard.
  */
 export function BufferIndicator({
   phase,
@@ -56,13 +58,14 @@ export function BufferIndicator({
   paused = false,
 }: Props) {
   const pulse = useRef(new Animated.Value(1)).current;
+  const reduceMotion = useReduceMotion();
   const elapsedMs = useElapsedTime(phase === 'recording', paused);
   const badge = describeBuffer({ phase, health, bufferSeconds, bufferFull, elapsedMs });
   const voiceText = voiceLine(voice, phase, health);
 
   // Pulsing means "all good, frames are flowing" -- so it also stops while
-  // the pipeline reports anything but healthy.
-  const shouldPulse = phase === 'buffering' && !paused && visibleHealthLabel(phase, health) === null;
+  // the pipeline reports anything but healthy, or when Reduce Motion is on.
+  const shouldPulse = phase === 'buffering' && !paused && !reduceMotion && visibleHealthLabel(phase, health) === null;
 
   useEffect(() => {
     if (!shouldPulse) {

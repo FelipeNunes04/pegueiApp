@@ -46,7 +46,7 @@ export function HintBubble({ text, onDismiss, arrow, testID, arrowInset, style, 
       {up && <View style={[styles.arrowUp, align]} />}
       <View style={[styles.bubble, (stacked || step !== undefined) && styles.bubbleStacked]}>
         {step !== undefined && (
-          <Text style={styles.step} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.step} maxFontSizeMultiplier={1.5}>
             {step}
           </Text>
         )}
@@ -63,7 +63,7 @@ export function HintBubble({ text, onDismiss, arrow, testID, arrowInset, style, 
             style={styles.skip}
             testID={`${testID}-skip`}
           >
-            <Text style={styles.skipLabel} maxFontSizeMultiplier={1.3}>
+            <Text style={styles.skipLabel} maxFontSizeMultiplier={1.5}>
               Pular
             </Text>
           </Pressable>
@@ -77,7 +77,7 @@ export function HintBubble({ text, onDismiss, arrow, testID, arrowInset, style, 
           style={styles.button}
           testID={`${testID}-dismiss`}
         >
-          <Text style={styles.buttonLabel} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.buttonLabel} maxFontSizeMultiplier={1.5}>
             {actionLabel}
           </Text>
         </Pressable>

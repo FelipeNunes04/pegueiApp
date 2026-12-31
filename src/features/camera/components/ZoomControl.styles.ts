@@ -6,7 +6,9 @@ export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignSelf: 'center',
-    backgroundColor: 'rgba(10,20,20,0.55)',
+    backgroundColor: colors.scrim,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.scrimBorder,
     borderRadius: 26,
     padding: 4,
     marginBottom: 16,
@@ -20,6 +22,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   pillActive: { backgroundColor: colors.accent },
-  label: { ...typography.caption, color: colors.textLight, fontWeight: '600' },
+  label: { ...typography.caption, color: colors.textDark, fontWeight: '600' },
   labelActive: { color: colors.textLight, fontWeight: '700' },
 });
