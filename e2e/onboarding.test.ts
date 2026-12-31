@@ -30,7 +30,7 @@ describe('Onboarding', () => {
     });
 
     it('advances one slide per tap', async () => {
-      for (const slide of ['tap', 'versatility', 'welcome']) {
+      for (const slide of ['tap', 'welcome']) {
         await element(by.id('onboarding-next')).tap();
         await waitFor(element(by.id(`onboarding-slide-${slide}`)))
           .toBeVisible()
@@ -71,7 +71,7 @@ describe('Onboarding', () => {
     });
 
     it('swiping to the last slide turns the button into "Continuar"', async () => {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 2; i++) {
         await element(by.id('onboarding-scroll')).swipe('left', 'fast', 0.75);
       }
       await waitFor(element(by.id('onboarding-slide-welcome'))).toBeVisible().withTimeout(5000);

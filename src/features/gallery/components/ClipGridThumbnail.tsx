@@ -50,6 +50,7 @@ export function ClipGridThumbnail({
             : 'Não selecionado'
           : 'Abrir vídeo'
       }
+      accessibilityState={selectionMode ? { selected } : undefined}
       onPress={() => onPress(clip)}
       onLongPress={() => onLongPress(clip)}
       style={[styles.container, { width: size, height: size }]}

@@ -12,7 +12,7 @@ export function SettingsGroup({ title, children }: SettingsGroupProps) {
 
   return (
     <View>
-      <Text style={styles.groupTitle}>{title}</Text>
+      <Text style={styles.groupTitle} accessibilityRole="header">{title}</Text>
       <View style={styles.groupCard}>
         {rows.map((row, index) => (
           <React.Fragment key={index}>

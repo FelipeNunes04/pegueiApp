@@ -31,7 +31,7 @@ describe('Gallery navigation', () => {
 
     await waitFor(element(by.id('gallery-screen'))).toBeVisible().withTimeout(10000);
     await waitFor(element(by.id('gallery-empty'))).toBeVisible().withTimeout(10000);
-    await expect(element(by.text('Nenhum clipe salvo ainda'))).toBeVisible();
+    await expect(element(by.text('Nenhum vídeo salvo ainda'))).toBeVisible();
   });
 
   it('the empty-state CTA returns to the camera', async () => {
@@ -83,7 +83,7 @@ describe('Gallery navigation', () => {
       await waitFor(element(by.id('clip-preview-screen'))).toBeVisible().withTimeout(10000);
 
       await element(by.id('preview-delete')).tap();
-      await waitFor(element(by.text('Excluir vídeo?'))).toBeVisible().withTimeout(5000);
+      await waitFor(element(by.text('Apagar vídeo?'))).toBeVisible().withTimeout(5000);
       await element(by.id('delete-confirm-cancel')).tap();
 
       await expect(element(by.id('clip-preview-screen'))).toBeVisible();

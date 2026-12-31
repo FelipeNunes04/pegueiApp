@@ -93,6 +93,7 @@ export function ExportScreen({ route }: Props) {
           <Pressable
             testID="export-submit"
             accessibilityRole="button"
+            accessibilityState={{ disabled: !clip || busy || !available || weightInvalid, busy }}
             disabled={!clip || busy || !available || weightInvalid}
             onPress={handleExport}
             style={[styles.button, (!clip || busy || !available || weightInvalid) && styles.buttonDisabled]}
@@ -121,7 +122,7 @@ export function ExportScreen({ route }: Props) {
           Gera uma cópia pronta para Reels, TikTok e Status. O vídeo original fica como está.
         </Text>
 
-        <Text style={styles.section}>Formato</Text>
+        <Text style={styles.section} accessibilityRole="header">Formato</Text>
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Vertical 9:16</Text>
           <Switch
@@ -133,7 +134,7 @@ export function ExportScreen({ route }: Props) {
           />
         </View>
 
-        <Text style={styles.section}>Peixe e peso (opcional)</Text>
+        <Text style={styles.section} accessibilityRole="header">Peixe e peso (opcional)</Text>
         <Text style={styles.hint}>Espécie e peso aparecem no canto do vídeo.</Text>
         <View style={styles.row}>
           {COMMON_SPECIES.map(name => (
@@ -151,6 +152,7 @@ export function ExportScreen({ route }: Props) {
         </View>
         <TextInput
           testID="export-species-input"
+          accessibilityLabel="Nome da espécie"
           style={styles.input}
           value={species}
           onChangeText={setSpecies}
@@ -161,6 +163,7 @@ export function ExportScreen({ route }: Props) {
         />
         <TextInput
           testID="export-weight-input"
+          accessibilityLabel="Peso em quilos"
           style={styles.input}
           value={weight}
           onChangeText={setWeight}

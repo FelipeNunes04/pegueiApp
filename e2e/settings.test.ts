@@ -42,7 +42,7 @@ describe('Settings apply to the running buffer and persist', () => {
     // user-visible proof the store's new value actually reached the screen
     // (and, since CameraScreen's effect depends on [start, stop], that the
     // native buffer was torn down and reopened with it).
-    await waitFor(element(by.text('60s'))).toBeVisible().withTimeout(10000);
+    await waitFor(element(by.text('60 s'))).toBeVisible().withTimeout(10000);
   });
 
   it('survives a quality+fps change without crashing, and stays interactive afterward', async () => {
@@ -102,7 +102,7 @@ describe('Settings apply to the running buffer and persist', () => {
     await dismissPermissionsScreenIfPresent();
 
     await waitFor(element(by.id('camera-screen'))).toBeVisible().withTimeout(20000);
-    await waitFor(element(by.text('60s'))).toBeVisible().withTimeout(10000);
+    await waitFor(element(by.text('60 s'))).toBeVisible().withTimeout(10000);
   });
 });
 

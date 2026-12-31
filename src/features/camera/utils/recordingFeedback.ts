@@ -1,4 +1,4 @@
-import { Vibration } from 'react-native';
+import { AccessibilityInfo, Vibration } from 'react-native';
 import { CircularBufferModule } from '../native/CircularBufferModule';
 import { useSettingsStore } from '../../settings/store/settingsStore';
 
@@ -43,4 +43,24 @@ export function playStartFeedback() {
 export function playStopFeedback() {
   Vibration.vibrate([0, 40, 80, 40]);
   beep(() => CircularBufferModule.playRecordingStopSound());
+}
+
+/** Distinct double-tap vibration + screen-reader confirmation when the clip save is confirmed. */
+export function playSavedFeedback() {
+  Vibration.vibrate([0, 20, 60, 20]);
+  AccessibilityInfo.announceForAccessibility('Vídeo salvo');
+}
+
+/** Long vibration when start, stop, or save fails; errors already announce via live region. */
+export function playErrorFeedback() {
+  Vibration.vibrate([0, 300]);
+}
+
+/** The buffer may not be full yet, so the announcement doesn't promise a number of seconds. */
+export function announceRecordingStarted() {
+  AccessibilityInfo.announceForAccessibility('Gravando. O vídeo já inclui os segundos antes do toque.');
+}
+
+export function announceRecordingStopped() {
+  AccessibilityInfo.announceForAccessibility('Gravação parada, salvando…');
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ExportScreen } from '../ExportScreen';
 import { exportClip, shareExported } from '../exportClip';
@@ -68,5 +68,33 @@ describe('ExportScreen', () => {
 
     expect(await findByText(/Não foi possível exportar/)).toBeTruthy();
     expect(shareExported).not.toHaveBeenCalled();
+  });
+
+  it('exposes accessibility labels, headers, and busy state while exporting', async () => {
+    let resolveExport: (value: unknown) => void = () => undefined;
+    mockedExport.mockImplementationOnce(
+      () => new Promise(resolve => { resolveExport = resolve; }),
+    );
+    const { getByLabelText, getAllByRole, getByTestId } = await renderScreen();
+
+    expect(getByLabelText('Nome da espécie')).toBeTruthy();
+    expect(getByLabelText('Peso em quilos')).toBeTruthy();
+    expect(getAllByRole('header').length).toBeGreaterThanOrEqual(2);
+    expect(getByTestId('export-submit').props.accessibilityState.busy).toBe(false);
+
+    const pressPromise = fireEvent.press(getByTestId('export-submit'));
+    await waitFor(() => expect(getByTestId('export-submit').props.accessibilityState.busy).toBe(true));
+
+    await act(async () => {
+      resolveExport({
+        result: { path: '/out.mp4', width: 1080, height: 1920, durationSeconds: 10 },
+        withWatermark: false,
+        withCaption: false,
+        formato: '9_16',
+        sponsorId: '',
+      });
+    });
+    await pressPromise;
+    expect(getByTestId('export-submit').props.accessibilityState.busy).toBe(false);
   });
 });

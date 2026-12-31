@@ -82,8 +82,21 @@ export function describeBuffer({ phase, health, bufferSeconds, bufferFull, elaps
   // Only 'throttled' is left: still recording, just slower.
   const spokenHeat = healthLabel ? `. ${healthLabel}` : '';
   switch (phase) {
-    case 'recording':
-      return { mark: 'recording', title: formatElapsed(elapsedMs), detail: healthLabel, spoken: `Gravando${spokenHeat}` };
+    case 'recording': {
+      // bufferFull keeps its value from before the tap: only claim the whole
+      // window when it was actually held. The elapsed time stays out of the
+      // spoken label so a screen reader doesn't repeat it every second.
+      const preRoll = bufferFull ? `+${bufferSeconds} s antes do toque` : null;
+      const detail = [preRoll, healthLabel].filter(Boolean).join(' · ') || null;
+      return {
+        mark: 'recording',
+        title: formatElapsed(elapsedMs),
+        detail,
+        spoken: preRoll
+          ? `Gravando, com ${bufferSeconds} segundos antes do toque${spokenHeat}`
+          : `Gravando${spokenHeat}`,
+      };
+    }
     case 'saving':
       return { mark: 'busy', title: 'Salvando…', detail: null, spoken: 'Salvando o vídeo' };
     case 'error':
@@ -102,15 +115,14 @@ export function describeBuffer({ phase, health, bufferSeconds, bufferFull, elaps
       if (bufferFull) {
         return {
           mark: 'ready',
-          title: 'Pronto',
+          title: `Pronto · ${bufferSeconds} s`,
           detail: healthLabel,
           spoken: `Guardando os últimos ${bufferSeconds} segundos${spokenHeat}`,
         };
       }
       return {
         mark: 'filling',
-        // No word: recording already works, only with fewer seconds before.
-        title: null,
+        title: PHASE_LABEL.buffering,
         detail: healthLabel,
         spoken: `Já pode gravar. Os últimos ${bufferSeconds} segundos ainda não estão completos${spokenHeat}`,
       };

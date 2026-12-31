@@ -1246,8 +1246,85 @@ describe('useCircularBuffer', () => {
 
     it('logs capture_failed for an async native error event', async () => {
       await renderHook(() => useCircularBuffer());
-      act(() => emit('CircularBufferError', { code: 'E_CAMERA_BUSY', message: 'Câmera em uso' }));
+      await act(async () => {
+        emit('CircularBufferError', { code: 'E_CAMERA_BUSY', message: 'Câmera em uso' });
+      });
       expect(mockedTrack).toHaveBeenCalledWith('capture_failed', expect.objectContaining({ erro: 'native:E_CAMERA_BUSY', tipo: 'camera_ocupada' }));
+    });
+  });
+
+  describe('non-visual feedback and accessibility announcements', () => {
+    const { AccessibilityInfo, Vibration } = require('react-native');
+    let vibrateSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      vibrateSpy = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vibrateSpy.mockRestore();
+    });
+
+    it('announces recording start and stop when saving', async () => {
+      useSettingsStore.setState({ bufferSeconds: 45 });
+      const { result } = await renderHook(() => useCircularBuffer());
+
+      await act(async () => {
+        await result.current.startRecording();
+      });
+      expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+        'Gravando. O vídeo já inclui os segundos antes do toque.',
+      );
+
+      await act(async () => {
+        await result.current.stopRecording();
+      });
+      expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Gravação parada, salvando…');
+    });
+
+    it('does not announce saving when discarding a voice recording', async () => {
+      const { result } = await renderHook(() => useCircularBuffer());
+      await act(async () => {
+        await result.current.startRecording();
+      });
+      (AccessibilityInfo.announceForAccessibility as jest.Mock).mockClear();
+
+      await act(async () => {
+        await result.current.stopRecording({ discard: true });
+      });
+      expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
+    });
+
+    it('fires error vibration and skips stop vibration/sound when stopRecording fails', async () => {
+      mockedModule.stopManualRecording.mockRejectedValueOnce(new Error('save failed'));
+      const { result } = await renderHook(() => useCircularBuffer());
+
+      await act(async () => {
+        await result.current.stopRecording();
+      });
+
+      expect(mockedModule.playRecordingStopSound).not.toHaveBeenCalled();
+      expect(vibrateSpy).not.toHaveBeenCalledWith([0, 40, 80, 40]);
+      expect(vibrateSpy).toHaveBeenCalledWith([0, 300]);
+    });
+
+    it('fires error vibration and skips stop vibration/sound when finalized event fails', async () => {
+      const { result } = await renderHook(() => useCircularBuffer());
+      await act(async () => {
+        await result.current.start();
+      });
+      await act(async () => {
+        await result.current.startRecording();
+      });
+      vibrateSpy.mockClear();
+
+      await act(async () => {
+        emit('CircularBufferRecordingFinalized', { reason: 'memoryLimit', error: 'writer failed' });
+      });
+
+      expect(mockedModule.playRecordingStopSound).not.toHaveBeenCalled();
+      expect(vibrateSpy).not.toHaveBeenCalledWith([0, 40, 80, 40]);
+      expect(vibrateSpy).toHaveBeenCalledWith([0, 300]);
     });
   });
 });

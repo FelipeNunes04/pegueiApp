@@ -1,5 +1,12 @@
-import { Vibration } from 'react-native';
-import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback';
+import { AccessibilityInfo, Vibration } from 'react-native';
+import {
+  announceRecordingStarted,
+  announceRecordingStopped,
+  playErrorFeedback,
+  playSavedFeedback,
+  playStartFeedback,
+  playStopFeedback,
+} from '../utils/recordingFeedback';
 import { CircularBufferModule } from '../native/CircularBufferModule';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../../settings/store/settingsStore';
 
@@ -45,5 +52,26 @@ describe('recording feedback', () => {
       throw new Error('not linked');
     });
     expect(playStartFeedback).not.toThrow();
+  });
+
+  it('fires distinct saved and error vibration patterns and announcements', () => {
+    playSavedFeedback();
+    expect(vibrate).toHaveBeenCalledWith([0, 20, 60, 20]);
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Vídeo salvo');
+
+    vibrate.mockClear();
+    (AccessibilityInfo.announceForAccessibility as jest.Mock).mockClear();
+
+    playErrorFeedback();
+    expect(vibrate).toHaveBeenCalledWith([0, 300]);
+    expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
+
+    announceRecordingStarted();
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+      'Gravando. O vídeo já inclui os segundos antes do toque.',
+    );
+
+    announceRecordingStopped();
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Gravação parada, salvando…');
   });
 });

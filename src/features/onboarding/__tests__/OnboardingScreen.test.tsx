@@ -29,12 +29,19 @@ describe('OnboardingScreen', () => {
   });
 
   it('renders the first slide and every slide is present in the scroll content', async () => {
-    const { getByTestId } = await render(<OnboardingScreen navigation={fakeNavigation} route={{} as never} />);
+    const { getByTestId, getByText, queryByTestId } = await render(
+      <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
+    );
 
     expect(getByTestId('onboarding-slide-buffer')).toBeTruthy();
     expect(getByTestId('onboarding-slide-tap')).toBeTruthy();
-    expect(getByTestId('onboarding-slide-versatility')).toBeTruthy();
+    expect(queryByTestId('onboarding-slide-versatility')).toBeNull();
     expect(getByTestId('onboarding-slide-welcome')).toBeTruthy();
+    expect(getByText('Quase lá')).toBeTruthy();
+    expect(getByText('Só falta liberar câmera e microfone. Boa pescaria!')).toBeTruthy();
+    expect(getByTestId('onboarding-pagination').props.accessibilityLabel).toBe('Passo 1 de 3');
+    expect(getByTestId('onboarding-skip').props.accessibilityRole).toBe('button');
+    expect(getByTestId('onboarding-next').props.accessibilityRole).toBe('button');
   });
 
   it('"Pular" completes onboarding and goes to the optional profile step', async () => {
@@ -98,10 +105,11 @@ describe('OnboardingScreen', () => {
         <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
       );
 
-      await landOnPage(getByTestId('onboarding-scroll'), 2);
+      await landOnPage(getByTestId('onboarding-scroll'), 1);
+      expect(getByTestId('onboarding-pagination').props.accessibilityLabel).toBe('Passo 2 de 3');
       await fireEvent.press(getByTestId('onboarding-next'));
 
-      expect(scrollToSpy).toHaveBeenCalledWith({ x: 3 * width, animated: true });
+      expect(scrollToSpy).toHaveBeenCalledWith({ x: 2 * width, animated: true });
     });
 
     it('on the last slide, hides "Pular" and turns the button into "Continuar"', async () => {
@@ -109,11 +117,12 @@ describe('OnboardingScreen', () => {
         <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
       );
 
-      await landOnPage(getByTestId('onboarding-scroll'), 3);
+      await landOnPage(getByTestId('onboarding-scroll'), 2);
 
       expect(queryByTestId('onboarding-skip')).toBeNull();
       expect(getByText('Continuar')).toBeTruthy();
       expect(queryByText('Próximo')).toBeNull();
+      expect(getByTestId('onboarding-pagination').props.accessibilityLabel).toBe('Passo 3 de 3');
     });
 
     it('"Continuar" on the last slide completes onboarding and goes to the profile step', async () => {
@@ -121,7 +130,7 @@ describe('OnboardingScreen', () => {
         <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
       );
 
-      await landOnPage(getByTestId('onboarding-scroll'), 3);
+      await landOnPage(getByTestId('onboarding-scroll'), 2);
       await fireEvent.press(getByTestId('onboarding-next'));
 
       expect(scrollToSpy).not.toHaveBeenCalled();
@@ -135,7 +144,7 @@ describe('OnboardingScreen', () => {
         <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
       );
 
-      await landOnPage(getByTestId('onboarding-scroll'), 3);
+      await landOnPage(getByTestId('onboarding-scroll'), 2);
       await landOnPage(getByTestId('onboarding-scroll'), 1);
 
       expect(getByTestId('onboarding-skip')).toBeTruthy();
@@ -148,10 +157,22 @@ describe('OnboardingScreen', () => {
       );
 
       await fireEvent(getByTestId('onboarding-scroll'), 'momentumScrollEnd', {
-        nativeEvent: { contentOffset: { x: 2.6 * width, y: 0 } },
+        nativeEvent: { contentOffset: { x: 1.6 * width, y: 0 } },
       });
 
       expect(getByText('Continuar')).toBeTruthy();
+    });
+
+    it('scrolls without animation when Reduce Motion is enabled', async () => {
+      const { AccessibilityInfo } = require('react-native');
+      (AccessibilityInfo.isReduceMotionEnabled as jest.Mock).mockResolvedValueOnce(true);
+      const { getByTestId } = await render(
+        <OnboardingScreen navigation={fakeNavigation} route={{} as never} />,
+      );
+
+      await fireEvent.press(getByTestId('onboarding-next'));
+
+      expect(scrollToSpy).toHaveBeenCalledWith({ x: width, animated: false });
     });
   });
 });

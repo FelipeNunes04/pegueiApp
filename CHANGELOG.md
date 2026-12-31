@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [1.5.5] - 2026-12-31
+
+### Mudado
+
+- Status da câmera mais informativo: mostra "Guardando" enquanto enche, "Pronto · N s" quando completo, e "+N s antes do toque" embaixo do relógio durante a gravação quando o buffer estava cheio no toque (mantendo a leitura de acessibilidade coerente).
+- Feedback não visual: vibração e anúncio de acessibilidade distintos ao iniciar ("Gravando. O vídeo já inclui os segundos antes do toque."), parar ("Gravação parada, salvando…"), salvar ("Vídeo salvo", com vibração curta dupla) e em falhas (vibração longa, sem disparar a vibração de parada quando o salvamento falha).
+- Contraste e legibilidade na câmera: rótulo inativo do zoom em branco sobre o fundo escuro, e fundo unificado (`scrim` + borda sutil) nos controles sobre o vídeo.
+- Suporte a Reduzir Movimento (`useReduceMotion`): desativa pulsos contínuos no botão de gravar e no selo de status, e remove animação de rolagem no onboarding e nas Configurações.
+- Onboarding mais direto: removido o slide genérico de outros esportes; última tela agora com "Quase lá" e passo da paginação anunciado como "Passo X de Y".
+- Textos e acessibilidade: "vídeo" no lugar de "clipe" na galeria vazia, reticências tipográficas (`…`), espaço antes da unidade (`60 s`), cabeçalhos marcados para leitores de tela, rótulos nos campos da Exportação e nos estados do perfil (27 UFs), estado selecionado nas miniaturas da galeria, trilha visível nos switches desligados e `maxFontSizeMultiplier` ampliado para `1.5`.
+
 ## [1.5.4] - 2026-12-24
 
 ### Mudado

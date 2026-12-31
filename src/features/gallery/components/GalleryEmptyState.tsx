@@ -16,8 +16,8 @@ export function GalleryEmptyState({ onBackToCamera }: Props) {
       </View>
       <Text style={styles.title}>Nenhum vídeo salvo ainda</Text>
       <Text style={styles.subtitle}>
-        Toque no botão da câmera para começar a gravar. O clipe salvo já vem com
-        os segundos anteriores ao toque.
+        Toque no botão da câmera para começar a gravar. O vídeo salvo já vem com
+        os segundos antes do toque.
       </Text>
       <Pressable
         accessibilityRole="button"

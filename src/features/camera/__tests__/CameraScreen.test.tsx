@@ -262,7 +262,7 @@ describe('CameraScreen', () => {
 
     it('says ready once native holds the whole window', async () => {
       const { findByText } = await renderCamera();
-      expect(await findByText('Pronto')).toBeTruthy();
+      expect(await findByText('Pronto · 30 s')).toBeTruthy();
     });
 
     it('lights the torch without touching the buffer, also during a recording', async () => {
@@ -290,7 +290,7 @@ describe('CameraScreen', () => {
     it('hides the button on a phone with no flash', async () => {
       native.getBufferStatus.mockResolvedValue(status({ torchAvailable: false }));
       const { findByText, queryByTestId } = await renderCamera();
-      await findByText('Pronto');
+      await findByText('Pronto · 30 s');
       expect(queryByTestId('torch-button')).toBeNull();
     });
 

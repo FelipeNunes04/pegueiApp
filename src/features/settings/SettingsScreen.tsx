@@ -32,6 +32,7 @@ import { supportEnabled } from '../../config/remoteConfig';
 import { version as appVersion } from '../../../package.json';
 import { colors } from '../../shared/theme/colors';
 import { BackArrowIcon } from '../../shared/components/icons';
+import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { BatteryOptimizationCard } from '../permissions/components/BatteryOptimizationCard';
 import { useVoiceCommandAvailability } from '../camera/hooks/useVoiceCommand';
 import { playStartFeedback, playStopFeedback } from '../camera/utils/recordingFeedback';
@@ -94,7 +95,7 @@ export const LOW_MEDIA_VOLUME = 0.5;
 const POCKET_DELAY_OPTIONS: readonly SegmentedOption<number>[] = POCKET_MODE_DELAY_OPTIONS.map(
   option => ({
     value: option,
-    label: `${option}s`,
+    label: `${option} s`,
     testID: `pocket-delay-${option}`,
     accessibilityLabel: `Após ${option} segundos`,
   }),
@@ -207,7 +208,7 @@ function MediaVolumeRow() {
           style={[styles.testButton, volume >= 1 && styles.testButtonDisabled]}
           testID="media-volume-raise"
         >
-          <Text style={styles.testButtonLabel} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit>
+          <Text style={styles.testButtonLabel} numberOfLines={1} maxFontSizeMultiplier={1.5} adjustsFontSizeToFit>
             Aumentar
           </Text>
         </Pressable>
@@ -249,8 +250,8 @@ function SoundGroup() {
             style={[styles.testButton, testing && styles.testButtonDisabled]}
             testID="beep-test"
           >
-            <Text style={styles.testButtonLabel} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit>
-              {testing ? 'Testando...' : 'Testar'}
+            <Text style={styles.testButtonLabel} numberOfLines={1} maxFontSizeMultiplier={1.5} adjustsFontSizeToFit>
+              {testing ? 'Testando…' : 'Testar'}
             </Text>
           </Pressable>
         }
@@ -287,7 +288,7 @@ function VideosAndHelpGroup({
   onOpenGallery: () => void;
   onOpenTips: () => void;
 }) {
-  const [usage, setUsage] = useState('Calculando...');
+  const [usage, setUsage] = useState('Calculando…');
   const resetHints = useHintsStore(s => s.reset);
   const [hintsReset, setHintsReset] = useState(false);
   const [noEmailApp, setNoEmailApp] = useState(false);
@@ -481,6 +482,7 @@ function TipJarGroup({ onOpen }: { onOpen: () => void }) {
 function useSettingsTour(scrollRef: React.RefObject<ScrollViewInstance | null>) {
   const steps = useMemo(() => settingsTourSteps(), []);
   const tour = useHint('settings_tour', 'settings', true, steps[0]);
+  const reduceMotion = useReduceMotion();
   const [step, setStep] = useState(0);
   const scrolledStepRef = useRef(-1);
 
@@ -513,7 +515,7 @@ function useSettingsTour(scrollRef: React.RefObject<ScrollViewInstance | null>) 
         onLayout={e => {
           if (scrolledStepRef.current === index) return;
           scrolledStepRef.current = index;
-          scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 24), animated: true });
+          scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 24), animated: !reduceMotion });
         }}
       >
         <HintBubble
@@ -640,7 +642,7 @@ export function SettingsScreen({ navigation }: Props) {
         <SettingRow
           title="Tempo antes do toque"
           helper="Quanto do que já passou entra no vídeo."
-          headerRight={<Text style={styles.sliderValue}>{slidingSeconds}s</Text>}
+          headerRight={<Text style={styles.sliderValue}>{slidingSeconds} s</Text>}
         >
           <Slider
             testID="buffer-seconds-slider"

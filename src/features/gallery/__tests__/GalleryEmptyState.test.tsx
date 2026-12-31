@@ -49,7 +49,7 @@ describe('GalleryEmptyState', () => {
       <GalleryEmptyState onBackToCamera={jest.fn()} />,
     );
 
-    expect(getByText(/Toque no botão da câmera para começar a gravar/)).toBeTruthy();
+    expect(getByText(/O vídeo salvo já vem com os segundos antes do toque/)).toBeTruthy();
     expect(getByText('Voltar para a câmera')).toBeTruthy();
   });
 

@@ -2,12 +2,42 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { UFS, track, type Estado, type TipoPesca } from '../../analytics';
+import { UFS, track, type Estado, type TipoPesca, type UF } from '../../analytics';
 import { useProfileStore } from './store/profileStore';
 import type { RootStackParamList } from '../../shared/types';
 import { styles } from './OnboardingProfileScreen.styles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OnboardingProfile'>;
+
+const UF_NAME: Record<UF, string> = {
+  AC: 'Acre',
+  AL: 'Alagoas',
+  AP: 'Amapá',
+  AM: 'Amazonas',
+  BA: 'Bahia',
+  CE: 'Ceará',
+  DF: 'Distrito Federal',
+  ES: 'Espírito Santo',
+  GO: 'Goiás',
+  MA: 'Maranhão',
+  MT: 'Mato Grosso',
+  MS: 'Mato Grosso do Sul',
+  MG: 'Minas Gerais',
+  PA: 'Pará',
+  PB: 'Paraíba',
+  PR: 'Paraná',
+  PE: 'Pernambuco',
+  PI: 'Piauí',
+  RJ: 'Rio de Janeiro',
+  RN: 'Rio Grande do Norte',
+  RS: 'Rio Grande do Sul',
+  RO: 'Rondônia',
+  RR: 'Roraima',
+  SC: 'Santa Catarina',
+  SP: 'São Paulo',
+  SE: 'Sergipe',
+  TO: 'Tocantins',
+};
 
 const TIPO_OPTIONS: Array<{ value: Exclude<TipoPesca, 'nao_informado'>; label: string }> = [
   { value: 'rio', label: 'Rio' },
@@ -75,6 +105,7 @@ export function OnboardingProfileScreen({ navigation }: Props) {
                 testID={`profile-uf-${uf}`}
                 onPress={() => setEstado(current => (current === uf ? 'nao_informado' : uf))}
                 accessibilityRole="button"
+                accessibilityLabel={UF_NAME[uf]}
                 accessibilityState={{ selected: estado === uf }}
                 style={[styles.pill, styles.ufPill, estado === uf && styles.pillActive]}
               >

@@ -1,4 +1,5 @@
-• Textos do app mais claros: quando algo dá errado com a câmera, o aviso diz o que fazer.
-• Botões maiores e mais fáceis de tocar, e telas que se ajustam melhor com fonte grande.
-• Melhor contraste nos controles sobre o vídeo.
-• Correções de estabilidade.
+• O aviso da câmera agora mostra quantos segundos já estão guardados.
+• Vibração e aviso de voz quando o vídeo é salvo, para confirmar sem olhar a tela.
+• Zoom mais legível no sol e botões com melhor contraste.
+• Mais acessível: fonte grande, leitor de tela e opção de reduzir movimento.
+• Correções de textos e estabilidade.

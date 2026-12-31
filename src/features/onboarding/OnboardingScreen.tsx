@@ -15,9 +15,9 @@ import { useOnboardingStore } from './store/onboardingStore';
 import {
   BufferIllustration,
   TapIllustration,
-  VersatilityIllustration,
   WelcomeIllustration,
 } from './OnboardingIllustrations';
+import { useReduceMotion } from '../../shared/hooks/useReduceMotion';
 import { track } from '../../analytics';
 import type { RootStackParamList } from '../../shared/types';
 import { styles } from './OnboardingScreen.styles';
@@ -45,15 +45,9 @@ const SLIDES: Slide[] = [
     Illustration: TapIllustration,
   },
   {
-    key: 'versatility',
-    title: 'Pesca ou qualquer esporte ao ar livre',
-    body: 'Pensado para a pescaria, mas funciona para qualquer momento rápido que você queira guardar: trilha, surf, skate, o que for.',
-    Illustration: VersatilityIllustration,
-  },
-  {
     key: 'welcome',
-    title: 'Tudo pronto',
-    body: 'Faltam só duas permissões para começar. Boa pescaria!',
+    title: 'Quase lá',
+    body: 'Só falta liberar câmera e microfone. Boa pescaria!',
     Illustration: WelcomeIllustration,
   },
 ];
@@ -63,6 +57,7 @@ export function OnboardingScreen({ navigation }: Props) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const completeOnboarding = useOnboardingStore(s => s.completeOnboarding);
+  const reduceMotion = useReduceMotion();
 
   const isLast = index === SLIDES.length - 1;
 
@@ -80,7 +75,10 @@ export function OnboardingScreen({ navigation }: Props) {
       finish('completed');
       return;
     }
-    scrollRef.current?.scrollTo({ x: (index + 1) * width, animated: true });
+    scrollRef.current?.scrollTo({ x: (index + 1) * width, animated: !reduceMotion });
+    if (reduceMotion) {
+      setIndex(index + 1);
+    }
   };
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -96,6 +94,7 @@ export function OnboardingScreen({ navigation }: Props) {
       <SafeAreaView style={styles.safeArea}>
         {!isLast && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => finish('skipped')}
             style={[styles.skip, { top: insets.top + styles.skip.top }]}
             testID="onboarding-skip"
@@ -126,15 +125,26 @@ export function OnboardingScreen({ navigation }: Props) {
         </ScrollView>
 
         <View style={styles.footer}>
-          <View style={styles.dots}>
+          <View
+            style={styles.dots}
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel={`Passo ${index + 1} de ${SLIDES.length}`}
+            importantForAccessibility="yes"
+            testID="onboarding-pagination"
+          >
             {SLIDES.map((slide, i) => (
               <View
                 key={slide.key}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
                 style={[styles.dot, i === index && styles.dotActive]}
               />
             ))}
           </View>
           <Pressable
+            accessibilityRole="button"
             onPress={goNext}
             style={styles.nextButton}
             testID="onboarding-next"

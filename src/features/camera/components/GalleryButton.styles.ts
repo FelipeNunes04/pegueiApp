@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { colors } from '../../../shared/theme/colors';
 
 const SIZE = 56;
 
@@ -13,5 +14,11 @@ export const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.75 },
   thumb: { width: '100%', height: '100%' },
-  placeholder: { backgroundColor: 'rgba(10,20,20,0.55)', alignItems: 'center', justifyContent: 'center' },
+  placeholder: {
+    backgroundColor: colors.scrim,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.scrimBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
