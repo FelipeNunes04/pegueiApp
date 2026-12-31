@@ -2,7 +2,7 @@ import { Linking, Platform } from 'react-native';
 import { setUserProperties, track, type EspeciePescaCerta } from '../../analytics';
 import { getAnalyticsContext } from '../../analytics/context';
 import { sanitizeGeohash5 } from '../../analytics/geohash';
-import { getConfigString, getFlag } from '../../config/remoteConfig';
+import { getConfigString, getFlag, safeHttpsUrl } from '../../config/remoteConfig';
 import { DEMO_MODE } from '../../demo/demoMode';
 
 /**
@@ -57,14 +57,56 @@ export function buildDiaryLink(especie: EspeciePescaCerta, capturedAt: number, g
   return `pescacerta://diario?${params.join('&')}`;
 }
 
+/**
+ * Pesca Certa home/forecast deep link. Pesca Certa's AndroidManifest has a
+ * host-less `<data android:scheme="pescacerta"/>` filter and Info.plist registers
+ * `pescacerta`; using the explicit `inicio` alias (`lib/deepLinks.ts` -> `/tabs`)
+ * avoids empty-host URI quirks on Android/iOS and attributes the open via
+ * `from=peguei&contexto=convite_pos_video` without sending location or personal data.
+ */
+export const PESCA_CERTA_FORECAST_URL = 'pescacerta://inicio?from=peguei&contexto=convite_pos_video';
+export const PESCA_CERTA_CONVITE_LANDING_URL =
+  'https://felipenunes04.github.io/pescacerta/?utm_source=peguei&utm_medium=app&utm_campaign=convite_pos_video';
+
 /** Off in demo mode: Peguei's own store screenshots don't advertise the sister app. */
 export function isPescaCertaCtaEnabled(): boolean {
   return !DEMO_MODE && getFlag('pesca_certa_cta_enabled');
 }
 
+/** Off in demo mode: Peguei's own store screenshots don't advertise the sister app. */
+export function isPescaCertaConviteEnabled(): boolean {
+  return !DEMO_MODE && getFlag('pesca_certa_convite_enabled');
+}
+
 export function pescaCertaStoreUrl(os: string = Platform.OS): string {
-  const url = getConfigString(os === 'android' ? 'pesca_certa_play_url' : 'pesca_certa_app_store_url').trim();
-  return /^https:\/\/\S+$/i.test(url) ? url : '';
+  return safeHttpsUrl(getConfigString(os === 'android' ? 'pesca_certa_play_url' : 'pesca_certa_app_store_url'));
+}
+
+export function pescaCertaConviteLandingUrl(url: string = PESCA_CERTA_CONVITE_LANDING_URL): string {
+  return safeHttpsUrl(url);
+}
+
+/**
+ * Opens Pesca Certa's forecast home. When Pesca Certa is not installed,
+ * opens the landing page (which redirects to the right store).
+ */
+export async function openPescaCertaForecast(): Promise<'app' | 'loja' | 'falhou'> {
+  try {
+    await Linking.openURL(PESCA_CERTA_FORECAST_URL);
+    setUserProperties({ has_pesca_certa: 'sim' });
+    track('pesca_certa_convite_clicado', { destino: 'app' });
+    return 'app';
+  } catch {
+    const landing = pescaCertaConviteLandingUrl();
+    if (!landing) return 'falhou';
+    try {
+      await Linking.openURL(landing);
+      track('pesca_certa_convite_clicado', { destino: 'loja' });
+      return 'loja';
+    } catch {
+      return 'falhou';
+    }
+  }
 }
 
 /**
@@ -84,6 +126,7 @@ export async function sendCatchToPescaCerta(species: string, capturedAt: number)
     if (!store) return 'falhou';
     try {
       await Linking.openURL(store);
+      track('pesca_certa_cta_store_opened', { contexto: 'export' });
       return 'loja';
     } catch {
       return 'falhou';

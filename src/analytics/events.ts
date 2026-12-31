@@ -188,8 +188,12 @@ export interface AnalyticsEventMap {
   // Ecosystem
   pesca_certa_cta_viewed: { contexto: string };
   pesca_certa_cta_clicked: { contexto: string };
+  pesca_certa_cta_store_opened: { contexto: string };
   opened_from_pesca_certa: { contexto: string };
   catch_sent_to_pesca_certa: { especie: EspeciePescaCerta };
+  pesca_certa_convite_visto: NoProps;
+  pesca_certa_convite_clicado: { destino: 'app' | 'loja' };
+  pesca_certa_convite_dispensado: NoProps;
 
   // Monetization
   sponsor_clicked: { sponsor_id: string; posicao: SponsorPosicao };
@@ -276,8 +280,12 @@ const EVENT_NAMES: Record<AnalyticsEventName, true> = {
   export_failed: true,
   pesca_certa_cta_viewed: true,
   pesca_certa_cta_clicked: true,
+  pesca_certa_cta_store_opened: true,
   opened_from_pesca_certa: true,
   catch_sent_to_pesca_certa: true,
+  pesca_certa_convite_visto: true,
+  pesca_certa_convite_clicado: true,
+  pesca_certa_convite_dispensado: true,
   sponsor_clicked: true,
   affiliate_link_clicked: true,
   clip_deleted: true,

@@ -14,6 +14,7 @@ describe('Remote Config flags', () => {
     expect(getFlag('analytics_enabled')).toBe(true);
     expect(getFlag('session_metrics_enabled')).toBe(true);
     expect(getFlag('pesca_certa_cta_enabled')).toBe(false);
+    expect(getFlag('pesca_certa_convite_enabled')).toBe(false);
     expect(getFlag('storage_warning_enabled')).toBe(false);
     expect(getConfigNumber('buffer_sample_interval_min')).toBe(5);
     expect(getConfigString('pesca_certa_play_url')).toBe(REMOTE_CONFIG_DEFAULTS.pesca_certa_play_url);

@@ -17,6 +17,7 @@ import { deleteClip, encodeClipFilename } from '../../../shared/utils/files';
 import { setUserProperties, startTrace, track, type TraceHandle } from '../../../analytics';
 import { noteBufferStarted, noteBufferStopped, noteCaptureSaved } from '../../../analytics/fishingSession';
 import { recordVideoSaved } from '../../review/reviewPrompt';
+import { recordConviteVideoSaved } from '../../ecosystem/pescaCertaConvite';
 import { captureErrorLabel, currentCaptureContext, lensForZoom, minutesSince, trackCaptureFailure } from '../utils/captureAnalytics';
 import { playStartFeedback, playStopFeedback } from '../utils/recordingFeedback';
 import { resolveSupportedFps, resolveSupportedQuality } from '../../../shared/utils/captureCapabilities';
@@ -123,6 +124,7 @@ function logVideoSaved(durationSeconds: number) {
   track('video_saved', { duracao_s: Math.round(durationSeconds), resolucao, fps, lente });
   noteCaptureSaved();
   recordVideoSaved().catch(() => undefined);
+  recordConviteVideoSaved().catch(() => undefined);
 }
 
 // camera_cold_start: from the JS bundle starting to the first running

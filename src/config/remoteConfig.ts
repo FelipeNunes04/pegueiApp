@@ -50,6 +50,8 @@ export const REMOTE_CONFIG_DEFAULTS = {
   storage_warning_gb: 2,
   /** "Registrar no Pesca Certa" on the export screen (deep link to the diary). */
   pesca_certa_cta_enabled: false,
+  /** Post-video invite card to Pesca Certa (fishing forecast). */
+  pesca_certa_convite_enabled: false,
   pesca_certa_app_store_url: 'https://apps.apple.com/app/id6760917467',
   pesca_certa_play_url: 'https://play.google.com/store/apps/details?id=br.com.pescacerta.android',
 

@@ -37,6 +37,8 @@ import { HintBubble } from '../hints/components/HintBubble';
 import { handsFreeHint, hardwareTriggersSupported, pocketModeHint, CAMERA_SETTINGS_HINT } from '../hints/hintCopy';
 import { useDemoBufferStatus, useDemoCircularBuffer, useDemoZoom } from '../../demo/useDemoCircularBuffer';
 import { DemoCameraPreview } from '../../demo/DemoCameraPreview';
+import { PescaCertaConviteCard } from '../ecosystem/components/PescaCertaConviteCard';
+import { usePescaCertaConvite } from '../ecosystem/usePescaCertaConvite';
 
 // Picked once at module load. DEMO_MODE is a constant false outside debug
 // builds launched with -pegueiDemo, so normal builds always get the real
@@ -362,7 +364,7 @@ export function CameraScreen({ navigation }: Props) {
       noteCameraOpen();
     }
   }, [hintsHydrated, noteCameraOpen]);
-  const hintCalm =
+  const cameraCalm =
     phase === 'buffering' &&
     isFocused &&
     appActive &&
@@ -372,6 +374,12 @@ export function CameraScreen({ navigation }: Props) {
     !noticeMessage &&
     !autoStopWarning &&
     !voiceStartedNotice;
+  const convite = usePescaCertaConvite({
+    savedCount,
+    canShow: cameraCalm,
+    isRecordingOrSaving: phase === 'recording' || phase === 'saving',
+  });
+  const hintCalm = cameraCalm && !convite.active;
   const handsFreeText = handsFreeHint({
     offerVoice: voiceAvailability?.available === true && !voiceCommandEnabled,
   });
@@ -542,6 +550,11 @@ export function CameraScreen({ navigation }: Props) {
         pointerEvents="box-none"
         {...controlsA11y}
       >
+        <PescaCertaConviteCard
+          visible={convite.visible}
+          onAccept={convite.accept}
+          onDismiss={convite.dismiss}
+        />
         {handsFree.visible && (
           <HintBubble text={handsFreeText} onDismiss={handsFree.dismiss} arrow="down-center" testID="hint-hands-free" />
         )}

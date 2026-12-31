@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes do Peguei. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [semver](https://semver.org/lang/pt-BR/). O build number é automático (EAS, veja `docs/release.md`).
 
+## [Não publicado]
+
+### Adicionado
+
+- Convite discreto depois de salvar um vídeo para conferir a previsão de pesca no Pesca Certa (mostrado a partir do 2º vídeo salvo e no máximo uma vez a cada 7 dias; desligado por padrão no Remote Config `pesca_certa_convite_enabled`).
+
 ## [1.5.4] - 2026-12-24
 
 ### Mudado
